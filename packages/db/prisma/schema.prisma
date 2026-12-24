@@ -148,6 +148,15 @@ model Setting {
   value String
 }
 
+// One row per page in apps/web/public/fun, holding that page's save as JSON.
+// "version" lets a device notice that another one saved first.
+model FunSave {
+  key       String   @id
+  version   Int      @default(1)
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 model NotificationLog {
   id                String           @id @default(cuid())
   deadlineId        String?

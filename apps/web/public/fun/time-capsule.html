@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Nothing you write can leave this page: every outside connection except the fonts is blocked. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Time capsule</title>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@500;700;800&family=Titan+One&display=swap" rel="stylesheet">
 <style>
@@ -117,7 +117,13 @@ const blank = () => ({ now: {}, preds: [{ t: "", s: 2 }, { t: "", s: 2 }, { t: "
 let db = null;
 const open = () => new Promise((ok, no) => { const r = indexedDB.open("time-capsule", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const kv = (mode, fn) => new Promise((ok, no) => { if (!db) return ok(undefined); const t = db.transaction("kv", mode), r = fn(t.objectStore("kv")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
-const get = k => kv("readonly", s => s.get(k)), put = (k, v) => kv("readwrite", s => s.put(v, k)), del = k => kv("readwrite", s => s.delete(k));
+/* "doc" is everything saved here except old capsules. On the dashboard, "agreed" is the last version this tab and the
+   dashboard both had. It's saved in the same step as each change, so another open tab can't mix up the two. */
+let doc = {}, sync = null, agreed = null, mode = "write";
+const local = k => k === "sync" || k.startsWith("old-");
+const get = async k => doc[k];
+const store = (k, fn) => { const done = kv("readwrite", s => { if (agreed) s.put(agreed, "sync"); return fn(s); }); if (!local(k)) sync?.changed(); return done; };
+const put = (k, v) => { if (!local(k)) doc[k] = v; return store(k, s => s.put(v, k)); }, del = k => { delete doc[k]; return store(k, s => s.delete(k)); };
 
 /* ---------- Sealing: scrambled so nobody reads it by accident. The key is inside, so it's a lock on a diary, not a bank safe. ---------- */
 const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(s); };
@@ -157,7 +163,7 @@ function capsuleNow() {
   $("inside").textContent = l.length ? `${many(Object.values(n).reduce((a, b) => a + b), "note")} inside so far.` : "It's empty. Drop something in!";
 }
 function write() {
-  stopTick(); last = null;
+  mode = "write"; stopTick(); last = null;
   app.innerHTML = `<div class="writing"><div class="side"><div><h1>To me, one year from now</h1><p id="inside" style="margin-top:.6rem"></p></div><div id="cap"></div></div><div><nav class="tabs" id="tabs" aria-label="What to put in">${[...Object.entries(KIND), ["seal", "Seal it"]].map(([k, v]) => `<button data-t="${k}"><i style="--c:${k === "seal" ? "var(--wax)" : `var(--${k})`}"></i>${v}</button>`).join("")}</nav><section class="panel" id="panel"></section>${db ? "" : '<p style="margin-top:1rem;font-weight:800">This browser can\'t save here, so your notes disappear if you close the page. Open it in Edge or Chrome.</p>'}</div></div>`;
   $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { stopRec(); tab = b.dataset.t; panel(); } };
   panel(); capsuleNow();
@@ -205,7 +211,7 @@ function voicePanel(p) {
 }
 async function record() {
   let stream; $("vrec").disabled = true; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { $("vrec").disabled = false; $("vmsg").textContent = "I couldn't use your microphone. Allow it in the browser and try again."; return; }
-  const parts = [], t0 = performance.now(), r = rec = new MediaRecorder(stream);
+  const parts = [], t0 = performance.now(), r = rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
   r.ondataavailable = e => e.data.size && parts.push(e.data);
   r.onstop = async () => { clearInterval(recTimer); stream.getTracks().forEach(t => t.stop()); rec = null; const secs = Math.min(120, (performance.now() - t0) / 1000); D.voice = { type: r.mimeType, secs, data: b64(new Uint8Array(await new Blob(parts).arrayBuffer())) }; changed(); if (tab === "voice" && $("panel")) panel(); };
   r.start(1000); $("vrow").innerHTML = '<span class="live" id="vtime">0:00</span><button class="btn" id="vstop">Stop</button>'; $("vstop").onclick = stopRec;
@@ -232,19 +238,26 @@ function sealReady() {
   $("hold").disabled = !ok || !any; $("when").textContent = !ok ? "Pick a day after today." : !any ? "Put at least one thing inside first." : `That's ${many(Math.ceil((t - now()) / 864e5), "day")} from now.`;
 }
 async function seal() {
-  clearTimeout(saver); const d = clean(D), openAt = opens(); $("hold").disabled = true;
+  if (sync) {
+    /* Get the other device's notes first, so they don't miss the capsule. */
+    const was = D; $("hold").disabled = true; $("smsg").textContent = "Checking your other devices...";
+    await Promise.race([sync.pull(), new Promise(r => setTimeout(r, 4000))]);
+    if (mode !== "write") return;
+    if (D !== was) { $("smsg").textContent = "New notes just came in from your other device. Have a look, then seal it."; return; }
+  }
+  mode = "sealing"; clearTimeout(saver); const d = clean(D), openAt = opens(); $("hold").disabled = true;
   try {
-    const c = { v: 1, id: now(), sealedAt: now(), openAt, n: counts(d), ...await lock({ d, raw: D }) };
+    const c = { v: 1, id: now(), sealedAt: now(), openAt, n: counts(d), ...await lock({ d, raw: { ...D, voice: null } }) };
     if (JSON.stringify((await unlock(c)).d) !== JSON.stringify(d)) throw Error("check");
-    await put("capsule", c); if (db && !(await get("capsule"))) throw Error("save"); await del("draft"); navigator.storage?.persist?.(); backup(c); D = null; closed(c, true);
-  } catch { $("hold").style.setProperty("--p", "0%"); $("hold").disabled = false; $("smsg").textContent = "It didn't close. Nothing is lost, so try again."; }
+    await put("capsule", c); if (db && !(await kv("readonly", s => s.get("capsule")))) throw Error("save"); await del("draft"); navigator.storage?.persist?.(); backup(c); D = null; closed(c, true);
+  } catch { mode = "write"; $("hold").style.setProperty("--p", "0%"); $("hold").disabled = false; $("smsg").textContent = "It didn't close. Nothing is lost, so try again."; }
 }
 
 /* ---------- Waiting ---------- */
 let ticker = 0; const stopTick = () => clearInterval(ticker);
 const NOPE = ["Nope.", "Still nope.", "I said no.", "Patience is also a skill.", "Go drink some water.", "It's not ready. You're not ready.", "Do you treat all your surprises like this?"];
 async function closed(c, fresh, embedded) {
-  stopTick(); let peeks = (await get("peeks-" + c.id)) || 0; const year = String(new Date(c.openAt).getFullYear()).slice(2);
+  mode = "closed"; stopTick(); const year = String(new Date(c.openAt).getFullYear()).slice(2);
   app.innerHTML = `<div class="center"><div id="big">${draw(c.n, { shut: true, wax: true, year })}</div><div><div id="count"></div><div class="row" id="acts"></div><p id="msg" role="status"></p><p class="bgnote" style="margin-top:1rem">Sealed on ${nice(c.sealedAt)}. Opens on ${nice(c.openAt)}.</p></div></div>`;
   if (!fresh) $("big").firstElementChild.classList.remove("stamped");
   if (fresh) $("msg").textContent = "Sealed! Your backup file is in your downloads.";
@@ -255,11 +268,11 @@ async function closed(c, fresh, embedded) {
     else if (was !== state) $("count").innerHTML = `<h1 style="margin-bottom:1.25rem">It's time. Hi from ${new Date(c.sealedAt).getFullYear()}!</h1>`;
     if (state === was) return; was = state;
     $("acts").innerHTML = ready ? '<button class="btn" id="openIt" style="font-size:1.35rem;padding:1rem 2rem">Break the seal</button>' : `<button class="btn" id="peek">Let me peek</button><button class="btn plain" id="again">Download the backup</button>${undo ? '<button class="btn plain" id="undo">Wait, I forgot something</button>' : ""}`;
-    if (ready) $("openIt").onclick = async () => { stopTick(); $("openIt").disabled = true; try { const { d } = await unlock(c); $("big").innerHTML = draw(c.n, { shut: true }); requestAnimationFrame(() => requestAnimationFrame(() => { $("big")?.firstElementChild.classList.add("open"); })); setTimeout(() => show(d, { c, peeks, embedded }), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); } catch { $("msg").textContent = "This capsule is damaged. Try your backup file."; } };
+    if (ready) $("openIt").onclick = async () => { stopTick(); $("openIt").disabled = true; try { const { d } = await unlock(c); $("big").innerHTML = draw(c.n, { shut: true }); requestAnimationFrame(() => requestAnimationFrame(() => { $("big")?.firstElementChild.classList.add("open"); })); setTimeout(() => show(d, { c, peeks: doc["peeks-" + c.id], embedded }), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); } catch { $("msg").textContent = "This capsule is damaged. Try your backup file."; } };
     else {
       $("again").onclick = () => backup(c);
-      $("peek").onclick = () => { peeks++; put("peeks-" + c.id, peeks).catch(() => {}); $("msg").textContent = `${NOPE[(peeks - 1) % NOPE.length]} That's ${many(peeks, "try").replace("trys", "tries")}. I'm counting.`; const s = $("big").firstElementChild; s.classList.remove("shake", "stamped"); void s.getBoundingClientRect(); s.classList.add("shake"); };
-      if (undo) $("undo").onclick = async () => { const { raw } = await unlock(c); await put("draft", raw); await del("capsule"); D = raw; tab = "now"; write(); };
+      $("peek").onclick = () => { const peeks = (doc["peeks-" + c.id] || 0) + 1; put("peeks-" + c.id, peeks).catch(() => {}); $("msg").textContent = `${NOPE[(peeks - 1) % NOPE.length]} That's ${many(peeks, "try").replace("trys", "tries")}. I'm counting.`; const s = $("big").firstElementChild; s.classList.remove("shake", "stamped"); void s.getBoundingClientRect(); s.classList.add("shake"); };
+      if (undo) $("undo").onclick = async () => { const { d, raw } = await unlock(c), left = doc.draft; raw.voice ??= d.voice; D = left ? tidy(FunSync.merge({}, raw, left, RULES)) : raw; await put("draft", D); await del("capsule"); tab = "now"; write(); };
     }
   };
   tick(); ticker = setInterval(tick, 1000);
@@ -267,7 +280,7 @@ async function closed(c, fresh, embedded) {
 
 /* ---------- Opening day ---------- */
 async function show(d, { preview, c, peeks = 0, embedded } = {}) {
-  stopTick(); const key = c && "marks-" + c.id, m = (c && await get(key)) || { p: {}, d: {} }, steps = [];
+  mode = "show"; stopTick(); const key = c && "marks-" + c.id; let m = (c && doc[key]) || { p: {}, d: {} }; const steps = [];
   if (d.letter) steps.push(["You wrote this to yourself", () => `<div class="paper">${esc(d.letter)}</div>`]);
   if (d.voice) steps.push(["And you recorded this", () => `<div class="row"><button class="btn" id="hear" style="font-size:1.3rem;padding:1rem 2.2rem">Play</button><span>${mmss(d.voice.secs)} long</span></div>`]);
   if (d.now.length) steps.push(["This was you", () => `<div class="cards">${d.now.map(([, q, a]) => `<div class="slip" style="--c:var(--now)">${esc(q)}<b>${esc(a)}</b></div>`).join("")}</div>`]);
@@ -286,19 +299,51 @@ async function show(d, { preview, c, peeks = 0, embedded } = {}) {
     scrollTo(0, 0); const on = (id, fn) => { if ($(id)) $(id).onclick = fn; }, go = n => { if (player) { player.pause(); player = null; } at = n; paint(); ($("fwd") || $("back")).focus({ preventScroll: true }); };
     on("back", () => go(at - 1)); on("fwd", () => go(at + 1)); on("exit", () => { if (player) { player.pause(); player = null; } write(); }); on("hear", e => playVoice(d.voice, e.target));
     on("text", () => { const L = [`Time capsule, sealed ${nice(c.sealedAt)}, opened ${nice(now())}`, "", d.letter, "", ...d.now.map(([, q, a]) => `${q}: ${a}`), "", ...d.preds.map((x, i) => `Prediction (${SURE[x.s].toLowerCase()}): ${x.t}${m.p[i] === undefined ? "" : m.p[i] ? " [right]" : " [wrong]"}`), "", ...d.dares.map((x, i) => `Dare: ${x}${m.d[i] === undefined ? "" : m.d[i] ? " [did it]" : " [didn't]"}`)]; saveAs(new Blob([L.join("\r\n")], { type: "text/plain" }), "time-capsule.txt"); });
-    on("next", async () => { await put("old-" + c.id, c); await del("capsule"); const y = new Date(now()).getFullYear() + 1; D = { ...blank(), date: `${y}-12-31` }; tab = "now"; write(); });
-    app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const [s, i, v] = b.dataset.m.split("|"); m[s][i] = +v; if (c) put(key, m).catch(() => {}); b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    on("next", async () => { await put("old-" + c.id, c); await del("capsule"); const y = new Date(now()).getFullYear() + 1; D = { ...blank(), ...doc.draft, date: `${y}-12-31` }; tab = "now"; write(); });
+    app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const [s, i, v] = b.dataset.m.split("|"); if (c) m = structuredClone(doc[key] || { p: {}, d: {} }); m[s][i] = +v; if (c) put(key, m).catch(() => {}); b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
   };
   paint();
 }
 
 (async () => {
   try { db = await open(); } catch { db = null; }
+  if (db) { const keys = await kv("readonly", s => s.getAllKeys()), all = await kv("readonly", s => s.getAll()); keys.forEach((k, i) => { if (!local(k)) doc[k] = all[i]; }); }
   const inside = $("sealed").textContent.trim();
   if (inside) return closed(JSON.parse(inside), false, true);
-  const c = await get("capsule"); if (c) return closed(c);
-  D = { ...blank(), ...(await get("draft")) }; write();
+  home(); if (location.pathname.startsWith("/fun/")) { const code = document.createElement("script"); code.src = "/fun/sync.js"; code.onload = startSync; document.head.append(code); }
 })();
+function home() { if (doc.capsule) return closed(doc.capsule); D = { ...blank(), ...doc.draft }; write(); }
+
+/* ---------- Syncing, only on the dashboard ---------- */
+let RULES = {};
+/* After two drafts are joined: no empty or repeated lines, but always a few to write in. */
+function tidy(d) {
+  const once = (l, f) => l.filter((x, i) => f(x).trim() && l.findIndex(y => f(y).trim() === f(x).trim()) === i);
+  const preds = once(d.preds || [], x => x.t), dares = once(d.dares || [], x => x);
+  while (preds.length < 3) preds.push({ t: "", s: 2 }); while (dares.length < 2) dares.push("");
+  return { ...blank(), ...d, preds, dares };
+}
+async function startSync() {
+  RULES = { capsule: (mine, theirs) => theirs, voice: mine => mine, letter: FunSync.bothTexts("\n\n"), ...Object.fromEntries(NOW.map(([k]) => [k, FunSync.bothTexts(" / ")])) };
+  if (doc.capsule) RULES["peeks-" + doc.capsule.id] = Math.max;
+  agreed = (await kv("readonly", s => s.get("sync"))) || null;
+  sync = FunSync.start({
+    key: "time-capsule", blank: {}, version: agreed?.version, base: agreed?.base, rules: RULES,
+    read: () => doc,
+    busy: () => mode === "show" || mode === "sealing" || !!rec || (!document.hidden && !!$("panel")?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)),
+    keep: (version, base) => { agreed = { version, base }; return kv("readwrite", s => s.put(agreed, "sync")); },
+    adopt: async (next, version, base) => {
+      clearTimeout(saver); const old = doc.capsule, wasClosed = mode === "closed"; doc = { ...next }; agreed = { version, base };
+      if (doc.draft && !FunSync.same(doc.draft, base.draft)) doc.draft = tidy(doc.draft);
+      const moved = old && old.id !== doc.capsule?.id;
+      await kv("readwrite", s => { if (moved) s.put(old, "old-" + old.id); ["draft", "capsule"].forEach(k => doc[k] ? 0 : s.delete(k)); Object.entries(doc).forEach(([k, v]) => s.put(v, k)); return s.put(agreed, "sync"); });
+      if (doc.capsule) RULES["peeks-" + doc.capsule.id] = Math.max;
+      if (wasClosed && doc.capsule && !moved) return;
+      stopRec(); await home();
+      if (moved && doc.capsule) $("msg").textContent = "Another device sealed a capsule first, so this is that one. Yours is in the backup file you downloaded.";
+    }
+  });
+}
 </script>
 <script>
 /* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */

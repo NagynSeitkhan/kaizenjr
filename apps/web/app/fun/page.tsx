@@ -3,8 +3,9 @@ import { cardStyle, pageTitleStyle } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
-// Self-contained pages in public/fun. They keep their data in the browser, not
-// in the database, and sit behind the login like everything else (middleware.ts).
+// Self-contained pages in public/fun, behind the login like everything else
+// (middleware.ts). The study pet and time capsule sync through /api/fun/[key];
+// the others keep their data in the browser only.
 const PAGES = [
   { file: "habit-pet", name: "Study pet", about: "The IELTS plan, with a pet that grows when you do it" },
   { file: "speaking-roulette", name: "Speaking roulette", about: "A random Part 2 card, two minutes, and a recording to listen back to" },
@@ -33,7 +34,8 @@ export default function FunPage() {
       </div>
 
       <p style={{ margin: 0, fontSize: 13, color: "#8b93a7" }}>
-        These save in this browser only, so your phone and laptop don't share progress. Use the backup buttons to move it.
+        The pet and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in
+        the browser you used, because photos and audio are too big to sync.
       </p>
     </main>
   );

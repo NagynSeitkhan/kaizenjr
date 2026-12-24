@@ -100,6 +100,25 @@ export default async function DashboardPage({
         </div>
       </header>
 
+      {!query && (
+        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <h2 style={{ ...sectionHeading, margin: 0 }}>Today</h2>
+          {/* The real pet page in its small view, so ticks here and there are the same save. It sets its own height. */}
+          <iframe
+            src="/fun/habit-pet.html?today"
+            title="Study pet and today's tasks"
+            style={{ width: "100%", height: 440, border: 0, borderRadius: 12, display: "block" }}
+          />
+          <div style={{ ...cardStyle, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <span>
+              <strong>Next deadline: </strong>
+              {deadlines[0] ? deadlines[0].title : "nothing coming up"}
+            </span>
+            {deadlines[0] && <span style={{ color: "#8b93a7", fontSize: 14 }}>{formatDate(deadlines[0].dueAt)}</span>}
+          </div>
+        </section>
+      )}
+
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
         <StatTile value={weekCount} label="Due this week" />
         <StatTile value={openTasks.length} label="Open tasks" />

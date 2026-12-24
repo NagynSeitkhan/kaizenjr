@@ -180,6 +180,29 @@
     #pet { max-height: 40vh; }
     .soil-in { grid-template-columns: 1fr; }
   }
+  /* The small view on the dashboard's front page: the pet and today's tasks, nothing else. */
+  html.mini body { min-height: 0; flex-direction: row; }
+  .mini .sky { flex: 0 0 42%; display: flex; }
+  .mini .sky-in { grid-template-columns: 1fr; padding: 1.25rem 1.5rem 0; gap: 0; width: 100%; align-content: space-between; }
+  .mini .about { padding: 0; align-self: start; }
+  .mini #name { font-size: 2.4rem; pointer-events: none; }
+  .mini #says { font-size: 1.1rem; min-height: 0; margin: .25rem 0 .5rem; max-width: none; }
+  .mini #pet { height: 270px; max-height: none; }
+  .mini .soil { min-width: 0; }
+  .mini .soil-in { grid-template-columns: 1fr; padding: 1.25rem 1.5rem; }
+  .mini .soil-in > :not(:first-child), .mini #change, .mini #edit, .mini #reset, .mini #add, .mini .exam label, .mini .habit > .text-btn { display: none; }
+  .mini .habit { min-height: 52px; }
+  .mini .topic-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #openPet { flex: none; color: inherit; padding: .25rem 0; text-underline-offset: 4px; }
+  @media (max-width: 620px) {
+    html.mini body { flex-direction: column; }
+    .mini .sky { flex: none; }
+    .mini .sky-in { grid-template-columns: 1fr 130px; }
+    .mini #pet { height: 150px; }
+    .mini .about { padding-bottom: 1rem; }
+    .mini #name { font-size: 2rem; }
+    .mini #todayHead { font-size: 1.35rem; }
+  }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -256,7 +279,7 @@
         <button class="text-btn" id="save">Download backup</button>
         <button class="text-btn" id="load">Restore backup</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
-        <span>Everything is saved in this browser only.</span>
+        <span id="where">Everything is saved in this browser only.</span>
         <p id="notice" role="status"></p>
       </div>
     </div>
@@ -375,8 +398,11 @@ function clean(s) {
     notes: String(s.notes || "").slice(0, 20000)
   };
 }
+/* On the dashboard, "agreed" is the last version this tab and the dashboard both had. It's always
+   saved together with the state, so another open tab can't mix up the two. */
+let sync = null, agreed = null;
 function persist() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); if (agreed) localStorage.setItem(KEY + "-sync", JSON.stringify(agreed)); sync?.changed(); }
   catch { $("notice").textContent = "This browser is blocking storage, so progress won't be saved. Try a normal (not private) window."; }
 }
 
@@ -818,7 +844,7 @@ function renderMistakes() {
     return el("li", {}, el("label", {}, box, el("span", { textContent: m.text })), b);
   }));
 }
-function renderLog() { renderScores(); renderMistakes(); $("notes").value = state.notes; }
+function renderLog() { renderScores(); renderMistakes(); if ($("notes").value !== state.notes) $("notes").value = state.notes; }
 $("skill").onchange = renderScoreForm;
 $("got").oninput = $("total").oninput = () => $("got").setCustomValidity(+$("got").value > +$("total").value ? "This can't be more than the number of questions." : "");
 $("scoreForm").onsubmit = e => {
@@ -888,14 +914,47 @@ try { state = clean(JSON.parse(localStorage.getItem(KEY))); } catch {}
 if (state) setToday(doneToday()); else state = fresh();
 persist(); drawPet(); renderAll();
 $("scoreDate").value = $("scoreDate").max = today; renderScoreForm(); renderLog();
+
+/* ---------- Syncing, only on the dashboard ---------- */
+function startSync() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY + "-sync")); } catch {}
+  /* What a pet nobody has touched looks like. A new device starts from this, so it never overwrites real progress. */
+  const blank = clean({ ...fresh(), start: Object.keys(state.log).length ? today : state.start });
+  $("where").textContent = "Saved on your dashboard, so it's the same on every device.";
+  if (saved?.version && saved.base) agreed = saved;
+  sync = FunSync.start({
+    key: "habit-pet", blank, version: agreed?.version, base: agreed?.base,
+    rules: { start: (a, b) => (a < b ? a : b), look: a => a, notes: FunSync.bothTexts("\n\n"), title: a => a },
+    read: () => clean(state),
+    busy: () => !!editing || ["name", "exam"].includes(document.activeElement?.id),
+    keep: (version, base) => { agreed = { version, base }; persist(); },
+    adopt: (next, version, base) => {
+      const ok = clean(next); if (!ok) throw Error("not a pet");
+      const at = document.activeElement, notes = at?.id === "notes" && [at.selectionStart, at.selectionEnd], id = at?.dataset?.id, list = at?.closest?.("ul")?.id;
+      state = ok; agreed = { version, base }; setToday(doneToday());
+      if (timer?.habit && !tasksOn(today).some(h => h.id === timer.habit)) closeTimer();
+      persist(); line = ""; drawPet(); renderAll(); renderLog();
+      if (notes) $("notes").setSelectionRange(...notes);
+      if (id && list) $(list).querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    }
+  });
+}
 </script>
 <script>
 /* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */
 if (location.pathname.startsWith("/fun/")) {
+  const code = document.createElement("script"); code.src = "/fun/sync.js"; code.onload = startSync; document.head.append(code);
+  if (location.search === "?today") {
+    document.documentElement.classList.add("mini"); $("name").readOnly = true; $("name").tabIndex = -1;
+    $("edit").after(el("a", { id: "openPet", href: "/fun/habit-pet.html", target: "_top", textContent: "Open pet" }));
+    if (window.frameElement) new ResizeObserver(() => { frameElement.style.height = document.body.offsetHeight + "px"; }).observe(document.body);
+  } else {
   const link = document.createElement("a"), look = document.createElement("style");
   link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
   look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none; background: var(--sky); transition: background 1s; } #toFun:hover { text-decoration: underline; } ";
   document.head.append(look); document.body.prepend(link);
+  }
 }
 </script>
 </body>

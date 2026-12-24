@@ -10,11 +10,12 @@ export const dynamic = "force-dynamic";
 // Includes soft-deleted (trashed) rows too, since a backup that can't
 // recover something you deleted by mistake isn't much of a safety net.
 export async function GET() {
-  const [courses, deadlines, tasks, notes] = await Promise.all([
+  const [courses, deadlines, tasks, notes, funSaves] = await Promise.all([
     prisma.course.findMany(),
     prisma.deadline.findMany({ include: { course: true } }),
     prisma.task.findMany({ include: { status: true } }),
     prisma.note.findMany(),
+    prisma.funSave.findMany(),
   ]);
 
   const payload = {
@@ -23,6 +24,7 @@ export async function GET() {
     deadlines,
     tasks,
     notes,
+    funSaves: funSaves.map((f) => ({ ...f, value: JSON.parse(f.value) })),
   };
 
   return new NextResponse(JSON.stringify(payload, null, 2), {
