@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life in weeks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #e4eaf1; --sheet: #f8fafc; --ink: #1d2a4d; --soft: #55648a;
+    --lived: #8b9cbb; --unlived: #bcc8d8; --now: #f2600c; --blue: #2f54c9;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1rem/1.5 "Schibsted Grotesk", "Segoe UI", sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--now); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+  h2 { font-size: 1.4rem; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+
+  .btn { background: var(--sheet); border: 0; border-radius: 8px; padding: .5rem .9rem; font-weight: 600; }
+  .btn:hover { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+  dialog .btn { background: var(--ground); }
+  .bar .step { background: #cdd7e4; }
+  .btn.main { background: var(--blue); color: #fff; }
+  dialog .btn.main { background: var(--blue); }
+  .btn.main:hover, dialog .btn.main:hover { background: #2443a6; box-shadow: none; }
+  .link { background: none; border: 0; padding: .2rem 0; color: var(--blue); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--ink); }
+  input[type="date"], input[type="text"], textarea { background: #fff; border: 1.5px solid var(--unlived); border-radius: 8px; padding: .45rem .6rem; }
+
+  .setup { max-width: 34rem; margin: 0 auto; padding: 16vh 1.5rem 2rem; }
+  .setup p { margin: 1rem 0 1.5rem; font-size: 1.15rem; }
+  .setup form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 2rem; }
+  .setup label { font-weight: 600; display: grid; gap: .3rem; }
+
+  .app { max-width: 1360px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem 2rem; margin-bottom: 1.5rem; }
+  .tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .seg { display: flex; background: #cdd7e4; border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 7px; padding: .35rem .9rem; font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: #fff; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 2rem; align-items: start; }
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1rem; min-height: 2.25rem; margin-bottom: .5rem; }
+  #hint { color: var(--soft); }
+
+  /* Life grid */
+  .yr { display: grid; grid-template-columns: 1.9rem repeat(52, minmax(0, 1fr)); gap: 2px; margin-bottom: 2px; align-items: center; }
+  .yr:nth-child(10n) { margin-bottom: 10px; }
+  .yr > span { font-size: .75rem; line-height: 1; color: var(--soft); }
+  .w { aspect-ratio: 1; border: 0; padding: 0; border-radius: 2px; background: var(--c, var(--lived)) center/cover; position: relative; min-width: 0; }
+  .w.future { background-color: transparent; box-shadow: inset 0 0 0 1px var(--unlived); }
+  .w.note::after { content: ""; position: absolute; inset: 28%; border-radius: 50%; background: #fff; }
+  .w.future.note::after { background: var(--ink); }
+  .w.now { box-shadow: 0 0 0 2px var(--now); z-index: 1; }
+  .w:hover { box-shadow: 0 0 0 2px var(--ink); z-index: 2; }
+  .w.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); z-index: 3; }
+
+  /* Year calendar */
+  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.5rem; }
+  .month h3 { font-size: 1rem; margin-bottom: .4rem; }
+  .month > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .d { aspect-ratio: 1; border: 0; border-radius: 5px; padding: 0; font-size: .8rem; background: var(--c, #cfd8e5) center/cover; position: relative; }
+  .d.future { background-color: transparent; }
+  .d.photo { color: #fff; font-weight: 800; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+  .d.note::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+  .d.now { box-shadow: 0 0 0 2px var(--now); }
+  .d.sel { box-shadow: 0 0 0 2px var(--ink); }
+  .d:disabled { opacity: .35; cursor: default; }
+  .d:not(:disabled):hover { box-shadow: 0 0 0 2px var(--ink); }
+
+  /* Week panel */
+  .panel { background: var(--sheet); border-radius: 14px; padding: 1.25rem; position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .panel-head { display: flex; justify-content: space-between; align-items: start; gap: .5rem; }
+  .panel-head div:last-child { display: flex; gap: .25rem; }
+  .step { width: 36px; height: 36px; border: 0; border-radius: 8px; background: var(--ground); font-size: 1.2rem; line-height: 1; }
+  .step:hover { background: #cdd7e4; }
+  .sub { color: var(--soft); margin-bottom: .75rem; }
+  .day { padding: .6rem 0; border-top: 1.5px solid var(--ground); }
+  .day.picked .day-head b { color: var(--now); }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .day textarea { width: 100%; display: block; resize: none; field-sizing: content; min-height: 2.5rem; max-height: 16rem; border-color: transparent; background: transparent; padding: .35rem .5rem; margin: 0 -.5rem; }
+  .day textarea:hover, .day textarea:focus { background: #fff; border-color: var(--unlived); }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: .35rem; }
+  .shots button { border: 0; padding: 0; border-radius: 6px; overflow: hidden; aspect-ratio: 1; background: var(--unlived); }
+  .shots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  dialog { border: 0; border-radius: 16px; padding: 1.5rem; background: var(--sheet); color: var(--ink); width: min(620px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); }
+  dialog::backdrop { background: rgba(20, 28, 54, .72); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .75rem; }
+  dialog p { margin-bottom: .75rem; max-width: 60ch; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
+  .era { display: grid; grid-template-columns: 40px 1fr auto; gap: .5rem .75rem; align-items: center; padding: .75rem 0; border-top: 1.5px solid var(--ground); }
+  .era input[type="color"] { width: 40px; height: 40px; padding: 0; border: 0; background: none; }
+  .era .row { grid-column: 2 / -1; }
+  .block { border-top: 1.5px solid var(--ground); padding-top: 1rem; margin-top: 1rem; }
+  #viewer { width: min(1100px, calc(100vw - 2rem)); }
+  #viewer img { display: block; max-width: 100%; max-height: 72vh; margin: 0 auto 1rem; border-radius: 6px; }
+
+  #toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .7rem 1.1rem; border-radius: 10px; width: max-content; max-width: min(620px, calc(100vw - 2rem)); z-index: 20; cursor: pointer; }
+  #toast:empty { display: none; }
+  body.dropping::after { content: "Drop photos to add them"; position: fixed; inset: 1rem; display: grid; place-items: center; background: rgba(47, 84, 201, .92); color: #fff; font-size: 2rem; font-weight: 800; border-radius: 16px; z-index: 30; }
+
+  @media (max-width: 1000px) {
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .panel { position: static; max-height: none; }
+  }
+  @media (max-width: 600px) {
+    .app { padding: 1.25rem .75rem 3rem; }
+    .yr { grid-template-columns: 1.3rem repeat(52, minmax(0, 1fr)); gap: 1px; margin-bottom: 1px; }
+    .w { border-radius: 1px; }
+  }
+</style>
+</head>
+<body>
+<section class="setup" id="setup" hidden>
+  <h1>Your life, one square a week</h1>
+  <p>Fill the squares with photos and notes. Start with your birthday.</p>
+  <form id="birthForm">
+    <label>Birthday <input type="date" id="birth" required min="1900-01-01"></label>
+    <button class="btn main">Make my grid</button>
+  </form>
+  <button class="link" data-open="backup">I already have a backup</button>
+</section>
+
+<main class="app" id="app" hidden>
+  <header class="top">
+    <div>
+      <h1>Life in weeks</h1>
+      <p id="stats"></p>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="View">
+        <button id="vLife">Life</button><button id="vYear">Year</button>
+      </div>
+      <button class="btn main" id="bulk">Add photos</button>
+      <button class="btn" data-open="eras">Eras</button>
+      <button class="btn" data-open="backup" id="backupBtn">Backup</button>
+    </div>
+  </header>
+  <div class="cols">
+    <section>
+      <div class="bar" id="lifeBar"><span id="hint"></span><button class="link" id="futureBtn"></button></div>
+      <div id="life" role="group" aria-label="Weeks of your life. Use arrow keys to move."></div>
+      <div class="bar" id="yearBar"><h2 id="yearName"></h2><div class="row"><button class="step" id="yPrev" aria-label="Previous year">‹</button><button class="step" id="yNext" aria-label="Next year">›</button></div></div>
+      <div class="months" id="year"></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="Selected week"></aside>
+  </div>
+</main>
+
+<dialog id="eras" aria-labelledby="erasH">
+  <div class="dlg-head"><h2 id="erasH">Eras</h2><button class="link" data-close>Close</button></div>
+  <p>Color parts of your life: a school, a city, a trip. If two overlap, the one that started later is shown.</p>
+  <div id="eraList"></div>
+  <button class="btn main" id="addEra">Add era</button>
+</dialog>
+
+<dialog id="backup" aria-labelledby="backupH">
+  <div class="dlg-head"><h2 id="backupH">Backup</h2><button class="link" data-close>Close</button></div>
+  <p>Your photos and notes are stored in this browser. Clearing its data deletes them, so keep a second copy.</p>
+  <div class="block">
+    <p><b>Automatic copy to a folder.</b> Pick a folder inside Google Drive or OneDrive on this computer, and that app uploads it to the cloud for you.</p>
+    <p id="folderStatus"></p>
+    <div class="row"><button class="btn main" id="pickFolder"></button><button class="link" id="dropFolder">Stop using this folder</button></div>
+  </div>
+  <div class="block">
+    <p><b>One backup file.</b> Works in any browser. Restoring adds to what's here and never deletes anything.</p>
+    <div class="row"><button class="btn" id="saveFile">Download backup</button><button class="btn" id="loadFile">Restore backup</button></div>
+  </div>
+  <div class="block" id="birthBlock"><label class="row"><b>Birthday</b> <input type="date" id="birthEdit" min="1900-01-01"></label></div>
+</dialog>
+
+<dialog id="viewer" aria-label="Photo">
+  <img id="viewImg" alt="">
+  <div class="row"><label class="row">Taken on <input type="date" id="viewDate"></label><button class="link" id="viewDelete">Delete photo</button><button class="btn main" data-close style="margin-left:auto">Close</button></div>
+</dialog>
+
+<input type="file" id="photoInput" accept="image/*" multiple hidden>
+<input type="file" id="backupInput" accept=".json,application/json" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const YEARS = 90, DAY = 864e5, FILE = "life-in-weeks.json";
+const COLORS = ["#e0567f", "#e39a1f", "#3f9b62", "#3b82d6", "#8a5fd0", "#d9663b", "#2b9c9c", "#a8823f"];
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let toastTimer = 0;
+function toast(msg, stay) { $("toast").textContent = msg; clearTimeout(toastTimer); if (!stay) toastTimer = setTimeout(() => $("toast").textContent = "", 7000); }
+
+/* ---------- Dates are whole day numbers (days since 1970), so time zones can't shift them ---------- */
+const dayOf = k => { const [y, m, d] = k.split("-").map(Number); return Date.UTC(y, m - 1, d) / DAY; };
+const keyOf = n => new Date(n * DAY).toISOString().slice(0, 10);
+const isKey = k => typeof k === "string" && /^(19|20|21)\d\d-\d\d-\d\d$/.test(k) && !Number.isNaN(dayOf(k)) && keyOf(dayOf(k)) === k;
+const localDay = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
+const F = o => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o });
+const fLong = F({ day: "numeric", month: "long", year: "numeric" }), fDay = F({ weekday: "long", day: "numeric", month: "short" }), fRange = F({ day: "numeric", month: "short", year: "numeric" });
+let today = localDay(new Date());
+
+/* A row is one year of age, birthday to birthday. Its 52nd square also takes the leftover day or two. */
+let B = null;
+const birthday = age => Date.UTC(B.y + age, B.m, B.d) / DAY;
+const span = (age, w) => { const s = birthday(age) + w * 7; return [s, w === 51 ? birthday(age + 1) - 1 : s + 6]; };
+function locate(n) {
+  let age = new Date(n * DAY).getUTCFullYear() - B.y;
+  if (n < birthday(age)) age--;
+  return [age, Math.min(51, Math.floor((n - birthday(age)) / 7))];
+}
+const lastDay = () => birthday(YEARS) - 1;
+
+/* ---------- Storage: photos and notes in IndexedDB ---------- */
+const STORES = ["meta", "days", "photos", "thumbs"];
+let DB;
+const data = { birth: "", eras: [], days: new Map(), thumbs: new Map() };
+const openDB = () => new Promise((ok, no) => {
+  const r = indexedDB.open("life-in-weeks", 1);
+  r.onupgradeneeded = () => STORES.forEach(s => r.result.createObjectStore(s));
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const read = (store, fn) => new Promise((ok, no) => { const r = fn(DB.transaction(store).objectStore(store)); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+function write(fn, quiet) {
+  return new Promise((ok, no) => {
+    const tx = DB.transaction(STORES, "readwrite");
+    fn(s => tx.objectStore(s));
+    tx.oncomplete = () => { if (!quiet) scheduleSync(); ok(); };
+    tx.onerror = tx.onabort = () => no(tx.error);
+  }).catch(e => { toast(e && e.name === "QuotaExceededError" ? "This browser is out of storage space. Free some disk space, then try again." : "That change couldn't be saved. Reload the page and try again.", true); throw e; });
+}
+const saveMeta = () => write(s => { s("meta").put(data.birth, "birth"); s("meta").put(data.eras, "eras"); });
+const putDay = (s, k) => { const d = data.days.get(k); d ? s("days").put(d, k) : s("days").delete(k); };
+function editDay(k, fn) {
+  const d = data.days.get(k) || { text: "", photos: [] };
+  fn(d);
+  if (d.text || d.photos.length) data.days.set(k, d); else data.days.delete(k);
+}
+async function load() {
+  DB = await openDB();
+  data.birth = await read("meta", s => s.get("birth")) || "";
+  data.eras = await read("meta", s => s.get("eras")) || [];
+  const [dk, dv, tk, tv] = await Promise.all([read("days", s => s.getAllKeys()), read("days", s => s.getAll()), read("thumbs", s => s.getAllKeys()), read("thumbs", s => s.getAll())]);
+  dk.forEach((k, i) => data.days.set(k, dv[i]));
+  tk.forEach((k, i) => data.thumbs.set(k, URL.createObjectURL(tv[i])));
+}
+
+/* ---------- Photos ---------- */
+/* Date taken, from the photo's own EXIF data. Returns "YYYY-MM-DD" or null. */
+async function exifDate(file) {
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (v.getUint16(0) !== 0xffd8) return null;
+    let p = 2;
+    while (v.getUint16(p) !== 0xffe1 || v.getUint32(p + 4) !== 0x45786966) { if (v.getUint8(p) !== 0xff) return null; p += 2 + v.getUint16(p + 2); }
+    const t = p + 10, le = v.getUint16(t) === 0x4949;
+    const find = (ifd, tag) => { for (let i = 0, n = v.getUint16(ifd, le); i < n; i++) { const e = ifd + 2 + i * 12; if (v.getUint16(e, le) === tag) return v.getUint32(e + 8, le); } return 0; };
+    const text = at => String.fromCharCode(...new Uint8Array(v.buffer, t + at, 10)).replaceAll(":", "-");
+    const ifd0 = t + v.getUint32(t + 4, le), sub = find(ifd0, 0x8769);
+    const at = (sub && find(t + sub, 0x9003)) || find(ifd0, 0x0132);
+    return at && isKey(text(at)) ? text(at) : null;
+  } catch { return null; }
+}
+function nameDate(name) {
+  const m = name.match(/(?<!\d)((?:19|20)\d\d)[-_.]?(\d\d)[-_.]?(\d\d)(?!\d)/), k = m && m.slice(1).join("-");
+  return k && isKey(k) ? k : null;
+}
+const toJpeg = (c, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("encode")), "image/jpeg", q));
+async function shrink(blob, thumbOnly) {
+  const img = await createImageBitmap(blob), W = img.width, H = img.height;
+  const draw = (w, h, ...a) => { const c = el("canvas", { width: w, height: h }), x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, ...a); return c; };
+  const side = Math.min(W, H), k = Math.min(1, 1600 / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+  const thumb = await toJpeg(draw(240, 240, (W - side) / 2, (H - side) / 2, side, side, 0, 0, 240, 240), .8);
+  const full = thumbOnly ? null : await toJpeg(draw(w, h, 0, 0, w, h), .86);
+  img.close();
+  return { full, thumb };
+}
+async function hashId(file) {
+  const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(h, 0, 12), b => b.toString(16).padStart(2, "0")).join("");
+}
+async function storePhoto(id, k, full, thumb) {
+  editDay(k, d => { if (!d.photos.includes(id)) d.photos.push(id); });
+  data.thumbs.set(id, URL.createObjectURL(thumb));
+  await write(s => { s("photos").put(full, id); s("thumbs").put(thumb, id); putDay(s, k); });
+}
+/* With `fixed`, every photo goes on that day. Without it, each photo finds its own day. */
+async function addPhotos(files, fixed) {
+  files = [...files];
+  const n = { added: 0, guessed: 0, dupes: 0, outside: 0, bad: 0 };
+  let lastKey = null;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    toast(`Adding photo ${i + 1} of ${files.length}`, true);
+    let id, pics;
+    try { id = await hashId(f); if (data.thumbs.has(id)) { n.dupes++; continue; } pics = await shrink(f); } catch { n.bad++; continue; }
+    let k = fixed || await exifDate(f) || nameDate(f.name), guess = !k;
+    if (guess) k = keyOf(localDay(new Date(f.lastModified)));
+    if (dayOf(k) < birthday(0) || dayOf(k) > (fixed ? lastDay() : today)) { n.outside++; continue; }
+    try { await storePhoto(id, k, pics.full, pics.thumb); } catch { renderAll(); return; }
+    n.added++; if (guess) n.guessed++; lastKey = k;
+  }
+  if (lastKey && !fixed) pick(dayOf(lastKey)); else renderAll();
+  const s = c => `${c} photo${c === 1 ? "" : "s"}`;
+  toast([`${s(n.added)} added.`,
+    n.guessed && `${n.guessed} had no date inside, so the file's date was used. Open a photo to change its date.`,
+    n.dupes && `${n.dupes} already here.`, n.outside && `${s(n.outside)} skipped: dated before your birthday or in the future.`,
+    n.bad && `${s(n.bad)} couldn't be opened. iPhone HEIC files need converting to JPEG first.`].filter(Boolean).join(" "), n.guessed || n.bad || n.outside);
+  if (n.added && navigator.storage && navigator.storage.persist) navigator.storage.persist();
+}
+
+/* ---------- Eras ---------- */
+function eraFor(a, b) {
+  let best = null, from = -Infinity;
+  for (const e of data.eras) {
+    if (!e.from) continue;
+    const s = dayOf(e.from), t = e.to ? dayOf(e.to) : today;
+    if (s <= b && t >= a && s >= from) { best = e; from = s; }
+  }
+  return best;
+}
+function renderEras() {
+  $("eraList").replaceChildren(...data.eras.map(e => {
+    const warn = el("span", { textContent: "", role: "alert" });
+    const save = () => { warn.textContent = e.from && e.to && e.to < e.from ? "The end is before the start." : ""; saveMeta(); renderAll(); };
+    const color = el("input", { type: "color", value: e.color, onchange: () => { e.color = color.value; save(); } });
+    const name = el("input", { type: "text", value: e.name, maxLength: 40, placeholder: "Name, like High school", onchange: () => { e.name = name.value.trim(); save(); } });
+    const from = el("input", { type: "date", value: e.from, onchange: () => { e.from = isKey(from.value) ? from.value : ""; save(); } });
+    const to = el("input", { type: "date", value: e.to, onchange: () => { e.to = isKey(to.value) ? to.value : ""; save(); } });
+    color.setAttribute("aria-label", "Color"); name.setAttribute("aria-label", "Era name");
+    return el("div", { className: "era" }, color, name,
+      el("button", { className: "link", textContent: "Remove", onclick: () => { data.eras = data.eras.filter(x => x !== e); saveMeta(); renderEras(); renderAll(); } }),
+      el("div", { className: "row" }, el("label", {}, "From ", from), el("label", {}, "To ", to), el("span", { textContent: "Leave To empty if it's still going." }), warn));
+  }));
+}
+
+/* ---------- Views ---------- */
+let view = "life", showFuture = true, sel = today, year = 0, cells = [];
+const weekDays = (a, b) => { const out = []; for (let n = a; n <= b; n++) out.push(n); return out; };
+function dress(node, a, b, base) {
+  let photo = null, note = false;
+  for (let n = a; n <= b; n++) { const d = data.days.get(keyOf(n)); if (d) { photo = photo || d.photos.find(p => data.thumbs.has(p)); note = note || !!d.text; } }
+  const era = eraFor(a, b);
+  node.className = base + (a > today ? " future" : "") + (photo ? " photo" : note ? " note" : "") + (a <= today && today <= b ? " now" : "") + (a <= sel && sel <= b ? " sel" : "");
+  node.style.backgroundImage = photo ? `url(${data.thumbs.get(photo)})` : "";
+  if (era) node.style.setProperty("--c", base === "d" ? `color-mix(in srgb, ${era.color} 45%, white)` : era.color); else node.style.removeProperty("--c");
+}
+function weekLabel(age, w) {
+  const [a, b] = span(age, w), e = eraFor(a, b);
+  return `${fRange.formatRange(a * DAY, b * DAY)}, age ${age}, week ${w + 1}${e && e.name ? `, ${e.name}` : ""}`;
+}
+function renderLife() {
+  const [nowAge] = locate(today), [selAge, selW] = locate(sel), rows = showFuture ? YEARS : Math.max(nowAge, selAge) + 1;
+  cells = [];
+  $("life").replaceChildren(...Array.from({ length: rows }, (_, age) => {
+    const row = el("div", { className: "yr" }, el("span", { textContent: age % 5 ? "" : age }));
+    cells[age] = Array.from({ length: 52 }, (_, w) => {
+      const c = el("button", { tabIndex: age === selAge && w === selW ? 0 : -1 });
+      c.dataset.age = age; c.dataset.w = w;
+      c.setAttribute("aria-label", weekLabel(age, w));
+      dress(c, ...span(age, w), "w");
+      row.append(c);
+      return c;
+    });
+    return row;
+  }));
+  $("futureBtn").textContent = showFuture ? "Hide the future" : "Show the future";
+}
+function renderYear() {
+  $("yearName").textContent = `${year}`;
+  $("yPrev").disabled = year <= B.y; $("yNext").disabled = year >= B.y + YEARS - 1;
+  $("year").replaceChildren(...Array.from({ length: 12 }, (_, m) => {
+    const first = Date.UTC(year, m, 1) / DAY, count = new Date(Date.UTC(year, m + 1, 0)).getUTCDate(), pad = (new Date(first * DAY).getUTCDay() + 6) % 7;
+    const grid = el("div");
+    for (let i = 0; i < count; i++) {
+      const n = first + i, b = el("button", { textContent: i + 1, disabled: n < birthday(0) });
+      dress(b, n, n, "d");
+      b.dataset.day = n;
+      b.setAttribute("aria-label", fLong.format(n * DAY));
+      if (!i) b.style.gridColumnStart = pad + 1;
+      grid.append(b);
+    }
+    return el("div", { className: "month" }, el("h3", { textContent: F({ month: "long" }).format(first * DAY) }), grid);
+  }));
+}
+function renderStats() {
+  const [age, w] = locate(today), filled = new Set([...data.days.keys()].map(k => locate(dayOf(k)).join())).size;
+  $("stats").textContent = `This is week ${(age * 52 + w + 1).toLocaleString("en")} of your life. ${filled ? `${filled} week${filled === 1 ? " has" : "s have"} a memory.` : "Pick any square and write what happened."}`;
+}
+function renderPanel() {
+  const [age, w] = locate(sel), [a, b] = span(age, w), era = eraFor(a, b);
+  const step = (d, label, sign) => { const x = el("button", { className: "step", textContent: sign, disabled: d < 0 ? a <= birthday(0) : b >= lastDay(), onclick: () => { pick(d < 0 ? a - 1 : b + 1); $("panel").querySelector(`[aria-label="${label}"]`).focus(); } }); x.setAttribute("aria-label", label); return x; };
+  $("panel").replaceChildren(
+    el("div", { className: "panel-head" }, el("h2", { textContent: fRange.formatRange(a * DAY, b * DAY) }), el("div", {}, step(-1, "Previous week", "‹"), step(1, "Next week", "›"))),
+    el("p", { className: "sub", textContent: `Age ${age}, week ${w + 1}${era && era.name ? `, ${era.name}` : ""}` }),
+    ...weekDays(a, b).map(n => {
+      const k = keyOf(n), d = data.days.get(k) || { text: "", photos: [] };
+      const box = el("textarea", { rows: 1, value: d.text, maxLength: 5000, placeholder: n > today ? "Write a plan" : "Write a note" });
+      box.setAttribute("aria-label", `Note for ${fLong.format(n * DAY)}`);
+      let wait = 0;
+      const save = () => {
+        clearTimeout(wait);
+        const text = box.value.trim();
+        if (text === ((data.days.get(k) || {}).text || "")) return;
+        editDay(k, x => { x.text = text; });
+        write(s => putDay(s, k)).catch(() => {});
+        repaint(n); renderStats();
+      };
+      box.oninput = () => { clearTimeout(wait); wait = setTimeout(save, 400); };
+      box.onchange = save;
+      const add = el("button", { className: "link", textContent: "Add photos", onclick: () => choosePhotos(k) });
+      add.setAttribute("aria-label", `Add photos to ${fLong.format(n * DAY)}`);
+      const kids = [el("div", { className: "day-head" }, el("b", { textContent: fDay.format(n * DAY) }), add), box];
+      const shots = d.photos.filter(p => data.thumbs.has(p));
+      if (shots.length) kids.push(el("div", { className: "shots" }, ...shots.map(p => {
+        const x = el("button", { onclick: () => openPhoto(p, k) }, el("img", { src: data.thumbs.get(p), alt: "" }));
+        x.setAttribute("aria-label", `Open photo from ${fLong.format(n * DAY)}`);
+        return x;
+      })));
+      return el("div", { className: "day" + (n === sel ? " picked" : "") }, ...kids);
+    }));
+}
+function repaint(n) {
+  const [age, w] = locate(n), c = cells[age] && cells[age][w];
+  if (view === "life" && c) dress(c, ...span(age, w), "w");
+  if (view === "year") { const d = $("year").querySelector(`[data-day="${n}"]`); if (d) dress(d, n, n, "d"); }
+}
+function pick(n) {
+  const old = sel;
+  sel = Math.max(birthday(0), Math.min(lastDay(), n));
+  const [age, w] = locate(sel), y = new Date(sel * DAY).getUTCFullYear();
+  if (view === "year" && y !== year) { year = y; renderYear(); }
+  if (view === "life" && !cells[age]) renderLife();
+  repaint(old); repaint(sel);
+  const [oa, ow] = locate(old);
+  if (cells[oa] && cells[oa][ow]) cells[oa][ow].tabIndex = -1;
+  if (cells[age]) cells[age][w].tabIndex = 0;
+  renderPanel(); renderStats();
+  hint(age, w);
+}
+const hint = (age, w) => { $("hint").textContent = weekLabel(age, w); };
+function renderAll() {
+  $("setup").hidden = !!data.birth; $("app").hidden = !data.birth; $("birthBlock").hidden = !data.birth;
+  if (!data.birth) return;
+  const [y, m, d] = data.birth.split("-").map(Number);
+  B = { y, m: m - 1, d };
+  $("birthEdit").value = data.birth;
+  sel = Math.max(birthday(0), Math.min(lastDay(), sel));
+  year = Math.max(B.y, Math.min(B.y + YEARS - 1, year || new Date(sel * DAY).getUTCFullYear()));
+  const life = view === "life";
+  $("vLife").setAttribute("aria-pressed", life); $("vYear").setAttribute("aria-pressed", !life);
+  $("life").hidden = $("lifeBar").hidden = !life; $("year").hidden = $("yearBar").hidden = life;
+  life ? renderLife() : renderYear();
+  renderStats(); renderPanel(); hint(...locate(sel));
+}
+
+/* ---------- Photo viewer ---------- */
+let open = null;
+async function openPhoto(id, k) {
+  const blob = await read("photos", s => s.get(id));
+  if (!blob) return toast("That photo is missing. Restore a backup to get it back.");
+  if (open) URL.revokeObjectURL(open.url);
+  open = { id, k, url: URL.createObjectURL(blob) };
+  $("viewImg").src = open.url; $("viewImg").alt = `Photo from ${fLong.format(dayOf(k) * DAY)}`;
+  $("viewDate").value = k; $("viewDate").min = data.birth; $("viewDate").max = keyOf(lastDay());
+  if (!$("viewer").open) $("viewer").showModal();
+}
+$("viewDate").onchange = async e => {
+  const k = e.target.value, { id, k: old } = open;
+  if (!isKey(k) || k === old || dayOf(k) < birthday(0) || dayOf(k) > lastDay()) return;
+  editDay(old, d => { d.photos = d.photos.filter(p => p !== id); });
+  editDay(k, d => { d.photos.push(id); });
+  open.k = k;
+  await write(s => { putDay(s, old); putDay(s, k); });
+  repaint(dayOf(old)); pick(dayOf(k));
+};
+$("viewDelete").onclick = async () => {
+  if (!confirm("Delete this photo? This can't be undone.")) return;
+  const { id, k } = open;
+  editDay(k, d => { d.photos = d.photos.filter(p => p !== id); });
+  URL.revokeObjectURL(data.thumbs.get(id)); data.thumbs.delete(id);
+  await write(s => { s("photos").delete(id); s("thumbs").delete(id); putDay(s, k); });
+  if (folder) syncChain = syncChain.then(async () => { try { await (await folder.getDirectoryHandle("photos")).removeEntry(`${id}.jpg`); } catch {} });
+  $("viewer").close(); renderAll();
+};
+
+/* ---------- Backup ---------- */
+const snapshot = () => ({ app: "life-in-weeks", version: 1, birth: data.birth, eras: data.eras, days: Object.fromEntries(data.days) });
+/* Adds a backup to what's here. Never deletes. getPhoto(id) returns a Blob or null. */
+async function mergeIn(j, getPhoto) {
+  if (!j || j.app !== "life-in-weeks" || typeof j.days !== "object" || !j.days) throw new Error("not a backup");
+  if (!data.birth && isKey(j.birth)) data.birth = j.birth;
+  for (const e of Array.isArray(j.eras) ? j.eras : [])
+    if (e && e.id && !data.eras.some(x => x.id === e.id)) data.eras.push({ id: String(e.id), name: String(e.name || "").slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : COLORS[0], from: isKey(e.from) ? e.from : "", to: isKey(e.to) ? e.to : "" });
+  await saveMeta();
+  let missing = 0;
+  for (const [k, d] of Object.entries(j.days)) {
+    if (!isKey(k) || !d) continue;
+    const text = String(d.text || "").slice(0, 5000);
+    editDay(k, x => { if (text && !x.text.includes(text)) x.text = x.text && !text.includes(x.text) ? `${x.text}\n${text}` : text; });
+    await write(s => putDay(s, k));
+    for (const id of Array.isArray(d.photos) ? d.photos : []) {
+      if (!/^[\w-]{1,64}$/.test(id) || data.thumbs.has(id)) continue;
+      try { const full = await getPhoto(id); await storePhoto(id, k, full, (await shrink(full, true)).thumb); } catch { missing++; }
+    }
+  }
+  sel = today; renderAll();
+  return missing;
+}
+const restored = missing => toast(missing ? `Restored, but ${missing} photo${missing === 1 ? "" : "s"} couldn't be read.` : "Backup restored.");
+$("saveFile").onclick = async () => {
+  toast("Preparing your backup", true);
+  const parts = [JSON.stringify(snapshot()).slice(0, -1), ',"photos":{'];
+  let first = true;
+  for (const id of data.thumbs.keys()) {
+    const blob = await read("photos", s => s.get(id));
+    if (!blob) continue;
+    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+    parts.push(`${first ? "" : ","}"${id}":"${url}"`); first = false;
+  }
+  parts.push("}}");
+  const url = URL.createObjectURL(new Blob(parts, { type: "application/json" }));
+  el("a", { href: url, download: `life-in-weeks-${keyOf(today)}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast("Backup sent to your downloads.");
+};
+$("loadFile").onclick = () => $("backupInput").click();
+$("backupInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    restored(await mergeIn(j, async id => {
+      const url = j.photos && j.photos[id];
+      if (typeof url !== "string" || !url.startsWith("data:image/")) throw new Error("missing");
+      return (await fetch(url)).blob();
+    }));
+    $("backup").close();
+  } catch { toast("That file isn't a Life in weeks backup. Pick a file named life-in-weeks-(date).json."); }
+};
+
+/* Folder copy (Chrome and Edge on a computer): photos/<id>.jpg plus one JSON file. */
+let folder = null, folderOk = false, lastSync = "", syncTimer = 0, syncChain = Promise.resolve(), known = new Set();
+const canFolder = "showDirectoryPicker" in window;
+function renderFolder() {
+  $("pickFolder").hidden = !canFolder || (folder && folderOk); $("dropFolder").hidden = !folder;
+  $("pickFolder").textContent = folder ? `Reconnect ${folder.name}` : "Choose folder";
+  $("folderStatus").textContent = !canFolder ? "This browser can't do this. Use Chrome or Edge on a computer." : !folder ? "" : folderOk ? `Copying to the folder ${folder.name}. ${lastSync}` : `Paused. Your browser needs your OK to use ${folder.name} again.`;
+  $("backupBtn").textContent = folder && !folderOk ? "Reconnect backup" : "Backup";
+}
+const readText = async (dir, name) => (await (await dir.getFileHandle(name)).getFile()).text();
+const writeTo = async (dir, name, what) => { const s = await (await dir.getFileHandle(name, { create: true })).createWritable(); await s.write(what); await s.close(); };
+async function useFolder(h) {
+  folder = h; folderOk = true; known = new Set();
+  const dir = await h.getDirectoryHandle("photos", { create: true });
+  for await (const name of dir.keys()) known.add(name);
+  let j = null;
+  try { j = JSON.parse(await readText(h, FILE)); } catch (e) { if (e.name !== "NotFoundError") { folder = null; folderOk = false; throw e; } }
+  /* Only merge a copy this browser didn't write itself. Otherwise what's here is newer, and merging would bring back old edits. */
+  if (j && (!j.saved || j.saved !== await read("meta", s => s.get("saved")))) restored(await mergeIn(j, async id => (await dir.getFileHandle(`${id}.jpg`)).getFile()));
+  await write(s => s("meta").put(h, "folder"));
+  renderFolder();
+}
+function scheduleSync() { if (folder && folderOk) { clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncChain = syncChain.then(sync); }, 1200); } }
+async function sync() {
+  if (!folder || !folderOk || !data.birth) return;
+  try {
+    const dir = await folder.getDirectoryHandle("photos", { create: true });
+    for (const id of [...data.thumbs.keys()]) {
+      if (known.has(`${id}.jpg`)) continue;
+      const blob = await read("photos", s => s.get(id));
+      if (blob) { await writeTo(dir, `${id}.jpg`, blob); known.add(`${id}.jpg`); }
+    }
+    const saved = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    await write(s => s("meta").put(saved, "saved"), true);
+    await writeTo(folder, FILE, JSON.stringify({ ...snapshot(), saved }));
+    lastSync = `Last copy at ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`;
+  } catch {
+    folderOk = false;
+    toast("The backup folder can't be reached. Open Backup to reconnect it.", true);
+  }
+  renderFolder();
+}
+$("pickFolder").onclick = async () => {
+  try {
+    if (folder) { if (await folder.requestPermission({ mode: "readwrite" }) !== "granted") return; await useFolder(folder); }
+    else await useFolder(await showDirectoryPicker({ id: "life-in-weeks", mode: "readwrite" }));
+  } catch (e) { if (e.name !== "AbortError") toast("That folder couldn't be used. Pick another one, or make a new folder for this."); renderFolder(); }
+};
+$("dropFolder").onclick = async () => { folder = null; folderOk = false; lastSync = ""; await write(s => s("meta").delete("folder")); renderFolder(); };
+
+/* ---------- Wiring ---------- */
+$("toast").onclick = () => { $("toast").textContent = ""; };
+let photoDay = null;
+function choosePhotos(k) { photoDay = k; $("photoInput").click(); }
+$("photoInput").onchange = e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) addPhotos(f, photoDay); };
+$("bulk").onclick = () => choosePhotos(null);
+$("birthForm").onsubmit = e => { e.preventDefault(); if (isKey($("birth").value)) { data.birth = $("birth").value; saveMeta(); renderAll(); } };
+$("birthEdit").onchange = e => { if (isKey(e.target.value) && dayOf(e.target.value) <= today) { data.birth = e.target.value; saveMeta(); renderAll(); } else e.target.value = data.birth; };
+$("vLife").onclick = () => { view = "life"; renderAll(); };
+$("vYear").onclick = () => { view = "year"; year = new Date(sel * DAY).getUTCFullYear(); renderAll(); };
+$("yPrev").onclick = () => { year--; renderYear(); };
+$("yNext").onclick = () => { year++; renderYear(); };
+$("futureBtn").onclick = () => { showFuture = !showFuture; if (!showFuture && sel > today) sel = today; renderAll(); };
+const showPanel = () => { if (matchMedia("(max-width: 1000px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("life").onclick = e => { const c = e.target.closest(".w"); if (c) { const [a, b] = span(+c.dataset.age, +c.dataset.w); pick(a <= today && today <= b ? today : a); showPanel(); } };
+$("year").onclick = e => { const c = e.target.closest(".d"); if (c) { pick(+c.dataset.day); showPanel(); const p = $("panel").querySelector(".picked"); if (!matchMedia("(max-width: 1000px)").matches) p.scrollIntoView({ block: "nearest" }); } };
+$("life").onpointerover = e => { const c = e.target.closest(".w"); if (c) hint(+c.dataset.age, +c.dataset.w); };
+$("life").onpointerleave = () => hint(...locate(sel));
+$("life").onkeydown = e => {
+  const c = e.target.closest(".w"), step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -52, ArrowDown: 52 }[e.key];
+  if (!c || !step) return;
+  e.preventDefault();
+  const i = +c.dataset.age * 52 + +c.dataset.w + step, next = cells[Math.floor(i / 52)] && cells[Math.floor(i / 52)][i % 52];
+  if (next) { c.tabIndex = -1; next.tabIndex = 0; next.focus(); hint(+next.dataset.age, +next.dataset.w); }
+};
+$("addEra").onclick = () => {
+  data.eras.push({ id: `e${Date.now().toString(36)}`, name: "", color: COLORS[data.eras.length % COLORS.length], from: "", to: "" });
+  saveMeta(); renderEras(); $("eraList").lastChild.querySelector('[type="text"]').focus();
+};
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { if (b.dataset.open === "eras") renderEras(); else renderFolder(); $(b.dataset.open).showModal(); });
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+let drags = 0;
+const hasFiles = e => data.birth && e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+addEventListener("dragenter", e => { if (hasFiles(e)) { drags++; document.body.classList.add("dropping"); } });
+addEventListener("dragleave", e => { if (hasFiles(e) && --drags <= 0) { drags = 0; document.body.classList.remove("dropping"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); drags = 0; document.body.classList.remove("dropping"); if (hasFiles(e) && e.dataTransfer.files.length) addPhotos(e.dataTransfer.files, null); });
+setInterval(() => { const n = localDay(new Date()); if (n !== today) { today = n; if (data.birth && !$("panel").contains(document.activeElement)) renderAll(); } }, 60000);
+
+(async () => {
+  $("birth").max = $("birthEdit").max = keyOf(today);
+  try { await load(); } catch { $("setup").hidden = false; return toast("This browser is blocking storage, so nothing can be saved. Try a normal (not private) window.", true); }
+  renderAll();
+  if (canFolder) try {
+    const h = await read("meta", s => s.get("folder"));
+    if (h) { folder = h; if (await h.queryPermission({ mode: "readwrite" }) === "granted") await useFolder(h); }
+  } catch { folderOk = false; }
+  renderFolder();
+})();
+</script>
+</body>
+</html>

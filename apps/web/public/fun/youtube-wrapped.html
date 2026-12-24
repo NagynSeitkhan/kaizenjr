@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blocks this page from sending data anywhere. Only the fonts are allowed in. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>YouTube Wrapped</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1c0f22; --red: #ff4438; --pink: #ffc2dd; --sky: #a9e0ff; --mint: #b9f2cb; --big: "Dela Gothic One", "Arial Black", sans-serif; --bar: 92px; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 400 1.125rem/1.5 "Golos Text", "Segoe UI", sans-serif; color: var(--ink); background: var(--pink); }
+  h1, h2, h3, p, ol { margin: 0; padding: 0; font-weight: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  h1, h2 { font: 400 clamp(2.1rem, min(5.4vw, 9vh), 4.6rem)/1.04 var(--big); letter-spacing: -.02em; text-wrap: balance; }
+  .say { font-size: 1.2rem; margin-top: 1rem; max-width: 40ch; text-wrap: pretty; }
+  .note { font-size: .95rem; margin-top: .8rem; max-width: 52ch; }
+  .btn { background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: .75rem 1.35rem; font-weight: 700; }
+  .btn:hover { background: #4a2b58; }
+  .btn.ghost { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+  .btn.ghost:hover { background: rgba(255, 255, 255, .35); }
+
+  /* Start screen */
+  #start { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.5rem 4rem; align-items: center; max-width: 1200px; margin: auto; padding: 2.5rem 2rem; }
+  #drop { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 1.75rem; border: 0; border-radius: 18px; background: var(--ink); color: #fff; padding: 1.25rem; text-align: center; }
+  #drop::before { content: ""; display: block; width: 0; margin: 0 auto 1.1rem; border-left: 58px solid var(--red); border-block: 36px solid transparent; transform: translateX(6px); }
+  #drop.over, #drop:hover { background: #3a2147; }
+  #drop b { display: block; font-size: 1.3rem; }
+  .steps { padding-left: 1.4rem; margin-top: 1rem; display: grid; gap: .7rem; }
+  .steps li::marker { font-weight: 700; }
+  #msg { margin-top: 1rem; font-weight: 600; min-height: 1.5em; }
+  .years { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+
+  /* Slides */
+  .slide { display: none; position: relative; min-height: 100vh; min-height: 100dvh; padding: 3rem 2rem calc(var(--bar) + 2rem); background: var(--bg); align-items: center; }
+  .slide.on { display: grid; }
+  .in { width: 100%; max-width: 1160px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem 4rem; align-items: center; }
+  .in.one { grid-template-columns: minmax(0, 1fr); }
+  .num { display: block; font-size: clamp(4.2rem, min(13vw, 24vh), 10rem); line-height: .95; }
+  .fake { position: absolute; top: 1rem; right: 1.25rem; font-size: .95rem; font-weight: 600; background: #fff; border-radius: 6px; padding: .15rem .6rem; }
+
+  .days { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); grid-template-columns: repeat(53, 1fr); gap: 3px; margin-top: 2rem; }
+  .days i { aspect-ratio: 1; border-radius: 3px; background: var(--c); }
+  .mlabels { display: grid; grid-template-columns: repeat(12, 1fr); font-size: .85rem; margin-top: .4rem; }
+  .scale { display: flex; align-items: center; gap: 4px; font-size: .9rem; margin-top: .8rem; }
+  .scale i { width: 14px; height: 14px; border-radius: 3px; background: var(--c); }
+
+  .rows { list-style: none; display: grid; gap: 1.15rem; }
+  .rows .t { display: flex; justify-content: space-between; gap: 1rem; font-weight: 700; font-size: 1.2rem; }
+  .rows .t span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows .t span:last-child { font-weight: 400; font-size: 1.05rem; flex: none; }
+  .rows i { display: block; height: 20px; margin-top: .3rem; border-radius: 0 4px 4px 0; background: var(--red); width: var(--w); }
+  .list { list-style: none; }
+  .list li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .75rem 0; font-size: 1.25rem; font-weight: 700; }
+  .list li + li { border-top: 2px solid rgba(28, 15, 34, .2); }
+  .list span { font-weight: 400; font-size: 1.05rem; flex: none; }
+  .list b { min-width: 0; overflow-wrap: anywhere; }
+
+  .cast { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 1.75rem; }
+  .cast div { background: #fff; border-radius: 10px; padding: .75rem .9rem; min-width: 0; }
+  .cast b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .cast span { font-size: .95rem; }
+
+  /* The video itself, as a screen */
+  .screen { background: var(--ink); color: #fff; border-radius: 16px; aspect-ratio: 16 / 9; padding: 1.5rem; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+  .screen b { font-size: clamp(1.15rem, 2.2vw, 1.7rem); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .screen span { margin-top: .5rem; }
+  .screen::after { content: ""; height: 5px; border-radius: 3px; margin-top: 1rem; background: linear-gradient(90deg, var(--red) 0 100%); }
+
+  .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; align-items: end; height: min(300px, 42vh); border-bottom: 2px solid var(--ink); }
+  .hours div { height: 100%; display: flex; align-items: flex-end; border-radius: 4px; }
+  .hours div:hover, .hours div:focus-visible { background: rgba(255, 255, 255, .45); outline: none; }
+  .hours i { display: block; width: 100%; background: var(--ink); border-radius: 4px 4px 0 0; height: var(--h); }
+  .haxis { display: grid; grid-template-columns: repeat(4, 1fr); font-size: .9rem; margin-top: .3rem; }
+
+  .hole { margin-top: 1.75rem; }
+  .strip { position: relative; height: 84px; background: var(--ink); border-radius: 10px; overflow: hidden; }
+  .strip i { position: absolute; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--red); left: var(--x); }
+  .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: .9rem; }
+  .ends div:last-child { text-align: right; }
+  .ends b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.2rem; line-height: 1.3; overflow-wrap: anywhere; }
+
+  #poster { display: block; max-height: calc(100vh - var(--bar) - 5rem); max-width: 100%; border-radius: 16px; margin: auto; }
+  .acts { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.5rem; }
+
+  /* The player: every slide is a chapter */
+  #player { position: fixed; inset: auto 0 0; height: var(--bar); background: var(--ink); color: #fff; padding: .7rem 1.25rem; z-index: 5; }
+  #track { display: flex; gap: 4px; }
+  #track button { flex: 1; height: 20px; border: 0; background: none; padding: 0; }
+  #track button::before { content: ""; display: block; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--red) var(--p, 0%), #7d6a86 var(--p, 0%)); }
+  #track button:hover::before { height: 10px; }
+  .ctl { display: flex; align-items: center; gap: .4rem; }
+  .ctl button { width: 44px; height: 40px; border: 0; background: none; border-radius: 8px; display: grid; place-items: center; }
+  .ctl button:hover { background: #3a2147; }
+  .ctl button:disabled { opacity: .35; cursor: default; }
+  .ctl svg { width: 24px; height: 24px; fill: currentColor; }
+  #chap { margin-left: .5rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tip { position: fixed; z-index: 9; background: var(--ink); color: #fff; padding: .45rem .7rem; border-radius: 8px; font-size: .95rem; pointer-events: none; box-shadow: 0 0 0 2px #fff; }
+
+  @media (max-width: 820px) {
+    #start { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 1.1rem; }
+    .slide { padding: 3.25rem 1.1rem calc(var(--bar) + 1.25rem); }
+    .in { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+    .cast { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 1.2rem; } .cast div { padding: .5rem .7rem; } .cast b { font-size: 1rem; -webkit-line-clamp: 1; }
+    .days { gap: 1px; } .days i { border-radius: 1px; } .mlabels { font-size: .72rem; }
+    .hours { gap: 2px; height: 230px; } .ends { gap: 1rem; } .ends b { font-size: 1.05rem; }
+    #poster { max-height: 62vh; }
+  }
+</style>
+</head>
+<body>
+<main id="start">
+  <div>
+    <h1>What did you watch in 2026?</h1>
+    <button id="drop"><b>Drop your YouTube file here</b>or click to choose it. The zip is fine.</button>
+    <input id="file" type="file" accept=".zip,.json" multiple hidden>
+    <p id="msg" role="status"></p>
+    <div class="years" id="years"></div>
+  </div>
+  <div>
+    <h3 style="font-weight:700;font-size:1.35rem">How to get your file</h3>
+    <ol class="steps">
+      <li>Open <a href="https://takeout.google.com" target="_blank" rel="noopener noreferrer">takeout.google.com</a> and click <b>Deselect all</b>.</li>
+      <li>Scroll to the bottom and tick <b>YouTube and YouTube Music</b>.</li>
+      <li>Click <b>All YouTube data included</b> and keep only <b>history</b>.</li>
+      <li>Click <b>Multiple formats</b> and change history from HTML to <b>JSON</b>. Easy to miss!</li>
+      <li>Create the export. Google emails you when it's ready to download.</li>
+    </ol>
+    <p class="note">Your file is read right here on your computer. This page is blocked from sending it anywhere.</p>
+    <p style="margin-top:1.25rem"><button class="btn ghost" id="sample">Try it with made-up data</button></p>
+  </div>
+</main>
+<main id="show" hidden></main>
+<div id="player" hidden>
+  <div id="track"></div>
+  <div class="ctl">
+    <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4v16l13-8z"/></svg></button>
+    <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></button>
+    <span id="chap"></span>
+  </div>
+</div>
+<div id="tip" hidden></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = n => n.toLocaleString("en"), many = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+const hm = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const day = d => `${M[d.getMonth()]} ${d.getDate()}`, MIN = 6e4;
+
+/* ---------- Reading the file ---------- */
+async function unzip(file) {
+  const tail = new DataView(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer());
+  let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw Error("This zip looks broken. Try downloading it again.");
+  const count = tail.getUint16(e + 10, true), size = tail.getUint32(e + 12, true), off = tail.getUint32(e + 16, true);
+  if (off === 0xffffffff || count === 0xffff) throw Error("This zip is too big. Export only the YouTube history, or unzip it and drop watch-history.json here.");
+  const dir = new DataView(await file.slice(off, off + size).arrayBuffer()), out = [];
+  for (let p = 0, i = 0; i < count; i++) {
+    const n = dir.getUint16(p + 28, true), method = dir.getUint16(p + 10, true), len = dir.getUint32(p + 20, true), at = dir.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(dir.buffer, p + 46, n));
+    p += 46 + n + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true);
+    out.push({ name, text: async () => {
+      const h = new DataView(await file.slice(at, at + 30).arrayBuffer()), s = at + 30 + h.getUint16(26, true) + h.getUint16(28, true), data = file.slice(s, s + len);
+      return method ? new Response(data.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text() : data.text();
+    } });
+  }
+  return out;
+}
+/* Google writes "Watched ..." in your language, so find the part nearly every title shares. */
+function shared(titles, fromEnd) {
+  const list = fromEnd ? titles.map(t => [...t].reverse().join("")) : titles;
+  if (list.length < 30) return 0;
+  let keep = list, n = 0;
+  for (;;) {
+    const c = {}; keep.forEach(t => { if (t.length > n + 1) c[t[n]] = (c[t[n]] || 0) + 1; });
+    const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+    if (!best || best[1] < list.length * .85) return n;
+    keep = keep.filter(t => t[n] === best[0]); n++;
+  }
+}
+function parse(lists) {
+  const seen = new Set(), watch = [], search = [];
+  for (const x of lists.flat()) {
+    const when = new Date(x?.time), url = x?.titleUrl;
+    if (!url || isNaN(when) || (x.details || []).some(d => /google ads/i.test(d.name))) continue;
+    const key = x.time + url; if (seen.has(key)) continue; seen.add(key);
+    let u; try { u = new URL(url); } catch { continue; }
+    if (u.pathname === "/results") { const q = u.searchParams.get("search_query"); if (q) search.push({ q: q.trim(), when }); continue; }
+    const id = u.searchParams.get("v") || (/^\/shorts\/([\w-]+)/.exec(u.pathname) || [])[1];
+    if (!id) continue;
+    watch.push({ id, url: `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`, raw: String(x.title || ""), ch: x.subtitles?.[0]?.name || "", when, music: x.header === "YouTube Music" || u.hostname.startsWith("music.") });
+  }
+  const named = watch.filter(w => w.ch && !w.raw.includes("youtube.com/")).map(w => w.raw), a = shared(named), b = shared(named, true);
+  watch.forEach(w => { w.title = w.ch && !w.raw.includes("youtube.com/") ? (a || b ? w.raw.slice(a, b ? -b : undefined) : w.raw.replace(/^Watched /, "")).trim() || w.raw : ""; delete w.raw; });
+  watch.sort((x, y) => x.when - y.when); search.sort((x, y) => x.when - y.when);
+  /* Reopening the same video within two minutes is one view. */
+  return { watch: watch.filter((w, i) => !(i && watch[i - 1].id === w.id && w.when - watch[i - 1].when < 2 * MIN)), search };
+}
+let DATA = null, FAKE = false;
+async function load(files) {
+  $("years").innerHTML = ""; $("msg").textContent = "Reading your history...";
+  try {
+    const lists = []; let html = false;
+    for (const f of files) {
+      const items = /\.zip$/i.test(f.name) ? await unzip(f) : [{ name: f.name, text: () => f.text() }];
+      for (const it of items) {
+        if (/\.html?$/i.test(it.name)) html = true;
+        if (!/\.json$/i.test(it.name)) continue;
+        let j; try { j = JSON.parse(await it.text()); } catch { continue; }
+        if (Array.isArray(j) && j.some(x => x && x.time && x.titleUrl)) lists.push(j);
+      }
+    }
+    const got = parse(lists);
+    if (!got.watch.length) throw Error(html ? "This export is in HTML format. In Google Takeout, click \"Multiple formats\", change history to JSON and export again." : "No watch history in this file. Look for watch-history.json, or drop the whole zip from Google Takeout.");
+    DATA = got; FAKE = false; pick();
+  } catch (e) { $("msg").textContent = e.message; }
+}
+function pick() {
+  const c = {}; DATA.watch.forEach(w => { if (!w.music) c[w.when.getFullYear()] = (c[w.when.getFullYear()] || 0) + 1; });
+  const ys = Object.keys(c).sort((a, b) => b - a);
+  if (!ys.length) { $("msg").textContent = "This file only has YouTube Music plays, no videos."; return; }
+  if (ys.length === 1) return start(+ys[0]);
+  $("msg").textContent = "Got it! Which year?";
+  $("years").innerHTML = ys.map((y, i) => `<button class="btn${i ? " ghost" : ""}" data-y="${y}">${y} (${many(c[y], "video")})</button>`).join("");
+}
+
+/* ---------- Counting ---------- */
+const rank = (list, key, n) => { const m = new Map(); list.forEach(x => { const k = key(x); if (k) { const v = m.get(k) || { n: 0, x }; v.n++; if (x.title) v.x = x; m.set(k, v); } }); return [...m].map(([k, v]) => ({ k, ...v })).sort((a, b) => b.n - a.n).slice(0, n); };
+function stats(year) {
+  const inY = x => x.when.getFullYear() === year, all = DATA.watch.filter(inY), v = all.filter(x => !x.music), music = all.filter(x => x.music), search = DATA.search.filter(inY);
+  const sessions = []; v.forEach((x, i) => { if (!i || x.when - v[i - 1].when > 30 * MIN) sessions.push([]); sessions.at(-1).push(x); });
+  const hole = sessions.reduce((a, b) => b.length > a.length ? b : a);
+  /* A night counts if that sitting started before 04:00, so early mornings don't. */
+  const dayKey = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`, mins = d => d.getHours() * 60 + d.getMinutes(), late = [];
+  for (const s of sessions) for (const x of s) { const m = mins(x.when); if (m < 360 && (dayKey(s[0].when) !== dayKey(x.when) || mins(s[0].when) < 240)) late.push(x); }
+  const latest = late.length ? late.reduce((a, b) => mins(b.when) > mins(a.when) ? b : a) : v.reduce((a, b) => mins(b.when) > mins(a.when) ? b : a);
+  const days = {}, hours = Array(24).fill(0); v.forEach(x => { days[dayKey(x.when)] = (days[dayKey(x.when)] || 0) + 1; hours[x.when.getHours()]++; });
+  const channels = new Set(v.map(x => x.ch).filter(Boolean)).size, tops = rank(v, x => x.ch, 5), re = rank(v.filter(x => x.title), x => x.id, 1)[0];
+  const night = hours.slice(0, 5).reduce((a, b) => a + b) / v.length, share = tops[0] ? tops[0].n / v.length : 0;
+  const type = night > .18 ? ["The Night Shift", `${Math.round(night * 100)}% of your videos played between midnight and 5 AM.`]
+    : re && re.n >= 15 ? ["The Replay Button", `You played one video ${re.n} times. When you find something good, you keep it.`]
+    : share > .1 ? ["The Loyal Fan", `One channel was ${Math.round(share * 100)}% of everything you watched.`]
+    : channels / v.length > .45 ? ["The Wanderer", `${fmt(channels)} different channels. You almost never go to the same place twice.`]
+    : ["The Rabbit Hole Regular", `Your longest sitting was ${hole.length} videos. "Just one more" is a lie.`];
+  return { year, v, music, search, hole, latest, isLate: late.length > 0, lateNights: new Set(late.filter(x => mins(x.when) >= 60).map(x => dayKey(x.when))).size, days, dayKey, hours, channels, tops, re, type,
+    cast: M.map((m, i) => [m, rank(v.filter(x => x.when.getMonth() === i), x => x.ch, 1)[0]]).filter(x => x[1]),
+    songs: rank(music.filter(x => x.title), x => x.id, 5), queries: rank(search, x => x.q.toLowerCase(), 5) };
+}
+
+/* ---------- Slides ---------- */
+const HEAT = ["#ffffff", "#ffc9c2", "#ff948a", "#ff4438", "#a3170f"];
+function heat(S) {
+  const max = Math.max(...Object.values(S.days)), first = new Date(S.year, 0, 1), pad = (first.getDay() + 6) % 7, out = Array(pad).fill('<i style="--c:transparent"></i>');
+  for (const d = first; d.getFullYear() === S.year; d.setDate(d.getDate() + 1)) { const n = S.days[S.dayKey(d)] || 0; out.push(`<i data-tip="${day(d)}: ${many(n, "video")}" style="--c:${HEAT[n ? Math.max(1, Math.ceil(Math.sqrt(n / max) * 4)) : 0]}"></i>`); }
+  return `<div class="days" style="grid-template-columns:repeat(${Math.ceil(out.length / 7)},1fr)" role="img" aria-label="Videos per day in ${S.year}. Most in one day: ${max}.">${out.join("")}</div><div class="mlabels" aria-hidden="true">${M.map(m => `<span>${m}</span>`).join("")}</div><div class="scale" aria-hidden="true">Fewer ${HEAT.map(c => `<i style="--c:${c}"></i>`).join("")} More</div>`;
+}
+const screen = x => `<div class="screen"><b>${esc(x.title || "A video that's gone now")}</b><span>${esc(x.ch)}</span></div>`;
+function build(S) {
+  const s = [], add = (bg, name, html) => s.push([bg, name, html]);
+  add("var(--pink)", "The big number", `<div class="in one"><div><h2><span class="num">${fmt(S.v.length)}</span>videos in ${S.year}</h2><p class="say" style="max-width:60ch">From ${many(S.channels, "different channel")}. Every square is a day of your year.</p>${heat(S)}</div></div>`);
+  if (S.tops.length) add("var(--mint)", "Your channels", `<div class="in"><div><h2>You kept coming back to ${esc(S.tops[0].k)}</h2><p class="say">${many(S.tops[0].n, "video")} this year. They should send you a birthday card.</p></div><ol class="rows">${S.tops.map(t => `<li><div class="t"><span>${esc(t.k)}</span><span>${many(t.n, "video")}</span></div><i style="--w:${t.n / S.tops[0].n * 100}%"></i></li>`).join("")}</ol></div>`);
+  if (S.cast.length > 1) add("var(--sky)", "Main characters", `<div class="in one"><div><h2>Every month had a main character</h2><div class="cast">${S.cast.map(([m, t]) => `<div><span>${m}</span><b>${esc(t.k)}</b><span>${many(t.n, "video")}</span></div>`).join("")}</div></div></div>`);
+  if (S.re && S.re.n > 1) add("var(--red)", "Most rewatched", `<div class="in"><div><h2><span class="num">${S.re.n}</span>times. The same video.</h2><p class="say">You know every second of it by now. <a href="${esc(S.re.x.url)}" target="_blank" rel="noopener noreferrer">Watch it again</a>?</p></div>${screen(S.re.x)}</div>`);
+  const hm1 = Math.max(...S.hours), peak = S.hours.indexOf(hm1);
+  add("var(--mint)", "Your YouTube hours", `<div class="in one"><div><h2>Your prime time is ${peak}:00</h2><p class="say" style="margin-bottom:1.75rem">${many(hm1, "video")} started between ${peak}:00 and ${(peak + 1) % 24}:00.</p><div class="hours">${S.hours.map((n, h) => `<div tabindex="0" aria-label="${h}:00, ${many(n, "video")}" data-tip="${h}:00 to ${(h + 1) % 24}:00: ${many(n, "video")}"><i style="--h:${n / hm1 * 100}%"></i></div>`).join("")}</div><div class="haxis" aria-hidden="true"><span>Midnight</span><span>6:00</span><span>12:00</span><span>18:00</span></div></div></div>`);
+  if (S.hole.length > 2) { const a = S.hole[0], z = S.hole.at(-1), len = z.when - a.when || 1; add("var(--sky)", "The rabbit hole", `<div class="in one"><div><h2>${S.hole.length} videos in one sitting</h2><p class="say" style="max-width:56ch">Your deepest rabbit hole was on ${day(a.when)}. Look how it started, and how it ended.</p><div class="hole"><div class="strip" role="img" aria-label="${S.hole.length} videos from ${hm(a.when)} to ${hm(z.when)}">${S.hole.map(x => `<i style="--x:${1 + (x.when - a.when) / len * 97.5}%"></i>`).join("")}</div><div class="ends"><div>${hm(a.when)}<b>${esc(a.title || "A video that's gone now")}</b></div><div>${hm(z.when)}<b>${esc(z.title || "A video that's gone now")}</b></div></div></div><p class="note">Each line is a video. A sitting ends after 30 minutes with no new one.</p></div></div>`); }
+  add("var(--pink)", "Latest night", `<div class="in"><div><h2><span class="num">${hm(S.latest.when)}</span>${S.isLate ? "and still watching" : "was your latest"}</h2><p class="say">${day(S.latest.when)}. ${S.isLate ? "This was the last thing you started that night." : "You never started one after midnight. Respect."}</p>${S.lateNights ? `<p class="note">You were still up after 1 AM on ${many(S.lateNights, "night")}.</p>` : ""}</div>${screen(S.latest)}</div>`);
+  if (S.queries.length) add("var(--mint)", "Your searches", `<div class="in"><div><h2>Things you kept looking up</h2><p class="say">You searched ${many(S.search.length, "time")}. These came back the most.</p><p class="note">Not on the picture at the end, don't worry.</p></div><ol class="list">${S.queries.map(q => `<li><b>${esc(q.x.q)}</b><span>${many(q.n, "time")}</span></li>`).join("")}</ol></div>`);
+  if (S.songs.length) add("var(--red)", "On repeat", `<div class="in"><div><h2>On repeat in YouTube Music</h2><p class="say">${many(S.music.length, "song play")} this year.</p></div><ol class="list">${S.songs.map(q => `<li><b>${esc(q.x.title)}<br><span>${esc(q.x.ch.replace(/ - Topic$/, ""))}</span></b><span>${many(q.n, "play")}</span></li>`).join("")}</ol></div>`);
+  add("var(--sky)", "Who you are", `<div class="in"><div><h2>You are ${esc(S.type[0])}</h2><p class="say">${esc(S.type[1])}</p><div class="acts"><button class="btn" id="save">Save picture</button><button class="btn ghost" id="again">Use another file</button></div></div><canvas id="poster" width="1080" height="1920" role="img" aria-label="Summary picture of your ${S.year} on YouTube"></canvas></div>`);
+  return s;
+}
+let S, at = 0, slides = [], names = [], playing = false, t0 = 0, spent = 0; const LEN = 8000;
+function start(year) {
+  S = stats(year); const list = build(S); names = list.map(x => x[1]);
+  $("show").innerHTML = list.map(([bg, , h]) => `<section class="slide" style="--bg:${bg}">${FAKE ? '<span class="fake">Made-up example</span>' : ""}${h}</section>`).join("");
+  $("track").innerHTML = names.map((n, i) => `<button data-i="${i}" aria-label="${n}"></button>`).join("");
+  slides = [...document.querySelectorAll(".slide")]; $("start").hidden = true; $("show").hidden = $("player").hidden = false;
+  $("save").onclick = save; $("again").onclick = home; go(0);
+}
+function home() { setPlay(false); $("show").hidden = $("player").hidden = true; $("start").hidden = false; $("msg").textContent = ""; $("years").innerHTML = ""; $("file").value = ""; document.body.style.background = ""; }
+function go(i) {
+  at = Math.max(0, Math.min(slides.length - 1, i)); spent = 0; t0 = performance.now(); $("tip").hidden = true;
+  slides.forEach((s, n) => s.classList.toggle("on", n === at)); $("chap").textContent = names[at];
+  document.body.style.background = slides[at].style.getPropertyValue("--bg");
+  [...$("track").children].forEach((b, n) => { b.style.setProperty("--p", n <= at && !(playing && n === at) ? "100%" : "0%"); b.toggleAttribute("aria-current", n === at); });
+  $("prev").disabled = !at; $("next").disabled = at === slides.length - 1; scrollTo(0, 0);
+  if (at === slides.length - 1) { setPlay(false); document.fonts.ready.then(poster); }
+}
+function setPlay(on) {
+  playing = on; t0 = performance.now(); $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+  $("playIcon").setAttribute("d", on ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z");
+  if (on) requestAnimationFrame(tick);
+}
+function tick(now) {
+  if (!playing) return; spent += Math.max(0, now - t0); t0 = now;
+  $("track").children[at].style.setProperty("--p", `${Math.min(100, spent / LEN * 100)}%`);
+  if (spent >= LEN) go(at + 1);
+  if (playing) requestAnimationFrame(tick);
+}
+$("play").onclick = () => { if (!playing && at === slides.length - 1) go(0); else spent = 0; setPlay(!playing); };
+$("prev").onclick = () => go(at - 1); $("next").onclick = () => go(at + 1);
+$("track").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); };
+addEventListener("keydown", e => { if ($("player").hidden) return; if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); if (e.key === " " && !e.target.closest("button, a")) { e.preventDefault(); $("play").click(); } });
+let touch; addEventListener("touchstart", e => { touch = e.touches[0]; }, { passive: true });
+addEventListener("touchend", e => { if (!touch || $("player").hidden || e.target.closest("#player")) return; const c = e.changedTouches[0], dx = c.clientX - touch.clientX; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(c.clientY - touch.clientY)) go(at + (dx < 0 ? 1 : -1)); touch = null; });
+function tip(n) {
+  const t = $("tip"); t.hidden = !n; if (!n) return; t.textContent = n.dataset.tip;
+  const b = n.getBoundingClientRect(); t.style.left = `${Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, b.left + b.width / 2 - t.offsetWidth / 2))}px`; t.style.top = `${Math.max(8, b.top - t.offsetHeight - 8)}px`;
+}
+["pointerover", "focusin", "click"].forEach(n => $("show").addEventListener(n, e => tip(e.target.closest("[data-tip]"))));
+$("show").addEventListener("pointerleave", () => tip(null));
+
+/* ---------- Picture ---------- */
+function poster() {
+  const x = $("poster").getContext("2d"), big = '"Dela Gothic One", "Arial Black", sans-serif', txt = '"Golos Text", "Segoe UI", sans-serif';
+  const put = (s, font, size, X, Y, max, c = "#1c0f22") => { x.fillStyle = c; do { x.font = `${font === big ? 400 : 600} ${size}px ${font}`; size -= 2; } while (max && size > 26 && x.measureText(s).width > max); let t = String(s); while (max && x.measureText(t).width > max && t.length > 4) t = t.replace(/…$/, "").slice(0, -1) + "…"; x.fillText(t, X, Y); };
+  x.fillStyle = "#ffc2dd"; x.fillRect(0, 0, 1080, 1920);
+  put(`My ${S.year}`, big, 110, 80, 200); put("on YouTube", big, 110, 80, 325);
+  if (FAKE) put("Made-up example", txt, 36, 80, 395);
+  x.fillStyle = "#1c0f22"; x.beginPath(); x.roundRect(80, 430, 920, 518, 36); x.fill();
+  put(fmt(S.v.length), big, 230, 130, 690, 820, "#fff"); put("videos watched", txt, 48, 135, 775, 0, "#fff");
+  x.fillStyle = "#ff4438"; x.beginPath(); x.roundRect(130, 860, 820, 16, 8); x.fill(); x.beginPath(); x.arc(950, 868, 22, 0, 7); x.fill();
+  const rows = [["Top channel", S.tops[0]?.k || "-"], ["Deepest rabbit hole", many(S.hole.length, "video")], ["Latest night", hm(S.latest.when)], ["Most replays of one video", fmt(S.re?.n || 1)]];
+  rows.forEach(([a, b], i) => { const y = 1050 + i * 145; put(a, txt, 36, 80, y); put(b, big, 62, 80, y + 70, 920); });
+  x.fillStyle = "#ff4438"; x.fillRect(0, 1660, 1080, 260); put(S.type[0], big, 84, 80, 1820, 920);
+}
+function save() { $("poster").toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `my-${S.year}-on-youtube.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }); }
+
+/* ---------- Made-up example ---------- */
+function madeUp() {
+  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647, pickOne = l => l[Math.floor(r() ** 1.7 * l.length)];
+  const ch = ["Tiny Cat Court", "Boba Physics", "Band 8 or Bust", "Sleepy Train Rides", "Тихая кухня", "One Pan Dan", "Lofi Radish", "Desk Tour Detective", "Mall Archaeology", "Gym Bunny Notes", "Excel at 3 AM", "Ice Cream Reviews"];
+  const what = ["The case of the missing sock", "I tried it for 30 days", "Why is nobody talking about this?", "Night train through the mountains, 8 hours", "Как варить идеальный рис", "Ranking every flavor", "This took 400 hours", "10 mistakes everyone makes", "A very calm video", "Part 2 (finally)", "Can a spreadsheet feel love?", "What happened to this mall?"], out = [];
+  const push = (d, c, t, id, h = "YouTube") => out.push({ header: h, title: "Watched " + t, titleUrl: "https://www.youtube.com/watch?v=" + id, subtitles: [{ name: c, url: "" }], time: d.toISOString() });
+  for (let i = 0; i < 358; i++) {
+    let d = new Date(2026, 0, 1 + i, 19 + Math.floor(r() * 4), Math.floor(r() * 60)); const n = i === 200 ? 41 : Math.floor(r() ** 2 * 16);
+    for (let k = 0; k < n; k++) { d = new Date(+d + (2 + r() * 12) * MIN); const c = Math.floor((r() ** 1.7 * ch.length + i / 45) % ch.length), t = Math.floor(r() * what.length); push(d, ch[c], what[t], `ex${c}x${t}x${Math.floor(r() * 9)}`); }
+    if (r() < .06) push(new Date(2026, 0, 1 + i, 13, 10), "Lofi Radish", "Radish sings you to sleep (1 hour version)", "radish");
+    if (r() < .5) push(new Date(2026, 0, 1 + i, 9, Math.floor(r() * 60)), pickOne(["The Paper Moons - Topic", "Salt & Static - Topic", "Aigul's Garage - Topic"]), pickOne(["Slow Elevator", "Blue Umbrella", "Seventh Floor", "Left on Read"]), "song" + Math.floor(r() * 6), "YouTube Music");
+    if (r() < .4) { const q = pickOne(["ielts speaking part 2", "how to cook rice", "why is my cat staring at me", "lofi for studying", "bottleneck explained", "easy banana bread"]); out.push({ header: "YouTube", title: "Searched for " + q, titleUrl: "https://www.youtube.com/results?search_query=" + encodeURIComponent(q), time: new Date(2026, 0, 1 + i, 18, 5).toISOString() }); }
+  }
+  return out;
+}
+$("sample").onclick = () => { DATA = parse([madeUp()]); FAKE = true; start(2026); };
+$("drop").onclick = () => $("file").click(); $("file").onchange = e => { if (e.target.files.length) load([...e.target.files]); };
+$("years").onclick = e => { const b = e.target.closest("button"); if (b) start(+b.dataset.y); };
+["dragenter", "dragover"].forEach(n => addEventListener(n, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
+addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); if (!$("start").hidden && e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
+</script>
+</body>
+</html>

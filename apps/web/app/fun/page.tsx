@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { cardStyle, pageTitleStyle } from "@/lib/ui";
+
+export const dynamic = "force-dynamic";
+
+// Self-contained pages in public/fun. They keep their data in the browser, not
+// in the database, and sit behind the login like everything else (middleware.ts).
+const PAGES = [
+  { file: "habit-pet", name: "Study pet", about: "The IELTS plan, with a pet that grows when you do it" },
+  { file: "speaking-roulette", name: "Speaking roulette", about: "A random Part 2 card, two minutes, and a recording to listen back to" },
+  { file: "life-in-weeks", name: "Life in weeks", about: "Every week of your life, with photos and notes" },
+  { file: "youtube-wrapped", name: "YouTube Wrapped", about: "Drop your Google Takeout zip to see your year" },
+];
+
+export default function FunPage() {
+  return (
+    <main style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <h1 style={pageTitleStyle}>Fun</h1>
+        <Link href="/" style={{ color: "#8b93a7", fontSize: 14 }}>
+          ← Dashboard
+        </Link>
+      </header>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
+        {PAGES.map((p) => (
+          <a key={p.file} href={`/fun/${p.file}.html`} style={{ ...cardStyle, color: "inherit", textDecoration: "none" }}>
+            <strong>{p.name}</strong>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: "#8b93a7" }}>{p.about}</p>
+          </a>
+        ))}
+      </div>
+
+      <p style={{ margin: 0, fontSize: 13, color: "#8b93a7" }}>
+        These save in this browser only, so your phone and laptop don't share progress. Use the backup buttons to move it.
+      </p>
+    </main>
+  );
+}

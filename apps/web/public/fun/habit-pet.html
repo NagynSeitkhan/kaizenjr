@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study pet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Grandstander:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #bfe3f5;
+    --radish: #d42656;
+    --leaf: #2f8a4a;
+    --soil: #47272f;
+    --hole: #2f161d;
+    --ink: #2b1420;
+    --pale: #fff2f5;
+    --display: "Grandstander", "Trebuchet MS", sans-serif;
+    --body: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    background: var(--soil); color: var(--ink);
+    font: 400 1.0625rem/1.5 var(--body);
+  }
+  body[data-kind="pineapple"] { --sky: #bdeae0; --soil: #523419; --hole: #35200d; }
+  body[data-kind="squad"] { --sky: #ffd3e6; --soil: #372a61; --hole: #241a45; }
+  body[data-mood="droopy"] { --sky: #c9d8e0; --leaf: #7d8f3c; }
+  body[data-mood="wilted"] { --sky: #c5c8cd; --leaf: #a08a45; }
+  #plant { transition: transform .8s cubic-bezier(.3, 1.5, .5, 1), filter 1s; }
+  body[data-mood="droopy"] #plant { filter: saturate(.8); }
+  body[data-mood="wilted"] #plant { filter: saturate(.5) brightness(.93); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid #ffc933; outline-offset: 3px; }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+
+  /* Above ground */
+  .sky { background: var(--sky); transition: background 1s; }
+  .sky-in {
+    max-width: 1040px; margin: 0 auto; padding: 2rem 1.5rem 0;
+    display: grid; grid-template-columns: 1fr minmax(300px, 420px); gap: 2rem; align-items: end;
+  }
+  .about { align-self: center; padding-bottom: 2rem; }
+  #name {
+    width: 100%; border: 0; border-bottom: 3px dashed transparent; background: none; padding: 0;
+    font: 800 clamp(3rem, 8vw, 5.5rem)/1.05 var(--display);
+  }
+  #name:hover, #name:focus { border-bottom-color: var(--ink); }
+  #says { font-size: 1.35rem; line-height: 1.35; max-width: 26ch; min-height: 2.7em; margin: .5rem 0 1.25rem; }
+  .facts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-weight: 700; }
+  .exam { margin-top: .5rem; }
+  .exam input { background: none; border: 0; border-bottom: 2px solid var(--ink); padding: .1rem; }
+
+  #petBtn { border: 0; background: none; padding: 0; display: block; width: 100%; }
+  #pet { display: block; width: 100%; max-height: 54vh; overflow: visible; }
+  .stalk, .stalk > g, .ear, .girl, .fly { transition: transform .8s cubic-bezier(.3, 1.5, .5, 1); }
+  .leaf { fill: var(--leaf); stroke: rgba(0, 0, 0, .18); stroke-width: 2; transition: fill 1s; }
+  .vein { stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linecap: round; fill: none; }
+  .skin { fill: var(--radish); transition: fill 1s; }
+  .line { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+  .face { display: none; }
+  body[data-mood="thriving"] .f-thriving, body[data-mood="okay"] .f-okay,
+  body[data-mood="droopy"] .f-droopy, body[data-mood="wilted"] .f-wilted { display: block; }
+  .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+  .trail { opacity: 0; transition: opacity .6s; }
+  .flying .trail { opacity: .75; }
+  .mini { fill: color-mix(in srgb, var(--radish) 82%, white); }
+  .change { margin-top: 1.1rem; }
+  dialog { border: 0; border-radius: 24px; padding: 1.5rem; width: min(640px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); background: var(--pale); color: var(--ink); }
+  dialog::backdrop { background: rgba(30, 12, 20, .6); }
+  dialog h3 { font: 600 1.15rem/1.2 var(--display); margin: 1.25rem 0 .6rem; }
+  dialog .text-btn:hover { color: var(--ink); }
+  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+  .kind { background: #fff; border: 3px solid transparent; border-radius: 18px; padding: .5rem .25rem; font-weight: 700; }
+  .kind:hover { border-color: #e5bfca; }
+  .kind[aria-pressed="true"] { border-color: var(--ink); }
+  .kind svg { display: block; width: 100%; height: 110px; overflow: visible; }
+  .thumb .face { display: none !important; }
+  .thumb .f-thriving { display: block !important; }
+  .swatches { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .swatch { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c99aa8; padding: 0; }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+  .swatches label { display: flex; align-items: center; gap: .5rem; }
+  .swatches input { width: 42px; height: 42px; padding: 0; border: 0; background: none; cursor: pointer; }
+  @media (max-width: 560px) { .kinds { grid-template-columns: repeat(2, 1fr); } }
+  .hop { animation: hop .55s ease-out; }
+  @keyframes hop {
+    0%, 100% { transform: none; }
+    20% { transform: scale(1.08, .9); }
+    55% { transform: translateY(-34px) scale(.95, 1.06); }
+    85% { transform: scale(1.05, .95); }
+  }
+
+  /* Below ground */
+  .soil { flex: 1; color: var(--pale); }
+  .soil-in {
+    max-width: 1040px; margin: 0 auto; padding: 2.25rem 1.5rem 3rem;
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 2.5rem 4rem; align-items: start;
+  }
+  h2 { font: 600 1.6rem/1.2 var(--display); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .75rem; }
+  .text-btn { background: none; border: 0; padding: .25rem 0; text-decoration: underline; text-underline-offset: 4px; }
+  .text-btn:hover { color: #fff; text-decoration-thickness: 2px; }
+  .btn { background: var(--pale); color: var(--ink); border: 0; border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700; }
+  .btn:hover { background: #fff; }
+  .btn.main { background: #d42656; color: #fff; }
+  .btn.main:hover { background: #b81c48; }
+
+  .habit { display: flex; align-items: center; gap: 1rem; min-height: 60px; }
+  .habit label { flex: 1; display: flex; align-items: center; gap: 1rem; cursor: pointer; padding: .4rem 0; min-width: 0; overflow-wrap: anywhere; }
+  .habit input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .plot { flex: none; width: 48px; height: 48px; overflow: visible; }
+  .plot .sprout { transform: translateY(14px) scale(0); transform-origin: 24px 38px; transition: transform .35s cubic-bezier(.3, 1.7, .5, 1); }
+  :checked + .plot .sprout { transform: none; }
+  :checked ~ span { opacity: .7; }
+  :checked ~ span .t { text-decoration: line-through; }
+  .topic-line { display: block; font-size: .95rem; line-height: 1.4; color: #e3c3cc; max-width: 52ch; }
+  .sub { margin-bottom: .5rem; font-weight: 700; color: #ffd45c; }
+  :focus-visible + .plot { outline: 3px solid #ffc933; outline-offset: 2px; border-radius: 12px; }
+  .field { flex: 1; min-width: 0; background: var(--hole); color: var(--pale); border: 2px solid transparent; border-radius: 10px; padding: .55rem .8rem; }
+  .field::placeholder { color: #cfaab5; }
+  .add { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+  .add .field { flex: 1 1 12rem; }
+  .add select { flex: 0 1 auto; font: inherit; }
+  .edit-row { display: grid; grid-template-columns: 1fr auto; gap: .4rem .9rem; align-items: center; padding: .7rem 0; border-top: 1px solid var(--hole); }
+  .edit-row .field { width: 100%; }
+  .edit-row .small { font-size: .95rem; padding: .4rem .8rem; }
+  .tag { font-size: .9rem; color: #ffd45c; }
+
+  .timer { background: var(--hole); border-radius: 22px; padding: 1.5rem; margin-bottom: 2.25rem; }
+  .timer ul { margin: .5rem 0 0 1.2rem; list-style: disc; }
+  .topic { font-weight: 700; font-size: 1.15rem; margin-top: .75rem; }
+  .clock { font: 800 4.5rem/1 var(--display); font-variant-numeric: tabular-nums; margin: 1rem 0 .25rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
+
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: .75rem .25rem; }
+  .day { width: 100%; text-align: center; font-size: .9rem; background: none; border: 0; border-radius: 12px; padding: .2rem 0; color: inherit; }
+  .day:hover, .day[aria-pressed="true"] { background: var(--hole); }
+  .preview { background: var(--hole); border-radius: 22px; padding: 1.25rem 1.5rem; margin-top: 1rem; }
+  .preview ul { list-style: disc; margin: .5rem 0 0 1.1rem; }
+  .preview li { margin-bottom: .35rem; }
+  .day svg { display: block; overflow: visible; width: 40px; height: 44px; margin: 0 auto .1rem; }
+  .day.today { font-weight: 700; color: #ffd45c; }
+  .log-form { display: grid; grid-template-columns: repeat(6, 1fr); gap: .6rem; margin: 1rem 0 1.25rem; align-items: end; }
+  .log-form label { grid-column: span 3; display: grid; gap: .2rem; font-size: .95rem; }
+  .log-form .wide { grid-column: 1 / -1; }
+  .log-form .btn { justify-self: start; grid-column: 1 / -1; }
+  .field { color-scheme: dark; }
+  .log-form .field, #notes { width: 100%; }
+  .log-form .field { height: 48px; }
+  .entries .text-btn { flex: none; }
+  .entries { margin-top: 1rem; }
+  .bands { width: 100%; border-collapse: collapse; }
+  .bands th { text-align: left; font-weight: 400; }
+  .bands thead th { font-size: .95rem; color: #e3c3cc; }
+  .bands td, .bands th { padding: .35rem .5rem .35rem 0; border-bottom: 1px solid var(--hole); }
+  .bands td { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .overall { margin-top: .75rem; font-weight: 700; color: #ffd45c; }
+  .quiet { font-size: .95rem; color: #e3c3cc; }
+  .entries li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--hole); overflow-wrap: anywhere; }
+  .entries li > :first-child { min-width: 0; }
+  .entries label { display: flex; gap: .7rem; align-items: baseline; cursor: pointer; }
+  .entries input { width: 18px; height: 18px; flex: none; accent-color: var(--radish); }
+  .entries :checked + span { text-decoration: line-through; opacity: .7; }
+  #notes { min-height: 9rem; resize: vertical; margin-top: .75rem; display: block; }
+  .foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: center; font-size: .95rem; }
+  #notice:empty { display: none; }
+  #notice { width: 100%; font-weight: 700; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  @media (max-width: 760px) {
+    .sky-in { grid-template-columns: 1fr; gap: 0; padding-top: 1.25rem; }
+    .about { padding-bottom: 0; }
+    #says { min-height: 0; margin-bottom: .75rem; }
+    #pet { max-height: 40vh; }
+    .soil-in { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-mood="okay">
+<main style="display: contents">
+  <section class="sky">
+    <div class="sky-in">
+      <div class="about">
+        <h1 class="sr">Your study pet</h1>
+        <input id="name" aria-label="Pet name" maxlength="14" spellcheck="false" autocomplete="off">
+        <p id="says" aria-live="polite"></p>
+        <p class="facts"><span id="stage"></span><span id="streak"></span></p>
+        <p class="exam"><span id="countdown"></span> <label>Exam day <input type="date" id="exam"></label></p>
+        <button class="btn change" id="change">Change pet</button>
+      </div>
+      <button id="petBtn" aria-label="Poke your pet">
+        <svg id="pet" viewBox="0 0 400 400" aria-hidden="true">
+          <g transform="translate(200 385)"><g id="hopper"><g id="plant"></g></g></g>
+          <ellipse cx="200" cy="412" rx="165" ry="36" style="fill: var(--soil)"/>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <section class="soil">
+    <div class="soil-in">
+      <div>
+        <div class="head">
+          <h2 id="todayHead">Today</h2>
+          <button class="text-btn" id="edit">Edit habits</button>
+        </div>
+        <p class="sub" id="dayTitle"></p>
+        <ul id="habits"></ul>
+        <form class="add" id="add" hidden>
+          <input class="field" id="newHabit" maxlength="90" placeholder="New task" aria-label="New task" autocomplete="off">
+          <select class="field" id="repeat" aria-label="How often"><option value="once">Only this day</option><option value="daily">Every day</option></select>
+          <button class="btn">Add task</button>
+        </form>
+        <button class="text-btn" id="reset" hidden>Put this day's original plan back</button>
+      </div>
+      <div>
+        <div class="timer" id="timer" hidden></div>
+        <div class="head"><h2 id="daysHead"></h2></div>
+        <ul class="days" id="days"></ul>
+        <div class="preview" id="preview" aria-live="polite" hidden></div>
+      </div>
+      <section aria-labelledby="scoresH">
+        <h2 id="scoresH">Scores</h2>
+        <form class="log-form" id="scoreForm">
+          <label>Skill <select class="field" id="skill"><option value="reading">Reading</option><option value="listening">Listening</option><option value="writing">Writing</option><option value="speaking">Speaking</option></select></label>
+          <label>Date <input class="field" type="date" id="scoreDate" required></label>
+          <label data-for="points">Correct answers <input class="field" type="number" id="got" min="0" max="40" step="1" inputmode="numeric"></label>
+          <label data-for="points">Out of <input class="field" type="number" id="total" min="1" max="40" step="1" inputmode="numeric"></label>
+          <label data-for="band" class="wide">Band <input class="field" type="number" id="band" min="1" max="9" step="0.5" inputmode="decimal"></label>
+          <label class="wide">Note (optional) <input class="field" type="text" id="scoreNote" maxlength="200" placeholder="Like: ran out of time on passage 3" autocomplete="off"></label>
+          <button class="btn">Save score</button>
+        </form>
+        <div id="bands"></div>
+        <ul class="entries" id="scores"></ul>
+        <button class="text-btn" id="moreScores" hidden></button>
+      </section>
+      <section aria-labelledby="mistakesH">
+        <h2 id="mistakesH">Mistake list</h2>
+        <form class="add" id="mistakeForm">
+          <input class="field" id="newMistake" maxlength="300" placeholder="Like: a/the before job titles" aria-label="New mistake" autocomplete="off">
+          <button class="btn">Add mistake</button>
+        </form>
+        <p class="quiet" id="mistakeHint" style="margin: .75rem 0"></p>
+        <ul class="entries" id="mistakes"></ul>
+        <h2 id="notesH" style="margin-top: 2rem">Notes</h2>
+        <textarea class="field" id="notes" maxlength="20000" aria-labelledby="notesH" placeholder="Useful phrases, essay ideas, anything. Saves as you type."></textarea>
+      </section>
+      <div class="foot">
+        <button class="text-btn" id="save">Download backup</button>
+        <button class="text-btn" id="load">Restore backup</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <span>Everything is saved in this browser only.</span>
+        <p id="notice" role="status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="picker" aria-labelledby="pickH">
+  <div class="head"><h2 id="pickH">Change pet</h2><button class="text-btn" id="pickDone">Done</button></div>
+  <p>Your progress stays the same. Click the big name on the page to rename your pet.</p>
+  <h3>Pet</h3>
+  <div class="kinds" id="kinds"></div>
+  <h3 id="colorH"></h3>
+  <div class="swatches" id="swatches"></div>
+</dialog>
+
+<script>
+"use strict";
+const KEY = "habit-pet-v1";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+};
+
+/* ---------- Dates: local "YYYY-MM-DD" keys, noon-based so clock changes can't shift a day ---------- */
+const keyOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dateOf = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (k, n) => { const d = dateOf(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const gap = (a, b) => Math.round((dateOf(b) - dateOf(a)) / 864e5);
+const isDay = k => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k) && keyOf(dateOf(k)) === k;
+let today = keyOf(new Date());
+
+/* ---------- The IELTS plan, day by day (from the calendar) ---------- */
+const EXAM = "2027-01-06";
+const T = (id, name, timer = null, topic = "") => ({ id, name, timer, topic });
+const READ = T("read", "Reading: 1 passage, 20 min", "reading");
+const CHECK = T("check", "Check every wrong answer, 20 min");
+const LIST = T("list", "Read your mistake list, 2 min");
+const FIX = T("fix", "Fix yesterday's mistakes and add them to your list, 20 min");
+const TASK1 = T("write", "Writing Task 1, 20 min", "task1", "One new chart from British Council or IDP free practice");
+const LISTEN = T("listen", "1 full Listening test, then check answers");
+const task2 = topic => T("write", "Writing Task 2, 40 min", "task2", topic);
+const speak = (topic, name = "Speaking Part 2, then 3 follow-up questions") => T("speak", name, "speaking", topic);
+const dayA = topic => ({ title: "Day A: Reading and Task 2", tasks: [LIST, READ, CHECK, task2(topic)] });
+const dayB = (topic, more = [], fix = FIX) => ({ title: more.length ? "Day B: Task 1, Speaking, Listening" : "Day B: Task 1 and Speaking", tasks: [fix, TASK1, speak(topic), ...more] });
+const mock = n => ({ title: `Full mock ${n}`, tasks: [
+  T("speak", "Speaking, all 3 parts, recorded"), T("listen", "Listening, no pausing"),
+  T("read", "Reading, 60 min", "reading60"), T("write", "Writing, both tasks, 60 min", "writing60"),
+  T("send", "Send Claude your scores and both essays")] });
+const FIXMOCK = T("fix", "Fix the mock essays and check wrong answers");
+const PLAN = {
+  "2026-12-23": { title: "Day A: Reading, Task 2, short Speaking", tasks: [READ, CHECK,
+    task2("Some people think university students should study only subjects useful for their future jobs. Others believe they should be free to study any subject. Discuss both views and give your opinion."),
+    speak("Describe a book or article that taught you something", "Speaking Part 2, 2 min")] },
+  "2026-12-24": dayB("Describe a place in your city that you like to visit"),
+  "2026-12-25": dayA("Many people now use social media as their main source of news. Is this a positive or negative development?"),
+  "2026-12-26": dayB("Describe a skill you would like to learn", [LISTEN]),
+  "2026-12-27": mock(1),
+  "2026-12-28": dayB("Describe a person who helped you", [], FIXMOCK),
+  "2026-12-29": dayA("Traffic and pollution are growing in many cities. What causes this, and what can be done?"),
+  "2026-12-30": dayB("Describe a piece of technology you find useful", [LISTEN]),
+  "2026-12-31": { title: "Light day, nothing else", tasks: [READ, T("check", "Check your answers")] },
+  "2027-01-01": { title: "Rest day", tasks: [T("list", "Read your mistake list, 10 min, then rest")] },
+  "2027-01-02": mock(2),
+  "2027-01-03": dayB("Describe an event you enjoyed attending", [], FIXMOCK),
+  "2027-01-04": dayA("Some people think governments should pay for scientific research, others think private companies should. Discuss both views and give your opinion."),
+  "2027-01-05": { title: "Get ready, sleep early", tasks: [T("list", "Read your mistake list"), T("speak", "One easy Part 2 out loud", "speaking"),
+    T("pack", "Check the confirmation email and pack your ID"), T("route", "Plan the route"), T("sleep", "Sleep early")] },
+  "2027-01-06": { title: "Test day. You've got this.", tasks: [T("id", "Bring the ID you registered with"), T("speak", "Arrive 11:20, Speaking at 11:40"),
+    T("rest", "Arrive 12:40, then Listening, Reading, Writing")] }
+};
+
+/* ---------- Saved data ---------- */
+const fresh = () => ({
+  name: "Raddy", look: { kind: "radish", color: KINDS.radish.color, lead: 0 }, start: today, exam: EXAM, log: {}, scores: [], mistakes: [], notes: "", plan: structuredClone(PLAN),
+  habits: [
+    { id: "read", name: "Reading: 1 passage", timer: "reading" },
+    { id: "listen", name: "Listening: 1 section", timer: null },
+    { id: "speak", name: "Speaking: 1 Part 2 topic", timer: "speaking" },
+    { id: "write", name: "Writing: 1 task", timer: "writing" },
+    { id: "words", name: "Learn 10 new words", timer: null }
+  ]
+});
+/* A score is either points (reading, listening) or a band (writing, speaking). Anything impossible becomes null. */
+function cleanScore(x) {
+  if (!x || !x.id || !isDay(x.date) || !Object.hasOwn(SKILLS, x.skill)) return null;
+  const base = { id: String(x.id), date: x.date, skill: x.skill, note: String(x.note || "").slice(0, 200) };
+  if (SKILLS[x.skill].table) return Number.isInteger(x.got) && Number.isInteger(x.total) && x.total >= 1 && x.total <= 40 && x.got >= 0 && x.got <= x.total ? { ...base, got: x.got, total: x.total } : null;
+  return x.band >= 1 && x.band <= 9 && Number.isInteger(x.band * 2) ? { ...base, band: x.band } : null;
+}
+function cleanLook(l) {
+  const kind = l && Object.hasOwn(KINDS, l.kind) ? l.kind : "radish";
+  return { kind, color: l && /^#[0-9a-f]{6}$/i.test(l.color) ? l.color : KINDS[kind].color, lead: l && Number.isInteger(l.lead) && l.lead >= 0 && l.lead < SQUAD.length ? l.lead : 0 };
+}
+const cleanTasks = list => list.filter(h => h && h.id && h.name).map(h => ({
+  id: String(h.id), name: String(h.name).slice(0, 90), timer: Object.hasOwn(TIMERS, h.timer) ? h.timer : null, topic: String(h.topic || "").slice(0, 400)
+}));
+/* What there is to do on a day: the plan plus your own daily habits, or just the habits when there's no plan. */
+const isOwn = h => h.id.startsWith("h");
+const tasksOn = k => state.plan[k] ? [...state.plan[k].tasks, ...state.habits.filter(isOwn)] : state.habits;
+/* Returns a clean copy, or null if this isn't a habit pet save. Saves from before the plan get it added. */
+function clean(s) {
+  if (!s || !isDay(s.start) || !Array.isArray(s.habits) || !s.log || typeof s.log !== "object") return null;
+  const log = {};
+  for (const [k, v] of Object.entries(s.log))
+    if (isDay(k) && v && Array.isArray(v.done)) log[k] = { done: v.done.map(String), total: Math.max(0, Number(v.total) || 0) };
+  const old = !s.plan || typeof s.plan !== "object", plan = old ? structuredClone(PLAN) : {};
+  if (!old) for (const [k, d] of Object.entries(s.plan))
+    if (isDay(k) && d && Array.isArray(d.tasks)) plan[k] = { title: String(d.title || "").slice(0, 80), tasks: cleanTasks(d.tasks) };
+  return {
+    name: String(s.name || "Raddy").slice(0, 14), start: s.start, exam: old ? EXAM : isDay(s.exam) ? s.exam : "", log, plan,
+    habits: cleanTasks(s.habits), look: cleanLook(s.look),
+    scores: (Array.isArray(s.scores) ? s.scores : []).map(cleanScore).filter(Boolean),
+    mistakes: (Array.isArray(s.mistakes) ? s.mistakes : []).filter(m => m && m.id && m.text).map(m => ({ id: String(m.id), text: String(m.text).slice(0, 300), done: !!m.done })),
+    notes: String(s.notes || "").slice(0, 20000)
+  };
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch { $("notice").textContent = "This browser is blocking storage, so progress won't be saved. Try a normal (not private) window."; }
+}
+
+/* ---------- Rules ----------
+   Growth: each day adds the share of habits done. It never goes down.
+   Health: starts at 60. A full day is +25, a skipped day is -20. Today can only help. */
+const STAGES = [[0, "Seedling", 2], [.6, "Sprout", 3], [2.5, "Leafy", 4], [5.5, "Plump", 5], [8.5, "Hefty", 6], [12, "In bloom", 7]];
+const share = k => { const d = state.log[k]; return d && d.total ? Math.min(1, d.done.length / d.total) : 0; };
+function vitals() {
+  let health = 60, growth = 0, streak = 0;
+  for (let k = state.start; k < today; k = addDays(k, 1)) {
+    const r = share(k);
+    health = Math.max(0, Math.min(100, health + r * 45 - 20));
+    growth += r;
+    streak = r ? streak + 1 : 0;
+  }
+  const r = share(today);
+  health = Math.min(100, health + r * 25);
+  growth += r;
+  if (r) streak++;
+  const mood = health >= 75 ? "thriving" : health >= 50 ? "okay" : health >= 25 ? "droopy" : "wilted";
+  let stage = 0;
+  STAGES.forEach((s, i) => { if (growth >= s[0] - 1e-9) stage = i; });
+  return { health, growth, streak, mood, stage, r };
+}
+const FULL = ["All done. I'm stuffed. Go rest.", "Perfect day. We are both amazing.", "Nothing left to eat. Go to sleep."];
+const plantSays = (star, full) => ({
+  thriving: ["Look at these leaves. Look at them.", ...star],
+  okay: ["Doing fine. Could eat a reading passage.", "Feed me one habit. Just a small one.", "I grow when you study. No pressure."],
+  droopy: ["My leaves are doing a thing. A sad thing.", "Yesterday was quiet. Too quiet.", "One habit and I'll perk up, promise."],
+  wilted: [full, "I'm not mad. Just wilted.", "Any habit. Even a tiny one. Please."],
+  full: FULL
+});
+const LEAFY = "M0 0C-3-20-4-35-4-45C-20-42-24-56-14-62C-32-62-36-82-20-88C-38-96-34-138 0-145C34-138 38-96 20-88C36-82 32-62 14-62C24-56 20-42 4-45C4-35 3-20 0 0Z";
+const PLANT_STAGES = ["Seedling", "Sprout", "Leafy", "Plump", "Hefty", "In bloom"];
+const KINDS = {
+  radish: { label: "Radish", pet: "Raddy", noun: "study radish", color: "#d42656", colors: ["#d42656", "#8e3bb0", "#f07ba4", "#e8702a", "#3b82d6"], stages: PLANT_STAGES,
+    shape: "M0-160C60-160 98-120 96-72C94-20 50 12 0 20C-50 12-94-20-96-72C-98-120-60-160 0-160Z", top: -152, leaf: LEAFY, vein: "M0-12V-122", face: 0,
+    detail: '<ellipse cy="14" rx="96" ry="48" fill="#fff2f5"/>',
+    says: plantSays(["I am the healthiest vegetable alive.", "Band 9 radish behaviour."], "Is this how a salad feels?") },
+  strawberry: { label: "Strawberry", pet: "Berry", noun: "study strawberry", color: "#e5303f", colors: ["#e5303f", "#ff7d9c", "#fff0e6", "#a61e4d", "#f0913a"], stages: PLANT_STAGES,
+    shape: "M0-150C50-174 108-152 101-98C94-42 42 8 0 20C-42 8-94-42-101-98C-108-152-50-174 0-150Z", top: -146, leaf: "M0 0C-30-28-30-84 0-118C30-84 30-28 0 0Z", vein: "M0-14V-96", face: -4,
+    detail: '<g fill="#ffd98a" stroke="#2b1420" stroke-opacity=".18" stroke-width="1.5">' + [[-74, -122], [-40, -138], [2, -128], [42, -138], [76, -122], [-84, -88], [84, -88], [-62, -40], [62, -40], [-34, -22], [34, -22], [0, -14], [0, -100]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4" ry="6"/>`).join("") + "</g>",
+    says: plantSays(["Berry good. Sorry. I had to.", "Sweet, and getting sweeter."], "Is this how jam starts?") },
+  pineapple: { label: "Pineapple", pet: "Piney", noun: "study pineapple", color: "#f2b22e", colors: ["#f2b22e", "#f58549", "#a5c93d", "#f48fb1", "#4fb8b0"], stages: PLANT_STAGES,
+    shape: "M0-190C58-190 86-142 86-88C86-20 52 18 0 20C-52 18-86-20-86-88C-86-142-58-190 0-190Z", top: -180, leaf: "M-13 0C-20-50-10-112 0-150C10-112 20-50 13 0Z", vein: "M0-14V-118", face: -8,
+    detail: '<g stroke="#7a4310" stroke-opacity=".28" stroke-width="4">' + [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${i * 40 - 120}-200l240 240M${i * 40 + 120}-200l-240 240"/>`).join("") + "</g>",
+    says: plantSays(["Wearing a crown. Earned it.", "Stand tall. Like me."], "Now I know why people put me on pizza.") },
+  squad: { label: "Bunny squad", pet: "Bunnies", noun: "study squad", color: "#f2619c", stages: ["Solo", "Duo", "Trio", "Quartet", "Full group", "Flying"],
+    says: {
+      thriving: ["Ears up. We're unstoppable.", "Main stage energy today.", "Saving the world, one essay at a time."],
+      okay: ["Ready for practice when you are.", "One habit and we'll do a little dance.", "More studying, more members. That's the deal."],
+      droopy: ["Our ears are down. Notice the ears.", "Rehearsal was so quiet yesterday.", "One habit and the ears go back up."],
+      wilted: ["The comeback is delayed.", "Even superheroes need you to show up.", "Any habit. Even a tiny one. Please."],
+      full: ["Encore finished. Go rest.", "Perfect day. Group hug.", "World saved. Bedtime."] } }
+};
+/* The five squad members. The leader stands in front and the others join in this order. */
+const SQUAD = [
+  { label: "Pink", c: "#f2619c", hair: "#2f1d25", skin: "#ffe0cf", back: "long" },
+  { label: "Blue", c: "#4aa3e8", hair: "#efc765", skin: "#fbd9c3", back: "bob" },
+  { label: "Green", c: "#4fb56a", hair: "#33292b", skin: "#f3c9a8", back: "tails" },
+  { label: "Purple", c: "#9a6fe0", hair: "#6e412c", skin: "#ffe0cf", back: "pony" },
+  { label: "Yellow", c: "#f2b632", hair: "#a3502f", skin: "#fbd9c3", back: "buns" }
+];
+const CAP = "M-80-100C-86-172 86-172 80-100C80-60 42-38 0-38C-42-38-80-60-80-100Z";
+const BACKS = {
+  long: ["M-80-100C-86-172 86-172 80-100C88-60 86-28 80-8C52-18-52-18-80-8C-86-28-88-60-80-100Z"],
+  bob: ["M-84-100C-88-172 88-172 84-100C94-70 92-50 78-40C42-30-42-30-78-40C-92-50-94-70-84-100Z"],
+  tails: ["M-70-122C-132-138-134-48-104-26C-90-46-86-76-68-88Z", "M70-122C132-138 134-48 104-26C90-46 86-76 68-88Z", CAP],
+  pony: ["M44-152C118-190 146-96 106-44C104-82 84-104 58-112Z", CAP],
+  buns: ["M-88-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", "M36-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", CAP]
+};
+function girl(m, trail) {
+  const eye = x => `<ellipse cx="${x}" cy="-88" rx="19" ry="23" fill="${m.c}"/><ellipse cx="${x}" cy="-87" rx="12" ry="16" fill="#2b1420"/><circle cx="${x - 6}" cy="-97" r="6.5" fill="#fff"/><circle cx="${x + 6}" cy="-79" r="3" fill="#fff"/>`;
+  const eyes = eye(-32) + eye(32), lid = x => `<path d="M${x - 22}-90v-24h44v24Z" fill="${m.skin}"/><path class="ink" d="M${x - 20}-90h40" fill="none"/>`;
+  const ear = (x, side) => `<g transform="translate(${x} -150)"><g class="ear" style="--side: ${side}"><path class="ink" d="M-11 4C-24-26-22-76-2-88C20-80 24-26 11 4Z" fill="#fff"/><path d="M-4-8C-11-30-10-60-1-70C9-60 11-30 4-8Z" fill="${m.c}"/></g></g>`;
+  return `<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${m.c}"/>
+    ${BACKS[m.back].map(d => `<path class="ink" d="${d}" fill="${m.hair}"/>`).join("")}
+    <path class="ink" d="M-12-10V4M12-10V4" fill="none" style="stroke-width: 13"/><path d="M-12-10V-2M12-10V-2" stroke="#fff" stroke-width="6"/>
+    <path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="${m.skin}" stroke-width="8" stroke-linecap="round"/>
+    <path class="ink" d="M-23-42H23L35-8H-35Z" fill="${m.c}"/><path d="M0-14c-12-8-9-17-4-17q3 0 4 4q1-4 4-4c5 0 8 9-4 17Z" fill="#fff"/>
+    <ellipse class="ink" cy="-94" rx="76" ry="62" fill="${m.skin}"/>
+    <g fill="#ff8fa3" fill-opacity=".55"><circle cx="-56" cy="-62" r="10"/><circle cx="56" cy="-62" r="10"/></g>
+    <g class="face f-thriving">${eyes}<path class="ink" d="M-14-58h28c0 22-28 22-28 0Z" fill="#e8506e"/></g>
+    <g class="face f-okay">${eyes}<path class="ink" d="M-10-55q10 9 20 0" fill="none"/></g>
+    <g class="face f-droopy">${eyes}${lid(-32)}${lid(32)}<path class="ink" d="M-9-51q9-7 18 0" fill="none"/></g>
+    <g class="face f-wilted"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-12-48q12-13 24 0" fill="none"/><path d="M-32-76c9 13 9 21 0 21s-9-8 0-21ZM32-76c9 13 9 21 0 21s-9-8 0-21Z" fill="#6cc3f0"/></g>
+    <path class="ink" d="M-79-98C-84-152-42-168 0-168C42-168 84-152 79-98C70-116 56-126 42-130C22-116-8-114-28-130C-50-126-68-116-79-98Z" fill="${m.hair}"/>
+    <path d="M-62-136Q0-184 62-136" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-62-136Q0-184 62-136" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round"/>
+    ${ear(-31, -1)}${ear(31, 1)}`;
+}
+const SPOTS = [[0, 1], [-98, .68], [98, .68], [-152, .56], [152, .56]];
+const petal = a => `<ellipse cy="-13" rx="8" ry="12" transform="rotate(${a})"/>`;
+/* SVG for a pet. The ground is y = 0 and it grows upward. uid keeps ids unique between the page and the picker. */
+function petSvg(look, uid) {
+  if (look.kind === "squad") {
+    const order = SQUAD.map((_, i) => SQUAD[(look.lead + i) % SQUAD.length]);
+    return `<g class="fly">${[4, 3, 2, 1, 0].map(i => `<g transform="translate(${SPOTS[i][0]} -14)"><g class="girl" data-i="${i}">${girl(order[i], Math.round(84 / SPOTS[i][1]))}</g></g>`).join("")}</g>`;
+  }
+  const k = KINDS[look.kind];
+  return `<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
+    <path d="${k.shape}" fill="${look.color}"/><g clip-path="url(#${uid})">${k.detail}</g>
+    <path d="M-72-92C-70-116-56-132-40-140" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
+    <g transform="translate(0 ${k.top})">${`<g class="stalk"><path class="leaf" d="${k.leaf}"/><path class="vein" d="${k.vein}"/></g>`.repeat(7)}${`<g class="stalk"><path d="M0 0V-140" stroke="#2f8a4a" stroke-width="5"/><g transform="translate(0 -146)" fill="#fff" stroke="#e7a3b8" stroke-width="2">${[0, 90, 180, 270].map(petal).join("")}<circle r="6" fill="#ffc933" stroke="none"/></g></g>`.repeat(3)}</g>
+    <g transform="translate(0 ${k.face})">
+      <g fill="#fff" fill-opacity=".28"><circle cx="-54" cy="-62" r="12"/><circle cx="54" cy="-62" r="12"/></g>
+      <g class="face f-thriving"><path class="line" d="M-42-82q11-15 22 0M20-82q11-15 22 0"/><path d="M-19-66h38c0 32-38 32-38 0Z" fill="#2b1420"/></g>
+      <g class="face f-okay"><circle cx="-31" cy="-84" r="7.5" fill="#2b1420"/><circle cx="31" cy="-84" r="7.5" fill="#2b1420"/><path class="line" d="M-14-62q14 13 28 0"/></g>
+      <g class="face f-droopy"><circle cx="-31" cy="-80" r="7.5" fill="#2b1420"/><circle cx="31" cy="-80" r="7.5" fill="#2b1420"/><path class="line" d="M-44-96l20-7M44-96l-20-7M-12-54q12-9 24 0"/></g>
+      <g class="face f-wilted"><path class="line" d="M-42-82q11 9 22 0M20-82q11 9 22 0M-46-98l22-10M46-98l-22-10M-17-48q17-18 34 0"/><path d="M-32-70c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0"/></g>
+    </g>`;
+}
+/* Puts a drawn pet into the right pose for how healthy and grown it is. */
+function pose(root, kind, v) {
+  const sad = 1 - v.health / 100, grown = Math.pow(Math.min(v.growth / 12, 1), .7);
+  if (kind === "squad") {
+    root.style.transform = `scale(${(.72 + .26 * grown).toFixed(3)})`;
+    root.style.setProperty("--droop", `${(6 + Math.max(0, sad - .3) * 150).toFixed(0)}deg`);
+    root.querySelectorAll(".ear").forEach(e => { e.style.transform = "rotate(calc(var(--side) * var(--droop)))"; });
+    root.querySelectorAll(".girl").forEach(g => { g.style.transform = `scale(${+g.dataset.i <= v.stage ? SPOTS[g.dataset.i][1] : 0})`; });
+    const up = v.stage === 5 && sad < .5, fly = root.querySelector(".fly");
+    fly.classList.toggle("flying", up);
+    fly.style.transform = up ? "translateY(-62px)" : "none";
+    return;
+  }
+  root.style.transform = `scale(${(.62 + .48 * grown).toFixed(3)})`;
+  const tilt = base => Math.max(-112, Math.min(112, base * (1 + sad * .6) + (base < 0 ? -1 : 1) * Math.max(0, sad - .35) * 95)).toFixed(1);
+  const all = root.querySelectorAll(".stalk"), count = STAGES[v.stage][2];
+  for (let i = 0; i < 7; i++) {
+    const base = -52 + 104 * Math.min(i, count - 1) / (count - 1);
+    all[i].style.transform = `rotate(${tilt(base)}deg) scale(${i < count ? 1 - Math.abs(base) / 260 : 0})`;
+  }
+  [-24, 2, 27].forEach((b, i) => { all[7 + i].style.transform = `rotate(${tilt(b)}deg) scale(${v.stage === 5 ? 1.02 : 0})`; });
+}
+/* The small pet used for ticked habits and calendar days, centred on 0,0. */
+function mini(r) {
+  if (state.look.kind === "squad") return `<g fill="#fff"><ellipse cx="${-r * .45}" cy="${-r * 1.35}" rx="${r * .27 + .6}" ry="${r * .7}" transform="rotate(-8)"/><ellipse cx="${r * .45}" cy="${-r * 1.35}" rx="${r * .27 + .6}" ry="${r * .7}" transform="rotate(8)"/></g><circle class="mini" r="${r}"/><circle cx="${-r * .36}" cy="0" r="${r * .15}" fill="#2b1420"/><circle cx="${r * .36}" cy="0" r="${r * .15}" fill="#2b1420"/>`;
+  return `<path d="M0 ${-r}C-2 ${-r - 9} -9 ${-r - 11} -12 ${-r - 9}C-11 ${-r - 2} -6 ${-r} 0 ${-r}ZM0 ${-r}C2 ${-r - 9} 9 ${-r - 11} 12 ${-r - 9}C11 ${-r - 2} 6 ${-r} 0 ${-r}Z" fill="#5cb673"/><circle class="mini" r="${r}"/>`;
+}
+const mainColor = look => look.kind === "squad" ? SQUAD[look.lead].c : look.color;
+function drawPet() {
+  document.body.dataset.kind = state.look.kind;
+  document.body.style.setProperty("--radish", mainColor(state.look));
+  $("plant").innerHTML = petSvg(state.look, "petClip");
+}
+
+/* ---------- Pet picker ---------- */
+function setLook(change) {
+  const before = state.look;
+  state.look = { ...before, ...change };
+  if (change.kind && change.kind !== before.kind) {
+    state.look.color = KINDS[change.kind].color;
+    if (state.name === KINDS[before.kind].pet) state.name = KINDS[change.kind].pet;
+  }
+  line = ""; persist(); drawPet(); renderAll(); renderPicker();
+}
+function renderPicker() {
+  const { kind, color, lead } = state.look, k = KINDS[kind];
+  const focus = document.activeElement && document.activeElement.dataset.key;
+  $("kinds").replaceChildren(...Object.entries(KINDS).map(([id, x]) => {
+    const b = el("button", { className: "kind", onclick: () => setLook({ kind: id }) });
+    b.setAttribute("aria-pressed", id === kind); b.dataset.key = id;
+    b.innerHTML = `<svg class="thumb" viewBox="-205 -345 410 360" aria-hidden="true"><g></g></svg>`;
+    const g = b.querySelector("g");
+    g.innerHTML = petSvg(id === kind ? state.look : { kind: id, color: x.color, lead: 0 }, `clip-${id}`);
+    pose(g, id, { health: 100, growth: 9, stage: 4 });
+    b.append(x.label);
+    return b;
+  }));
+  $("colorH").textContent = kind === "squad" ? "Who leads" : "Color";
+  const swatch = (label, c, on, change) => { const b = el("button", { className: "swatch", title: label, onclick: () => setLook(change) }); b.style.background = c; b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", on); b.dataset.key = label; return b; };
+  if (kind === "squad") $("swatches").replaceChildren(...SQUAD.map((m, i) => swatch(m.label, m.c, i === lead, { lead: i })));
+  else {
+    const any = el("input", { type: "color", value: color, onchange: () => setLook({ color: any.value }) });
+    $("swatches").replaceChildren(...k.colors.map((c, i) => swatch(`Color ${i + 1}`, c, c === color, { color: c })), el("label", {}, any, "Any color"));
+  }
+  if (focus) { const f = $("picker").querySelector(`[data-key="${focus}"]`); if (f) f.focus(); }
+}
+
+/* ---------- Pet ---------- */
+let line = "";
+function renderPet(newLine) {
+  const v = vitals(), k = KINDS[state.look.kind];
+  document.body.dataset.mood = v.mood;
+  pose($("plant"), state.look.kind, v);
+  if (newLine || !line) {
+    const pool = k.says[v.r === 1 ? "full" : v.mood].filter(s => s !== line);
+    line = pool[Math.floor(Math.random() * pool.length)];
+  }
+  $("says").textContent = tasksOn(today).length ? line : "Add a habit so I have something to eat.";
+  $("stage").textContent = `${k.stages[v.stage]}, stage ${v.stage + 1} of ${STAGES.length}`;
+  $("streak").textContent = v.streak ? `${v.streak} day${v.streak > 1 ? "s" : ""} in a row` : "";
+  const left = state.exam ? gap(today, state.exam) : NaN;
+  $("countdown").textContent = left > 1 ? `${left} days to go.` : left === 1 ? "Tomorrow!" : left === 0 ? "It's today. Good luck!" : left < 0 ? "Exam done." : "";
+  document.title = `${state.name}, your ${k.noun}`;
+}
+function hop() {
+  const h = $("hopper");
+  h.classList.remove("hop"); h.getBoundingClientRect(); h.classList.add("hop");
+}
+
+/* ---------- Habits ---------- */
+let editing = null; // the day being edited, or null
+const plot = () => `<svg class="plot" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="36" rx="21" ry="9" style="fill: var(--hole)"/><g class="sprout"><g transform="translate(24 28)">${mini(11)}</g></g></svg>`;
+const doneToday = () => (state.log[today] ? state.log[today].done : []);
+function setToday(done) {
+  const ids = tasksOn(today).map(h => h.id);
+  done = done.filter(id => ids.includes(id));
+  if (done.length) state.log[today] = { done, total: ids.length };
+  else delete state.log[today];
+}
+function toggle(id, on) {
+  setToday(on ? [...new Set([...doneToday(), id])] : doneToday().filter(x => x !== id));
+  persist(); renderPet(true); renderDays(); renderCount();
+  if (on) hop();
+}
+function renderCount() {
+  const n = tasksOn(today).length;
+  $("todayHead").textContent = editing ? (editing === today ? "Edit today" : `Edit ${dateOf(editing).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })}`) : n ? `Today, ${doneToday().length} of ${n} done` : "Today";
+}
+/* Keeps today's score, the pet and the calendar right after tasks change. */
+function afterEdit() { setToday(doneToday()); persist(); renderPet(); renderDays(); renderCount(); }
+function editOn(k) { editing = k; renderHabits(); $("todayHead").scrollIntoView({ block: "nearest" }); $("newHabit").focus({ preventScroll: true }); }
+function renderHabits() {
+  const at = editing || today, list = tasksOn(at), day = state.plan[at];
+  $("edit").textContent = editing ? "Finish editing" : "Edit today";
+  $("dayTitle").textContent = day ? day.title : ""; $("dayTitle").hidden = !day || !day.title;
+  $("reset").hidden = !editing || !PLAN[at] || JSON.stringify(day) === JSON.stringify(PLAN[at]);
+  $("add").hidden = !editing && list.length > 0;
+  $("habits").replaceChildren(...list.map(h => {
+    if (editing) {
+      const daily = state.habits.includes(h);
+      const input = el("input", { className: "field", value: h.name, maxLength: 90 });
+      input.setAttribute("aria-label", "Task name");
+      input.onchange = () => { h.name = input.value.trim() || h.name; input.value = h.name; afterEdit(); };
+      const topic = el("input", { className: "field small", value: h.topic, maxLength: 400, placeholder: "Details or topic (optional)" });
+      topic.setAttribute("aria-label", `Details for ${h.name}`);
+      topic.onchange = () => { h.topic = topic.value.trim(); afterEdit(); };
+      const remove = el("button", { className: "text-btn", textContent: "Remove", onclick: () => {
+        if (daily && !confirm(`"${h.name}" repeats every day. Remove it from every day?`)) return;
+        if (day) day.tasks = day.tasks.filter(x => x !== h);
+        state.habits = state.habits.filter(x => x !== h);
+        if (timer && timer.habit === h.id && (daily || at === today)) closeTimer();
+        afterEdit(); renderHabits(); $("edit").focus();
+      } });
+      remove.setAttribute("aria-label", `Remove ${h.name}`);
+      return el("li", { className: "edit-row" }, input, remove, topic, el("span", { className: "tag", textContent: daily ? "Every day" : "" }));
+    }
+    const box = el("input", { type: "checkbox", checked: doneToday().includes(h.id), onchange: () => toggle(h.id, box.checked) });
+    box.dataset.id = h.id;
+    const label = el("label", {}, box);
+    label.insertAdjacentHTML("beforeend", plot());
+    label.append(el("span", {}, el("span", { className: "t", textContent: h.name }), ...(h.topic ? [el("span", { className: "topic-line", textContent: h.topic })] : [])));
+    const li = el("li", { className: "habit" }, label);
+    if (h.timer) {
+      const b = el("button", { className: "text-btn", textContent: "Timer", onclick: () => openTimer(h) });
+      b.setAttribute("aria-label", `Open timer for ${h.name}`);
+      li.append(b);
+    }
+    return li;
+  }));
+  renderCount();
+}
+
+/* ---------- Day calendar ---------- */
+let peek = null;
+function renderPreview() {
+  const box = $("preview"), day = peek && state.plan[peek];
+  box.hidden = !peek;
+  if (!peek) return;
+  const list = tasksOn(peek), done = state.log[peek] ? state.log[peek].done : [];
+  box.replaceChildren(
+    el("h2", { textContent: dateOf(peek).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" }) }),
+    el("p", { textContent: peek < today ? `${day && day.title ? day.title + ". " : ""}${done.length ? `${Math.round(share(peek) * 100)}% done.` : "Nothing ticked."}` : day ? day.title : "No plan, just your habits." }),
+    el("ul", {}, ...list.map(h => el("li", {}, h.name, ...(h.topic ? [el("span", { className: "topic-line", textContent: h.topic })] : [])))),
+    ...(peek >= today ? [el("button", { className: "text-btn", textContent: "Edit this day", onclick: () => editOn(peek) })] : []));
+}
+function renderDays() {
+  const toExam = state.exam && state.exam >= today && gap(state.start, state.exam) <= 27;
+  const from = toExam ? state.start : addDays(today, -13), to = toExam ? state.exam : today;
+  $("daysHead").textContent = toExam ? "Every day until the exam" : "Last 14 days";
+  const out = [];
+  for (let k = from; k <= to; k = addDays(k, 1)) {
+    const r = share(k), size = 6 + 9 * r, isExam = k === state.exam;
+    const what = isExam ? "exam day" : k > today ? "still to come" : `${Math.round(r * 100)}% done`;
+    const li = el("button", { className: "day" + (k === today ? " today" : ""), onclick: () => { peek = peek === k ? null : k; renderDays(); $("days").querySelector(`[data-day="${k}"]`).focus(); } });
+    li.dataset.day = k;
+    li.setAttribute("aria-pressed", peek === k);
+    li.innerHTML = `<svg viewBox="0 0 40 44" aria-hidden="true">${
+      isExam ? '<path d="M12 40V6h20l-6 8 6 8H12" fill="#ffc933" stroke="#ffc933" stroke-width="3" stroke-linejoin="round"/>'
+      : r ? `<g transform="translate(20 ${38 - size})">${mini(size)}</g>`
+      : `<ellipse cx="20" cy="34" rx="12" ry="5" style="fill: ${k > today ? "none" : "var(--hole)"}" stroke="${k === today ? "#ffd45c" : "#a58993"}" stroke-width="2"/>`
+    }</svg>`;
+    li.append(el("span", { textContent: dateOf(k).toLocaleDateString("en", { month: "short", day: "numeric" }) }), el("span", { className: "sr", textContent: `, ${what}` }));
+    out.push(el("li", {}, li));
+  }
+  $("days").replaceChildren(...out);
+  renderPreview();
+}
+
+/* ---------- Timers ---------- */
+const TIMERS = {
+  reading: { title: "Reading", options: { "20 min": [["Read and answer", 1200]] } },
+  writing: { title: "Writing", options: {
+    "Task 1, 20 min": [["Task 1: at least 150 words", 1200]],
+    "Task 2, 40 min": [["Task 2: at least 250 words", 2400]] } },
+  task1: { title: "Writing Task 1", options: { "20 min": [["At least 150 words", 1200]] } },
+  task2: { title: "Writing Task 2", options: { "5 plan, 30 write, 5 check": [["Plan your ideas", 300], ["Write at least 250 words", 1800], ["Check a/the, verbs and plurals", 300]] } },
+  reading60: { title: "Reading, full test", options: { "60 min": [["3 passages, 40 questions", 3600]] } },
+  writing60: { title: "Writing, full test", options: { "60 min": [["Task 1: about 20 min", 1200], ["Task 2: about 40 min", 2400]] } },
+  speaking: { title: "Speaking Part 2", options: { "Prep, then talk": [["Prep: make notes", 60], ["Talk until it hits zero", 120]] } }
+};
+const TOPICS = [
+  ["Describe a place you go to when you want to relax", ["where it is", "how often you go", "what you do there", "why it calms you down"]],
+  ["Describe a skill you would like to learn", ["what it is", "how you would learn it", "how hard it might be", "why you want it"]],
+  ["Describe a person who gave you useful advice", ["who they are", "what they told you", "what you did next", "why it helped"]],
+  ["Describe a time you had to wait a long time for something", ["what it was", "how long it took", "what you did meanwhile", "how you felt when it ended"]],
+  ["Describe a piece of technology you use every day", ["what it is", "when you got it", "what you use it for", "how life would change without it"]],
+  ["Describe a meal you still remember", ["where you were", "who was there", "what you ate", "why it stuck with you"]],
+  ["Describe a journey that didn't go as planned", ["where you were going", "what went wrong", "what you did about it", "what you learned"]],
+  ["Describe a film or show you would recommend", ["what it is about", "when you watched it", "who would like it", "why you recommend it"]],
+  ["Describe a tradition in your country", ["what it is", "when it happens", "what people do", "what it means to you"]],
+  ["Describe a goal you worked hard for", ["what it was", "how long it took", "what was difficult", "how you felt at the end"]],
+  ["Describe a city you would like to live in", ["where it is", "how you know about it", "what you would do there", "why it appeals to you"]],
+  ["Describe a time you helped someone", ["who it was", "what they needed", "how you helped", "how you both felt"]],
+  ["Describe an object that is special to you", ["what it is", "how you got it", "how long you have had it", "why it matters"]],
+  ["Describe a change that would improve your town", ["what it is", "who it would help", "how it could happen", "why it is needed"]]
+];
+let timer = null, ticker = 0, audio = null;
+const pickTopic = not => { const p = TOPICS.filter(t => t !== not); return p[Math.floor(Math.random() * p.length)]; };
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+function beep() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.value = 660; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .9);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .9);
+}
+function openTimer(h) {
+  if (timer && timer.habit === h.id) return $("timer").scrollIntoView({ block: "nearest" });
+  clearInterval(ticker);
+  timer = { habit: h.id, kind: h.timer, phases: null, topic: h.topic ? [h.topic, []] : h.timer === "speaking" ? pickTopic() : null };
+  renderTimer();
+  $("timer").scrollIntoView({ block: "nearest" });
+}
+function closeTimer() { clearInterval(ticker); timer = null; $("timer").hidden = true; }
+function startTimer(phases) {
+  try { audio = audio || new AudioContext(); audio.resume(); } catch { audio = null; }
+  Object.assign(timer, { phases, i: 0, ends: Date.now() + phases[0][1] * 1000 });
+  clearInterval(ticker); ticker = setInterval(tick, 250);
+  renderTimer();
+}
+function tick() {
+  let moved = false;
+  while (timer.i < timer.phases.length && Date.now() >= timer.ends) {
+    timer.i++; moved = true;
+    if (timer.i < timer.phases.length) timer.ends += timer.phases[timer.i][1] * 1000;
+  }
+  if (moved) { beep(); if (timer.i === timer.phases.length) clearInterval(ticker); return renderTimer(); }
+  $("clock").textContent = mmss(Math.ceil((timer.ends - Date.now()) / 1000));
+}
+function renderTimer() {
+  const def = TIMERS[timer.kind], box = $("timer"), running = timer.phases && timer.i < timer.phases.length, over = timer.phases && !running;
+  const kids = [el("div", { className: "head" }, el("h2", { textContent: def.title }), el("button", { className: "text-btn", textContent: running ? "Stop" : "Close", onclick: closeTimer }))];
+  if (timer.topic) kids.push(el("p", { className: "topic", textContent: timer.topic[0] }));
+  if (timer.topic && timer.topic[1].length) kids.push(el("p", { textContent: "You should say:" }), el("ul", {}, ...timer.topic[1].map(t => el("li", { textContent: t }))));
+  if (running) kids.push(el("p", { className: "clock", id: "clock", textContent: mmss(Math.ceil((timer.ends - Date.now()) / 1000)) }), el("p", { textContent: timer.phases[timer.i][0] }));
+  const row = el("div", { className: "row" });
+  if (over) {
+    kids.push(el("p", { className: "clock", textContent: "Time!" }));
+    row.append(el("button", { className: "btn main", textContent: "Mark as done", onclick: () => { const id = timer.habit; closeTimer(); toggle(id, true); renderHabits(); } }));
+  }
+  if (!running) {
+    for (const [label, phases] of Object.entries(def.options)) row.append(el("button", { className: over ? "btn" : "btn main", textContent: over ? `Again: ${label}` : `Start: ${label}`, onclick: () => startTimer(phases) }));
+    if (timer.topic && timer.kind === "speaking") row.append(el("button", { className: "text-btn", textContent: "Different topic", onclick: () => { timer.topic = pickTopic(timer.topic); timer.phases = null; renderTimer(); } }));
+  }
+  if (row.children.length) kids.push(row);
+  box.replaceChildren(...kids);
+  box.hidden = false;
+}
+
+/* ---------- Scores, mistakes and notes ---------- */
+/* Fewest correct answers out of 40 for each band. Academic test; real tests shift by a point or two. */
+const SKILLS = {
+  reading: { label: "Reading", total: 13, table: [[39, 9], [37, 8.5], [35, 8], [33, 7.5], [30, 7], [27, 6.5], [23, 6], [19, 5.5], [15, 5], [13, 4.5], [10, 4], [8, 3.5], [6, 3], [4, 2.5]] },
+  listening: { label: "Listening", total: 40, table: [[39, 9], [37, 8.5], [35, 8], [32, 7.5], [30, 7], [26, 6.5], [23, 6], [18, 5.5], [16, 5], [13, 4.5], [11, 4], [8, 3.5], [6, 3], [4, 2.5]] },
+  writing: { label: "Writing" }, speaking: { label: "Speaking" }
+};
+/* Only a full 40-question test gives a band. One passage is too short to tell. */
+function bandOf(x) {
+  if (x.band) return x.band;
+  if (x.total !== 40) return null;
+  const hit = SKILLS[x.skill].table.find(([min]) => x.got >= min);
+  return hit ? hit[1] : 2;
+}
+const overall = bands => Math.floor(bands.reduce((a, b) => a + b, 0) / bands.length * 2 + .5) / 2;
+const scoreText = x => x.band ? `Band ${x.band}` : `${x.got}/${x.total}, ${bandOf(x) ? `about band ${bandOf(x)}` : `${Math.round(x.got / x.total * 100)}%`}`;
+const shortDay = k => dateOf(k).toLocaleDateString("en", { month: "short", day: "numeric" });
+let allScores = false;
+function renderScoreForm() {
+  const k = SKILLS[$("skill").value], points = !!k.table;
+  document.querySelectorAll("[data-for]").forEach(l => { const on = (l.dataset.for === "points") === points; l.hidden = !on; l.querySelector("input").required = on; l.querySelector("input").disabled = !on; });
+  if (points) $("total").value = k.total;
+  $("got").value = $("band").value = "";
+}
+function renderScores() {
+  /* Newest first; for the same day, the one added last comes first. */
+  const list = state.scores.map((x, i) => [x, i]).sort(([a, i], [b, j]) => a.date === b.date ? j - i : a.date < b.date ? 1 : -1).map(([x]) => x);
+  const latest = {};
+  const rows = Object.entries(SKILLS).map(([id, k]) => {
+    const own = list.filter(x => x.skill === id), full = own.map(bandOf).filter(Boolean);
+    if (full.length) latest[id] = full[0];
+    const last = own[0];
+    return el("tr", {}, el("th", { scope: "row", textContent: k.label }), el("td", { textContent: last ? scoreText(last) : "No score yet" }), el("td", { textContent: full.length ? Math.max(...full) : "–" }));
+  });
+  const head = el("tr", {}, ...["Skill", "Latest", "Best band"].map(t => el("th", { scope: "col", textContent: t })));
+  const bands = Object.values(latest), missing = Object.keys(SKILLS).filter(id => !latest[id]).map(id => SKILLS[id].label);
+  $("bands").replaceChildren(el("table", { className: "bands" }, el("thead", {}, head), el("tbody", {}, ...rows)),
+    bands.length === 4 ? el("p", { className: "overall", textContent: `Overall: about band ${overall(bands)}, from your latest band in each skill.` })
+      : el("p", { className: "quiet", style: "margin-top: .75rem", textContent: `For an overall band, still needed: ${missing.join(", ")}. Reading and Listening need a full test out of 40.` }));
+  $("scores").replaceChildren(...(allScores ? list : list.slice(0, 5)).map(x => {
+    const b = el("button", { className: "text-btn", textContent: "Remove", onclick: () => {
+      if (!confirm("Remove this score?")) return;
+      state.scores = state.scores.filter(y => y !== x); persist(); renderScores(); $("skill").focus();
+    } });
+    b.setAttribute("aria-label", `Remove ${SKILLS[x.skill].label} score from ${shortDay(x.date)}`);
+    return el("li", {}, el("div", {}, el("b", { textContent: `${shortDay(x.date)}, ${SKILLS[x.skill].label}: ` }), scoreText(x), ...(x.note ? [el("span", { className: "topic-line", textContent: x.note })] : [])), b);
+  }));
+  $("moreScores").hidden = list.length <= 5;
+  $("moreScores").textContent = allScores ? "Show fewer scores" : `Show all ${list.length} scores`;
+}
+function renderMistakes() {
+  const open = state.mistakes.filter(m => !m.done), fixed = state.mistakes.filter(m => m.done);
+  $("mistakeHint").textContent = !state.mistakes.length ? "Add what you got wrong, then read the list before each session." : open.length ? `${open.length} to watch out for. Tick one when you stop making it.` : "All fixed. Nice.";
+  $("mistakes").replaceChildren(...[...open.reverse(), ...fixed].map(m => {
+    const box = el("input", { type: "checkbox", checked: m.done, onchange: () => { m.done = box.checked; persist(); renderMistakes(); const again = $("mistakes").querySelector(`[data-id="${CSS.escape(m.id)}"]`); if (again) again.focus(); } });
+    box.dataset.id = m.id;
+    const b = el("button", { className: "text-btn", textContent: "Remove", onclick: () => { state.mistakes = state.mistakes.filter(y => y !== m); persist(); renderMistakes(); $("newMistake").focus(); } });
+    b.setAttribute("aria-label", `Remove mistake: ${m.text}`);
+    return el("li", {}, el("label", {}, box, el("span", { textContent: m.text })), b);
+  }));
+}
+function renderLog() { renderScores(); renderMistakes(); $("notes").value = state.notes; }
+$("skill").onchange = renderScoreForm;
+$("got").oninput = $("total").oninput = () => $("got").setCustomValidity(+$("got").value > +$("total").value ? "This can't be more than the number of questions." : "");
+$("scoreForm").onsubmit = e => {
+  e.preventDefault();
+  const skill = $("skill").value;
+  const x = cleanScore({ id: "s" + Date.now().toString(36), date: $("scoreDate").value, skill, note: $("scoreNote").value.trim(), ...(SKILLS[skill].table ? { got: +$("got").value, total: +$("total").value } : { band: +$("band").value }) });
+  if (!x) return;
+  state.scores.push(x); persist(); renderScores(); hop();
+  $("got").value = $("band").value = $("scoreNote").value = "";
+};
+$("moreScores").onclick = () => { allScores = !allScores; renderScores(); };
+$("mistakeForm").onsubmit = e => {
+  e.preventDefault();
+  const text = $("newMistake").value.trim();
+  if (!text) return;
+  state.mistakes.push({ id: "m" + Date.now().toString(36), text, done: false });
+  $("newMistake").value = ""; persist(); renderMistakes();
+};
+$("notes").oninput = () => { state.notes = $("notes").value; persist(); };
+
+/* ---------- Wiring ---------- */
+function renderAll() { $("name").value = state.name; $("exam").value = state.exam; renderPet(); renderHabits(); renderDays(); }
+$("name").onchange = e => { state.name = e.target.value.trim() || KINDS[state.look.kind].pet; e.target.value = state.name; persist(); renderPet(); };
+$("name").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
+$("exam").onchange = e => { state.exam = isDay(e.target.value) ? e.target.value : ""; persist(); renderPet(); renderDays(); };
+$("change").onclick = () => { renderPicker(); $("picker").showModal(); };
+$("pickDone").onclick = () => $("picker").close();
+$("petBtn").onclick = () => { renderPet(true); hop(); };
+$("edit").onclick = () => { if (editing) { editing = null; renderHabits(); } else editOn(today); };
+$("reset").onclick = () => { state.plan[editing] = structuredClone(PLAN[editing]); afterEdit(); renderHabits(); $("edit").focus(); };
+$("add").onsubmit = e => {
+  e.preventDefault();
+  const name = $("newHabit").value.trim();
+  if (!name) return;
+  const at = editing || today, id = Date.now().toString(36);
+  if ($("repeat").value === "daily") state.habits.push({ id: "h" + id, name, timer: null, topic: "" });
+  else {
+    /* A day without a plan gets its own list first, so the new task stays on that day only. */
+    if (!state.plan[at]) state.plan[at] = { title: "", tasks: structuredClone(state.habits.filter(h => !isOwn(h))) };
+    state.plan[at].tasks.push({ id: "t" + id, name, timer: null, topic: "" });
+  }
+  $("newHabit").value = "";
+  afterEdit(); renderHabits(); $("newHabit").focus();
+};
+$("save").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+  el("a", { href: url, download: `habit-pet-${today}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$("load").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  let next = null;
+  try { next = clean(JSON.parse(await f.text())); } catch {}
+  if (!next) { $("notice").textContent = "That file isn't a habit pet backup. Pick a file named habit-pet-(date).json."; return; }
+  if (!confirm("Replace what's here now with this backup?")) return;
+  state = next; editing = null; renderLog(); drawPet(); line = ""; peek = null; setToday(doneToday()); if (timer) closeTimer(); $("notice").textContent = "Backup restored.";
+  persist(); renderAll();
+};
+function checkDay() { const now = keyOf(new Date()); if (now !== today) { if ($("scoreDate").value === today) $("scoreDate").value = now; today = now; $("scoreDate").max = today; line = ""; editing = null; if (timer && !timer.phases) closeTimer(); renderAll(); } }
+setInterval(checkDay, 30000);
+document.addEventListener("visibilitychange", checkDay);
+
+let state = null;
+try { state = clean(JSON.parse(localStorage.getItem(KEY))); } catch {}
+if (state) setToday(doneToday()); else state = fresh();
+persist(); drawPet(); renderAll();
+$("scoreDate").value = $("scoreDate").max = today; renderScoreForm(); renderLog();
+</script>
+</body>
+</html>

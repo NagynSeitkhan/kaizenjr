@@ -71,9 +71,12 @@ export default async function DashboardPage({
 
   return (
     <main style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
         <h1 style={pageTitleStyle}>Dashboard</h1>
-        <div style={{ display: "flex", gap: 16, alignItems: "baseline" }}>
+        <div style={{ display: "flex", gap: 16, alignItems: "baseline", flexWrap: "wrap" }}>
+          <Link href="/fun" style={{ color: "#8b93a7", fontSize: 14 }}>
+            Fun
+          </Link>
           <Link href="/notes" style={{ color: "#8b93a7", fontSize: 14 }}>
             Notes
           </Link>
