@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing you write can leave this page: every outside connection except the fonts is blocked. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Time capsule</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@500;700;800&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #ffd23f; --ink: #33134a; --shell: #ff4f7b; --wax: #a80f3c; --now: #7cc8ff; --pred: #8be0a4; --dare: #ffa04d; --letter: #fff; --voice: #cdaeff; --mid: #6d5080; --toy: "Titan One", "Arial Rounded MT Bold", "Arial Black", sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 1.125rem/1.5 "Nunito", "Segoe UI", sans-serif; }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  h1, h2 { font: 400 clamp(2rem, 4.2vw, 3.3rem)/1.05 var(--toy); text-wrap: balance; }
+  h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .btn { background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: .7rem 1.4rem; font-weight: 800; }
+  .btn:hover { background: #573070; }
+  .btn.plain { background: none; color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink); }
+  .btn.plain:hover { background: rgba(255, 255, 255, .5); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+  .note { font-size: 1rem; color: var(--mid); }
+  .bgnote { font-size: 1rem; }
+
+  main { max-width: 1180px; margin: auto; padding: 2.25rem 2rem 4rem; }
+  .writing { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.5rem 3.5rem; align-items: start; }
+  .side { position: sticky; top: 1.75rem; }
+  .side svg { display: block; width: min(100%, 350px); margin: .75rem auto 0; }
+  .cap { overflow: visible; }
+  .dome { transform-box: fill-box; transform-origin: 8% 100%; transition: transform .7s cubic-bezier(.5, -.2, .3, 1.15); }
+  .cap.open .dome { transform: translateY(-34px) rotate(-24deg); }
+  .wax { transform-box: fill-box; transform-origin: center; }
+  .stamped .wax { animation: stamp .5s .65s both cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes stamp { from { transform: scale(2.6); opacity: 0; } }
+  .fall { animation: fall .5s both cubic-bezier(.4, 0, .5, 1.3); }
+  @keyframes fall { from { translate: 0 -150px; opacity: 0; } }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%, 60% { transform: rotate(-5deg); } 40%, 80% { transform: rotate(5deg); } }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: -2px; }
+  .tabs button { border: 0; background: rgba(255, 255, 255, .45); border-radius: 14px 14px 0 0; padding: .55rem .6rem; font-size: 1rem; font-weight: 800; display: flex; gap: .35rem; align-items: center; }
+  .tabs button i { width: 13px; height: 13px; border-radius: 3px; background: var(--c); border: 1.5px solid var(--ink); }
+  .tabs button[aria-current=true] { background: #fff; }
+  .panel { background: #fff; border-radius: 0 20px 20px 20px; padding: 1.75rem; }
+  .panel h2 + p { margin: .4rem 0 1.25rem; }
+  label { display: block; font-weight: 800; }
+  label + label, .item + .item { margin-top: .9rem; }
+  input[type=text], input[type=date], textarea, select { width: 100%; border: 2.5px solid var(--ink); border-radius: 12px; padding: .6rem .8rem; background: #fff; font-weight: 500; }
+  label input, label textarea { margin-top: .25rem; }
+  textarea { resize: vertical; }
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; align-items: center; } .item.two { grid-template-columns: minmax(0, 1fr) auto; }
+  .item select { width: auto; }
+  .x { width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; font-size: 1.3rem; line-height: 1; } .x:hover { background: #f1e8f6; }
+  .ideas { margin-top: 1.4rem; } .ideas .row { gap: .45rem; margin-top: .4rem; }
+  .idea { border: 0; background: #f1e8f6; border-radius: 999px; padding: .4rem .9rem; font-size: 1rem; } .idea:hover { background: #e2d1ec; }
+  #letter, .paper { font: 500 1.6rem/1.45 "Caveat", "Segoe Print", cursive; }
+  .sum { list-style: none; display: grid; gap: .35rem; margin: 0 0 1.25rem; }
+  .sum li { display: flex; gap: .6rem; align-items: center; } .sum i { width: 15px; height: 15px; border-radius: 3px; background: var(--c); border: 1.5px solid var(--ink); }
+  .hold { position: relative; width: 148px; height: 148px; border-radius: 50%; border: 0; padding: 0; background: conic-gradient(var(--ink) var(--p, 0%), #eadff0 0); display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hold span { width: 122px; height: 122px; border-radius: 50%; background: var(--wax); color: #fff; font: 400 1.25rem/1.1 var(--toy); display: grid; place-items: center; }
+  .hold:disabled { opacity: .45; cursor: default; }
+  .live { display: inline-flex; gap: .5rem; align-items: center; font-weight: 800; font-variant-numeric: tabular-nums; } .live::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #d9281c; }
+
+  main:has(> .center), main:has(> .reveal) { padding-block: 0; }
+  .center { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem 4rem; align-items: center; padding-block: 2rem; }
+  .center svg { width: min(100%, 440px); max-height: 74vh; margin: auto; display: block; }
+  .days { font: 400 clamp(5.5rem, 15vw, 11.5rem)/.9 var(--toy); display: block; font-variant-numeric: tabular-nums; }
+  .clock { font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; margin: .5rem 0 1.25rem; }
+  #msg { min-height: 1.6em; margin-top: 1rem; font-weight: 800; }
+
+  .reveal { max-width: 860px; margin: auto; padding-block: 2rem; min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; gap: 1.5rem; }
+  .paper { background: #fff; border-radius: 10px; padding: 2rem 2.25rem; white-space: pre-wrap; overflow-wrap: anywhere; transform: rotate(-.6deg); font-size: 1.85rem; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .slip { background: var(--c); border: 2.5px solid var(--ink); border-radius: 12px; padding: 1rem 1.2rem; overflow-wrap: anywhere; }
+  .slip b { display: block; font-size: 1.25rem; line-height: 1.35; font-weight: 800; }
+  .judge { display: grid; gap: .8rem; }
+  .judge .slip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+  .judge .btn { padding: .5rem 1rem; } .judge .btn[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .flag { background: #fff; border-radius: 12px; padding: .5rem 1rem; font-weight: 800; justify-self: start; }
+
+  @media (max-width: 860px) {
+    main { padding: 1.25rem 1rem 3rem; }
+    .writing, .center { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; display: grid; grid-template-columns: minmax(0, 1fr) 130px; align-items: center; gap: .5rem; } .side svg { width: 130px; margin: 0; }
+    .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin-bottom: .6rem; } .tabs button { border-radius: 12px; justify-content: center; padding: .5rem .2rem; font-size: .95rem; }
+    .panel { padding: 1.25rem 1.1rem; border-radius: 20px; }
+    .item { grid-template-columns: minmax(0, 1fr) auto; } .item input { grid-column: 1 / -1; } .item.two input { grid-column: auto; }
+    .center { align-content: center; } .center svg { max-height: 40vh; }
+    .cards { grid-template-columns: minmax(0, 1fr); } .paper { padding: 1.4rem 1.3rem; font-size: 1.6rem; }
+    .judge .slip { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="sealed" type="application/json"></script>
+<script>
+"use strict";
+/* A clean copy of this page, taken before anything is drawn. The backup file is this copy with the sealed capsule inside. */
+const SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+const $ = id => document.getElementById(id), app = $("app"), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const now = () => Date.now(), many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const nice = t => new Date(t).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" });
+const NOW = [["song", "The song I play the most"], ["day", "What a normal day looks like"], ["who", "Who I talk to the most"], ["worry", "What I worry about"], ["proud", "What I'm proud of"], ["want", "What I want the most"]];
+const SURE = { 1: "Maybe", 2: "Probably", 3: "Definitely" };
+const KIND = { now: "Right now", pred: "Predictions", dare: "Dares", letter: "Letter", voice: "Voice" };
+const IDEAS = { pred: ["My IELTS score is ", "I live in ", "I work at ", "My favorite group is ", "I sleep before midnight", "I finally built "], dare: ["Travel somewhere alone", "Cook dinner for five friends", "Learn one full dance", "Go a week without YouTube after midnight", "Say yes to something scary"], letter: ["Hi, it's me from last year. ", "I hope you finally ", "Please don't forget "] };
+const blank = () => ({ now: {}, preds: [{ t: "", s: 2 }, { t: "", s: 2 }, { t: "", s: 2 }], dares: ["", ""], letter: "", voice: null, date: "2027-12-31" });
+
+/* ---------- Saving in this browser ---------- */
+let db = null;
+const open = () => new Promise((ok, no) => { const r = indexedDB.open("time-capsule", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const kv = (mode, fn) => new Promise((ok, no) => { if (!db) return ok(undefined); const t = db.transaction("kv", mode), r = fn(t.objectStore("kv")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
+const get = k => kv("readonly", s => s.get(k)), put = (k, v) => kv("readwrite", s => s.put(v, k)), del = k => kv("readwrite", s => s.delete(k));
+
+/* ---------- Sealing: scrambled so nobody reads it by accident. The key is inside, so it's a lock on a diary, not a bank safe. ---------- */
+const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return btoa(s); };
+const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function lock(d) {
+  const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12)), k = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]);
+  return { key: b64(key), iv: b64(iv), data: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(JSON.stringify(d))))) };
+}
+async function unlock(c) { const k = await crypto.subtle.importKey("raw", un64(c.key), "AES-GCM", false, ["decrypt"]); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(c.iv) }, k, un64(c.data)))); }
+function saveAs(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function backup(c) {
+  const tag = '<script id="sealed" type="application/json">', at = SOURCE.indexOf(tag) + tag.length, end = SOURCE.indexOf("<\/script>", at);
+  saveAs(new Blob([SOURCE.slice(0, at), JSON.stringify(c), SOURCE.slice(end)], { type: "text/html" }), `time-capsule-opens-${new Date(c.openAt).toLocaleDateString("en-CA")}.html`);
+}
+
+/* ---------- The capsule drawing ---------- */
+const started = t => Object.values(IDEAS).flat().some(x => x.endsWith(" ") && x.trim() === t);
+const clean = d => ({ now: NOW.filter(([k]) => d.now[k]?.trim()).map(([k, q]) => [k, q, d.now[k].trim()]), preds: d.preds.filter(p => p.t.trim() && !started(p.t.trim())).map(p => ({ t: p.t.trim(), s: p.s })), dares: d.dares.map(x => x.trim()).filter(Boolean), letter: started(d.letter.trim()) ? "" : d.letter.trim(), voice: d.voice });
+const counts = c => ({ now: c.now.length, pred: c.preds.length, dare: c.dares.length, letter: c.letter ? 1 : 0, voice: c.voice ? 1 : 0 });
+function pile(n) { const l = []; ["now", "pred", "dare", "voice", "letter"].forEach(k => { for (let i = 0; i < n[k]; i++) l.push(k); }); return l.length > 21 ? [...l.slice(0, 19), ...l.slice(-2)] : l; }
+function draw(n, { shut, wax, fresh = -1, year = "27" } = {}) {
+  const spots = []; [6, 5, 4, 3, 3].forEach((k, r) => { for (let i = 0; i < k; i++) spots.push([160 + (i - (k - 1) / 2) * 37, 201 - r * 23, ((i * 37 + r * 53) % 34) - 17]); });
+  const notes = pile(n).map((k, i) => { const [x, y, a] = spots[i]; return `<g transform="translate(${x} ${y}) rotate(${a})"><g class="${i === fresh ? "fall" : ""}"><rect x="-21" y="-14" width="42" height="28" rx="4" fill="var(--${k})" stroke="#33134a" stroke-width="3"/>${k === "voice" ? '<path d="M-10-3v6M-4-7v14M2-4v8M8-7v14" stroke="#33134a" stroke-width="3" stroke-linecap="round"/>' : k === "letter" ? '<path d="M-20-12L0 3l20-15" fill="none" stroke="#33134a" stroke-width="3"/>' : '<path d="M-12-4h24M-12 4h15" stroke="#33134a" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>'}</g></g>`; }).join("");
+  return `<svg class="cap${shut ? "" : " open"}${wax ? " stamped" : ""}" viewBox="0 0 320 380" role="img" aria-label="A capsule with ${many(pile(n).length, "note")} inside">
+    <ellipse cx="160" cy="362" rx="104" ry="11" fill="#33134a" opacity=".16"/>${notes}
+    <path d="M26 214a134 134 0 0 0 268 0z" fill="var(--shell)" stroke="#33134a" stroke-width="6" stroke-linejoin="round"/><path d="M58 254c13 34 38 58 68 70" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+    <g class="dome"><path d="M26 214a134 134 0 0 1 268 0z" fill="#fff" fill-opacity=".34" stroke="#33134a" stroke-width="6" stroke-linejoin="round"/><path d="M64 164c14-29 38-48 66-56" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g>
+    ${shut ? '<rect x="18" y="205" width="284" height="18" rx="9" fill="#33134a"/>' : ""}
+    ${wax ? `<g class="wax"><path d="M160 167c14-6 23 5 32 9 11 5 19 15 16 27-3 11 5 21-2 32-7 10-19 10-28 17-10 7-22 6-32-1-9-7-22-5-29-16-7-10 1-21-1-32-3-12 4-23 15-27 10-4 16-14 29-9z" fill="var(--wax)" stroke="#33134a" stroke-width="4"/><circle cx="160" cy="212" r="29" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><text x="160" y="222" text-anchor="middle" fill="#fff" font-family="Titan One, Arial Black, sans-serif" font-size="27">${year}</text></g>` : ""}</svg>`;
+}
+
+/* ---------- Writing ---------- */
+let D = null, tab = "now", saver = 0, last = null;
+function changed() { clearTimeout(saver); saver = setTimeout(() => put("draft", D).catch(() => {}), 300); capsuleNow(); }
+function capsuleNow() {
+  const n = counts(clean(D)), l = pile(n), i = last && l.length > last.length ? l.findIndex((k, j) => k !== last[j]) : -1; last = l; if ($("cap") && i !== -1 || !$("cap").innerHTML || $("cap").dataset.n !== l.join()) { $("cap").innerHTML = draw(n, { fresh: i }); $("cap").dataset.n = l.join(); }
+  $("inside").textContent = l.length ? `${many(Object.values(n).reduce((a, b) => a + b), "note")} inside so far.` : "It's empty. Drop something in!";
+}
+function write() {
+  stopTick(); last = null;
+  app.innerHTML = `<div class="writing"><div class="side"><div><h1>To me, one year from now</h1><p id="inside" style="margin-top:.6rem"></p></div><div id="cap"></div></div><div><nav class="tabs" id="tabs" aria-label="What to put in">${[...Object.entries(KIND), ["seal", "Seal it"]].map(([k, v]) => `<button data-t="${k}"><i style="--c:${k === "seal" ? "var(--wax)" : `var(--${k})`}"></i>${v}</button>`).join("")}</nav><section class="panel" id="panel"></section>${db ? "" : '<p style="margin-top:1rem;font-weight:800">This browser can\'t save here, so your notes disappear if you close the page. Open it in Edge or Chrome.</p>'}</div></div>`;
+  $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { stopRec(); tab = b.dataset.t; panel(); } };
+  panel(); capsuleNow();
+}
+function ideas(k) { return `<div class="ideas"><p class="note">Need an idea?</p><div class="row">${IDEAS[k].map(t => `<button class="idea" data-idea="${esc(t)}">${esc(t.trim())}${t.endsWith(" ") ? " ..." : ""}</button>`).join("")}</div></div>`; }
+function panel(focusLast) {
+  const p = $("panel"); [...$("tabs").children].forEach(b => b.setAttribute("aria-current", b.dataset.t === tab));
+  if (tab === "now") p.innerHTML = `<h2>Who are you right now?</h2><p class="note">Small, boring details are the best part in a year.</p>${NOW.map(([k, q]) => `<label>${q}<input type="text" data-now="${k}" value="${esc(D.now[k] || "")}" maxlength="300"></label>`).join("")}`;
+  if (tab === "pred") p.innerHTML = `<h2>What will be true in a year?</h2><p class="note">Say how sure you are. You'll get a score when it opens.</p>${D.preds.map((x, i) => `<div class="item"><input type="text" data-pred="${i}" value="${esc(x.t)}" aria-label="Prediction ${i + 1}" maxlength="300"><select data-sure="${i}" aria-label="How sure">${Object.entries(SURE).map(([v, t]) => `<option value="${v}"${+v === x.s ? " selected" : ""}>${t}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")}<p style="margin-top:1rem"><button class="btn plain" id="more">Add a prediction</button></p>${ideas("pred")}`;
+  if (tab === "dare") p.innerHTML = `<h2>I dare you to...</h2><p class="note">Future you has to answer for these.</p>${D.dares.map((x, i) => `<div class="item two"><input type="text" data-dare="${i}" value="${esc(x)}" aria-label="Dare ${i + 1}" maxlength="300"><button class="x" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")}<p style="margin-top:1rem"><button class="btn plain" id="more">Add a dare</button></p>${ideas("dare")}`;
+  if (tab === "letter") p.innerHTML = `<h2>Write yourself a letter</h2><p class="note">This is the first thing you'll see when it opens.</p><textarea id="letter" rows="11" aria-label="Letter">${esc(D.letter)}</textarea>${ideas("letter")}`;
+  if (tab === "voice") voicePanel(p);
+  if (tab === "seal") sealPanel(p);
+  if (focusLast) { const l = p.querySelectorAll("input[type=text]"); l[l.length - 1]?.focus(); }
+}
+app.addEventListener("input", e => {
+  const s = e.target.dataset, v = e.target.value; if (!D || !$("panel")) return;
+  if (s.now) D.now[s.now] = v; else if (s.pred) D.preds[s.pred].t = v; else if (s.sure) D.preds[s.sure].s = +v; else if (s.dare) D.dares[s.dare] = v; else if (e.target.id === "letter") D.letter = v; else if (e.target.id === "date") { D.date = v; sealReady(); } else return;
+  changed();
+});
+app.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !D || !$("panel")?.contains(b)) return; const list = tab === "pred" ? D.preds : D.dares;
+  if (b.id === "more") { list.push(tab === "pred" ? { t: "", s: 2 } : ""); changed(); panel(true); }
+  if (b.dataset.del) { list.splice(+b.dataset.del, 1); changed(); panel(); }
+  if (b.dataset.idea) {
+    const t = b.dataset.idea;
+    if (tab === "letter") { const a = $("letter"); D.letter = a.value = a.value + (a.value && !/\s$/.test(a.value) ? "\n" : "") + t; a.focus(); a.setSelectionRange(a.value.length, a.value.length); changed(); return; }
+    let i = list.findIndex(x => !(x.t ?? x).trim()); if (i < 0) i = list.push(tab === "pred" ? { t: "", s: 2 } : "") - 1;
+    if (tab === "pred") list[i].t = t; else list[i] = t; changed(); panel(); const f = $("panel").querySelector(`[data-${tab}="${i}"]`); f.focus(); f.setSelectionRange(t.length, t.length);
+  }
+});
+
+/* ---------- Voice ---------- */
+let rec = null, recTimer = 0, player = null;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function playVoice(v, btn) {
+  if (player) { player.pause(); URL.revokeObjectURL(player.src); const same = player.btn === btn; player.btn.textContent = "Play"; player = null; if (same) return; }
+  player = new Audio(URL.createObjectURL(new Blob([un64(v.data)], { type: v.type }))); player.btn = btn; btn.textContent = "Stop"; player.onended = () => { btn.textContent = "Play"; player = null; }; player.play();
+}
+function voicePanel(p) {
+  const v = D.voice;
+  p.innerHTML = `<h2>Say something to yourself</h2><p class="note">Up to two minutes. You can skip this one.</p>${v ? `<div class="row"><button class="btn" id="vplay">Play</button><span>${mmss(v.secs)} long</span><button class="btn plain" id="vdel">Delete and try again</button></div>` : '<div class="row" id="vrow"><button class="btn" id="vrec">Start recording</button></div>'}<p id="vmsg" role="status" style="margin-top:.8rem"></p>`;
+  if (v) { $("vplay").onclick = e => playVoice(v, e.target); $("vdel").onclick = () => { if (player) playVoice(v, player.btn); D.voice = null; changed(); panel(); }; }
+  else $("vrec").onclick = record;
+}
+async function record() {
+  let stream; $("vrec").disabled = true; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { $("vrec").disabled = false; $("vmsg").textContent = "I couldn't use your microphone. Allow it in the browser and try again."; return; }
+  const parts = [], t0 = performance.now(), r = rec = new MediaRecorder(stream);
+  r.ondataavailable = e => e.data.size && parts.push(e.data);
+  r.onstop = async () => { clearInterval(recTimer); stream.getTracks().forEach(t => t.stop()); rec = null; const secs = Math.min(120, (performance.now() - t0) / 1000); D.voice = { type: r.mimeType, secs, data: b64(new Uint8Array(await new Blob(parts).arrayBuffer())) }; changed(); if (tab === "voice" && $("panel")) panel(); };
+  r.start(1000); $("vrow").innerHTML = '<span class="live" id="vtime">0:00</span><button class="btn" id="vstop">Stop</button>'; $("vstop").onclick = stopRec;
+  recTimer = setInterval(() => { const s = (performance.now() - t0) / 1000; if ($("vtime")) $("vtime").textContent = `${mmss(s)} of 2:00`; if (s >= 120) stopRec(); }, 200);
+}
+function stopRec() { if (rec?.state === "recording") rec.stop(); if (player) { player.pause(); player.btn.textContent = "Play"; player = null; } }
+
+/* ---------- Sealing ---------- */
+const opens = () => { const [y, m, d] = (D.date || "").split("-").map(Number); return y ? new Date(y, m - 1, d).getTime() : 0; };
+function sealPanel(p) {
+  const n = counts(clean(D)), what = { now: "detail", pred: "prediction", dare: "dare", letter: "letter", voice: "voice message" };
+  p.innerHTML = `<h2>Ready to close it?</h2><p class="note">After this you can't read or change anything until it opens.</p><ul class="sum">${Object.keys(KIND).map(k => `<li><i style="--c:var(--${k})"></i>${n[k] ? many(n[k], what[k]) : `No ${what[k]}${k === "letter" || k === "voice" ? "" : "s"} yet`}</li>`).join("")}</ul>
+    <label style="max-width:16rem">Opens on<input type="date" id="date" value="${esc(D.date)}"></label><p id="when" class="note" style="margin:.4rem 0 1.25rem"></p>
+    <div class="row" style="gap:1.4rem"><button class="hold" id="hold"><span>Hold to seal</span></button><div style="flex:1;min-width:13rem"><p>You'll also get a <b>backup file</b>. Put it somewhere safe, like Google Drive. A year is a long time for one laptop.</p><p style="margin-top:.8rem"><button class="btn plain" id="preview">Preview the opening</button></p></div></div><p id="smsg" role="status" style="margin-top:1rem;font-weight:800"></p>`;
+  $("preview").onclick = () => { stopRec(); show(clean(D), { preview: true }); };
+  const h = $("hold"); let raf = 0, t0 = 0;
+  const step = () => { const q = Math.min(1, (performance.now() - t0) / 1500); h.style.setProperty("--p", `${q * 100}%`); if (q < 1) raf = requestAnimationFrame(step); else { raf = 0; seal(); } };
+  const down = () => { if (!raf && !h.disabled) { t0 = performance.now(); raf = requestAnimationFrame(step); } }, up = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; h.style.setProperty("--p", "0%"); $("smsg").textContent = "Keep holding until the ring is full."; } };
+  h.onpointerdown = e => { if (e.button === 0) down(); }; ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(x => h.addEventListener(x, up));
+  h.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); down(); } }; h.onkeyup = up; h.oncontextmenu = e => e.preventDefault(); sealReady();
+}
+function sealReady() {
+  if (!$("hold")) return; const t = opens(), any = Object.values(counts(clean(D))).some(Boolean), ok = t > now();
+  $("hold").disabled = !ok || !any; $("when").textContent = !ok ? "Pick a day after today." : !any ? "Put at least one thing inside first." : `That's ${many(Math.ceil((t - now()) / 864e5), "day")} from now.`;
+}
+async function seal() {
+  clearTimeout(saver); const d = clean(D), openAt = opens(); $("hold").disabled = true;
+  try {
+    const c = { v: 1, id: now(), sealedAt: now(), openAt, n: counts(d), ...await lock({ d, raw: D }) };
+    if (JSON.stringify((await unlock(c)).d) !== JSON.stringify(d)) throw Error("check");
+    await put("capsule", c); if (db && !(await get("capsule"))) throw Error("save"); await del("draft"); navigator.storage?.persist?.(); backup(c); D = null; closed(c, true);
+  } catch { $("hold").style.setProperty("--p", "0%"); $("hold").disabled = false; $("smsg").textContent = "It didn't close. Nothing is lost, so try again."; }
+}
+
+/* ---------- Waiting ---------- */
+let ticker = 0; const stopTick = () => clearInterval(ticker);
+const NOPE = ["Nope.", "Still nope.", "I said no.", "Patience is also a skill.", "Go drink some water.", "It's not ready. You're not ready.", "Do you treat all your surprises like this?"];
+async function closed(c, fresh, embedded) {
+  stopTick(); let peeks = (await get("peeks-" + c.id)) || 0; const year = String(new Date(c.openAt).getFullYear()).slice(2);
+  app.innerHTML = `<div class="center"><div id="big">${draw(c.n, { shut: true, wax: true, year })}</div><div><div id="count"></div><div class="row" id="acts"></div><p id="msg" role="status"></p><p class="bgnote" style="margin-top:1rem">Sealed on ${nice(c.sealedAt)}. Opens on ${nice(c.openAt)}.</p></div></div>`;
+  if (!fresh) $("big").firstElementChild.classList.remove("stamped");
+  if (fresh) $("msg").textContent = "Sealed! Your backup file is in your downloads.";
+  let was = null;
+  const tick = () => {
+    const left = c.openAt - now(), ready = left <= 0, undo = !embedded && now() - c.sealedAt < 6e5, state = ready + "|" + undo;
+    if (!ready) { const s = Math.floor(left / 1000), dd = Math.floor(s / 86400), html = `<h1><span class="days">${dd}</span>${dd === 1 ? "day" : "days"} to go</h1><p class="clock">${Math.floor(s / 3600) % 24} h ${Math.floor(s / 60) % 60} min ${s % 60} s</p>`; $("count").innerHTML = html; }
+    else if (was !== state) $("count").innerHTML = `<h1 style="margin-bottom:1.25rem">It's time. Hi from ${new Date(c.sealedAt).getFullYear()}!</h1>`;
+    if (state === was) return; was = state;
+    $("acts").innerHTML = ready ? '<button class="btn" id="openIt" style="font-size:1.35rem;padding:1rem 2rem">Break the seal</button>' : `<button class="btn" id="peek">Let me peek</button><button class="btn plain" id="again">Download the backup</button>${undo ? '<button class="btn plain" id="undo">Wait, I forgot something</button>' : ""}`;
+    if (ready) $("openIt").onclick = async () => { stopTick(); $("openIt").disabled = true; try { const { d } = await unlock(c); $("big").innerHTML = draw(c.n, { shut: true }); requestAnimationFrame(() => requestAnimationFrame(() => { $("big")?.firstElementChild.classList.add("open"); })); setTimeout(() => show(d, { c, peeks, embedded }), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900); } catch { $("msg").textContent = "This capsule is damaged. Try your backup file."; } };
+    else {
+      $("again").onclick = () => backup(c);
+      $("peek").onclick = () => { peeks++; put("peeks-" + c.id, peeks).catch(() => {}); $("msg").textContent = `${NOPE[(peeks - 1) % NOPE.length]} That's ${many(peeks, "try").replace("trys", "tries")}. I'm counting.`; const s = $("big").firstElementChild; s.classList.remove("shake", "stamped"); void s.getBoundingClientRect(); s.classList.add("shake"); };
+      if (undo) $("undo").onclick = async () => { const { raw } = await unlock(c); await put("draft", raw); await del("capsule"); D = raw; tab = "now"; write(); };
+    }
+  };
+  tick(); ticker = setInterval(tick, 1000);
+}
+
+/* ---------- Opening day ---------- */
+async function show(d, { preview, c, peeks = 0, embedded } = {}) {
+  stopTick(); const key = c && "marks-" + c.id, m = (c && await get(key)) || { p: {}, d: {} }, steps = [];
+  if (d.letter) steps.push(["You wrote this to yourself", () => `<div class="paper">${esc(d.letter)}</div>`]);
+  if (d.voice) steps.push(["And you recorded this", () => `<div class="row"><button class="btn" id="hear" style="font-size:1.3rem;padding:1rem 2.2rem">Play</button><span>${mmss(d.voice.secs)} long</span></div>`]);
+  if (d.now.length) steps.push(["This was you", () => `<div class="cards">${d.now.map(([, q, a]) => `<div class="slip" style="--c:var(--now)">${esc(q)}<b>${esc(a)}</b></div>`).join("")}</div>`]);
+  const judge = (list, set, col, yes, no) => `<div class="judge">${list.map((x, i) => `<div class="slip" style="--c:var(--${col})"><div><b>${esc(x.t ?? x)}</b>${x.s ? `You said: ${SURE[x.s].toLowerCase()}` : ""}</div><div class="row"><button class="btn plain" data-m="${set}|${i}|1" aria-pressed="${m[set][i] === 1}">${yes}</button><button class="btn plain" data-m="${set}|${i}|0" aria-pressed="${m[set][i] === 0}">${no}</button></div></div>`).join("")}</div>`;
+  if (d.preds.length) steps.push(["Were you right?", () => judge(d.preds, "p", "pred", "Right", "Wrong")]);
+  if (d.dares.length) steps.push(["Did you do it?", () => judge(d.dares, "d", "dare", "I did it", "I didn't")]);
+  steps.push([null, () => {
+    const all = Object.keys(m.p).length, right = Object.values(m.p).filter(Boolean).length, did = Object.values(m.d).filter(Boolean).length;
+    const by = [3, 2, 1].map(s => { const l = d.preds.map((x, i) => [x.s, m.p[i]]).filter(x => x[0] === s && x[1] !== undefined); return l.length ? `<li>When you said <b>${SURE[s].toLowerCase()}</b>, you were right ${l.filter(x => x[1]).length} out of ${l.length}.</li>` : ""; }).join("");
+    return `<h1>${all ? `You were right ${right} out of ${all}` : "That's everything you left for yourself"}</h1>${all ? `<p style="font-size:1.25rem">${right / all >= .7 ? "You know yourself really well." : right / all >= .4 ? "You know yourself, mostly." : "Life had other plans. Good."}</p>` : ""}${by ? `<ul style="margin-left:1.3rem">${by}</ul>` : ""}${d.dares.length ? `<p>You did ${did} of your ${many(d.dares.length, "dare")}.</p>` : ""}${c ? `<p>You tried to peek ${peeks === 1 ? "once" : `${peeks} times`}.</p>` : ""}${c ? `<div class="row"><button class="btn" id="text">Save it as text</button>${embedded ? "" : '<button class="btn plain" id="next">Start the next capsule</button>'}</div>` : ""}`;
+  }]);
+  let at = 0;
+  const paint = () => {
+    const [h, f] = steps[at], end = at === steps.length - 1;
+    app.innerHTML = `<div class="reveal">${preview ? '<p class="flag">Preview. Nothing here is saved.</p>' : ""}${h ? `<h1>${h}</h1>` : ""}${f()}<div class="row" style="margin-top:.5rem">${at ? '<button class="btn plain" id="back">Back</button>' : ""}${end ? "" : `<button class="btn" id="fwd">Next</button>`}${preview ? '<button class="btn plain" id="exit">Keep writing</button>' : ""}</div></div>`;
+    scrollTo(0, 0); const on = (id, fn) => { if ($(id)) $(id).onclick = fn; }, go = n => { if (player) { player.pause(); player = null; } at = n; paint(); ($("fwd") || $("back")).focus({ preventScroll: true }); };
+    on("back", () => go(at - 1)); on("fwd", () => go(at + 1)); on("exit", () => { if (player) { player.pause(); player = null; } write(); }); on("hear", e => playVoice(d.voice, e.target));
+    on("text", () => { const L = [`Time capsule, sealed ${nice(c.sealedAt)}, opened ${nice(now())}`, "", d.letter, "", ...d.now.map(([, q, a]) => `${q}: ${a}`), "", ...d.preds.map((x, i) => `Prediction (${SURE[x.s].toLowerCase()}): ${x.t}${m.p[i] === undefined ? "" : m.p[i] ? " [right]" : " [wrong]"}`), "", ...d.dares.map((x, i) => `Dare: ${x}${m.d[i] === undefined ? "" : m.d[i] ? " [did it]" : " [didn't]"}`)]; saveAs(new Blob([L.join("\r\n")], { type: "text/plain" }), "time-capsule.txt"); });
+    on("next", async () => { await put("old-" + c.id, c); await del("capsule"); const y = new Date(now()).getFullYear() + 1; D = { ...blank(), date: `${y}-12-31` }; tab = "now"; write(); });
+    app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const [s, i, v] = b.dataset.m.split("|"); m[s][i] = +v; if (c) put(key, m).catch(() => {}); b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  };
+  paint();
+}
+
+(async () => {
+  try { db = await open(); } catch { db = null; }
+  const inside = $("sealed").textContent.trim();
+  if (inside) return closed(JSON.parse(inside), false, true);
+  const c = await get("capsule"); if (c) return closed(c);
+  D = { ...blank(), ...(await get("draft")) }; write();
+})();
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const PAGES = [
   { file: "habit-pet", name: "Study pet", about: "The IELTS plan, with a pet that grows when you do it" },
   { file: "speaking-roulette", name: "Speaking roulette", about: "A random Part 2 card, two minutes, and a recording to listen back to" },
+  { file: "time-capsule", name: "Time capsule", about: "A letter, predictions and dares, locked until next December" },
   { file: "life-in-weeks", name: "Life in weeks", about: "Every week of your life, with photos and notes" },
   { file: "youtube-wrapped", name: "YouTube Wrapped", about: "Drop your Google Takeout zip to see your year" },
 ];
