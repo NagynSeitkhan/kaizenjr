@@ -39,9 +39,9 @@ export async function advanceRecurringDeadlines(): Promise<void> {
         }),
         prisma.deadline.update({ where: { id: d.id }, data: { deletedAt: new Date() } }),
       ]);
-      console.log(`[advanceRecurring] rolled deadline "${d.title}" forward to its next occurrence`);
+      console.log(`[advanceRecurring] rolled deadline ${d.id} forward to its next occurrence`);
     } catch (err) {
-      console.error(`[advanceRecurring] failed to roll deadline "${d.title}" forward:`, err);
+      console.error(`[advanceRecurring] failed to roll deadline ${d.id} forward:`, err instanceof Error ? err.name : "unknown error");
     }
   }
 }

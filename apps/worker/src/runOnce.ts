@@ -14,6 +14,9 @@ import { purgeOldTrash } from "./jobs/purgeOldTrash";
 // exits. Contrast with index.ts, which self-schedules via node-cron for
 // always-on hosting. Each job is independent and self-contained (own
 // try/catch + dedup), so one failing does not block the others.
+//
+// The repo is public, so GitHub shows these logs to anyone: jobs log ids and
+// counts, never titles or other personal text.
 async function main(): Promise<void> {
   const jobs: Array<[string, () => Promise<void>]> = [
     ["syncCalendar", syncCalendar],

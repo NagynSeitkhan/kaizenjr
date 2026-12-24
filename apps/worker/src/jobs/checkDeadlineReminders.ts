@@ -42,7 +42,7 @@ async function remind(
         } catch (photoErr) {
           // Image delivery is a bonus, not the point - a phone number in a
           // reminder that never arrives is worse than one without its photo.
-          console.error(`[checkDeadlineReminders] photo send failed for "${d.title}", falling back to text:`, photoErr);
+          console.error(`[checkDeadlineReminders] photo send failed for ${d.id}, falling back to text:`, photoErr);
           messageId = await sendTelegramMessage(text, buttons);
         }
       } else {
@@ -52,9 +52,9 @@ async function remind(
       await prisma.notificationLog.create({
         data: { kind, dedupKey, deadlineId: d.id, telegramMessageId: messageId ?? undefined },
       });
-      console.log(`[checkDeadlineReminders] sent ${kind} for "${d.title}"`);
+      console.log(`[checkDeadlineReminders] sent ${kind} for ${d.id}`);
     } catch (err) {
-      console.error(`[checkDeadlineReminders] failed to send ${kind} for "${d.title}":`, err);
+      console.error(`[checkDeadlineReminders] failed to send ${kind} for ${d.id}:`, err);
     }
   }
 }

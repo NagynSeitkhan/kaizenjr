@@ -47,9 +47,9 @@ async function remind(
       await prisma.notificationLog.create({
         data: { kind, dedupKey, telegramMessageId: messageId ?? undefined },
       });
-      console.log(`[checkTaskReminders] sent ${kind} for "${t.title}"`);
+      console.log(`[checkTaskReminders] sent ${kind} for ${t.id}`);
     } catch (err) {
-      console.error(`[checkTaskReminders] failed to send ${kind} for "${t.title}":`, err);
+      console.error(`[checkTaskReminders] failed to send ${kind} for ${t.id}:`, err);
     }
   }
 }

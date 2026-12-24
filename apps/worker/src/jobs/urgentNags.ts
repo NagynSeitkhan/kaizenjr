@@ -44,7 +44,7 @@ async function nagDeadlines(now: Date): Promise<void> {
         try {
           messageId = await sendTelegramPhoto(d.imageUrl, text, buttons);
         } catch (photoErr) {
-          console.error(`[urgentNags] photo send failed for "${d.title}", falling back to text:`, photoErr);
+          console.error(`[urgentNags] photo send failed for ${d.id}, falling back to text:`, photoErr);
           messageId = await sendTelegramMessage(text, buttons);
         }
       } else {
@@ -56,9 +56,9 @@ async function nagDeadlines(now: Date): Promise<void> {
       await prisma.notificationLog.create({
         data: { kind: "NAG", dedupKey: `${d.id}:NAG:${now.getTime()}`, deadlineId: d.id, telegramMessageId: messageId ?? undefined },
       });
-      console.log(`[urgentNags] nagged for deadline "${d.title}"`);
+      console.log(`[urgentNags] nagged for deadline ${d.id}`);
     } catch (err) {
-      console.error(`[urgentNags] failed to nag for deadline "${d.title}":`, err);
+      console.error(`[urgentNags] failed to nag for deadline ${d.id}:`, err);
     }
   }
 }
@@ -95,9 +95,9 @@ async function nagTasks(now: Date): Promise<void> {
       await prisma.notificationLog.create({
         data: { kind: "NAG", dedupKey: `task:${t.id}:NAG:${now.getTime()}`, telegramMessageId: messageId ?? undefined },
       });
-      console.log(`[urgentNags] nagged for task "${t.title}"`);
+      console.log(`[urgentNags] nagged for task ${t.id}`);
     } catch (err) {
-      console.error(`[urgentNags] failed to nag for task "${t.title}":`, err);
+      console.error(`[urgentNags] failed to nag for task ${t.id}:`, err);
     }
   }
 }
