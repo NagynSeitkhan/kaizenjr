@@ -1,0 +1,42 @@
+name: moodle-test
+
+# Manual check: can GitHub's servers read the Moodle calendar link?
+# This repo and its logs are public, so print only status codes and counts,
+# never the link, course names, or deadlines.
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Can GitHub reach Moodle?
+        run: |
+          code=$(curl -s -o /dev/null --max-time 30 -w '%{http_code}' https://moodle.nu.edu.kz/login/index.php) || true
+          echo "Moodle answered with: $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::GitHub can't reach Moodle (000 means no answer at all)."
+            exit 1
+          fi
+
+      - name: Does the calendar link work?
+        env:
+          MOODLE_ICS_URL: ${{ secrets.MOODLE_ICS_URL }}
+        run: |
+          if [ -z "$MOODLE_ICS_URL" ]; then
+            echo "::error::The MOODLE_ICS_URL secret is missing. Add it, then run this again."
+            exit 1
+          fi
+          if ! curl -sfL --max-time 30 -o calendar.ics "$MOODLE_ICS_URL"; then
+            echo "::error::The calendar link didn't open."
+            exit 1
+          fi
+          if ! head -c 200 calendar.ics | grep -q 'BEGIN:VCALENDAR'; then
+            echo "::error::Moodle answered, but not with a calendar. The link may be wrong or expired."
+            exit 1
+          fi
+          count=$(grep -c '^BEGIN:VEVENT' calendar.ics || true)
+          echo "It works. Deadlines found: $count"
