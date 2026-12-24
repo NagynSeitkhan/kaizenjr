@@ -357,5 +357,14 @@ $("years").onclick = e => { const b = e.target.closest("button"); if (b) start(+
 addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
 addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); if (!$("start").hidden && e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
 </script>
+<script>
+/* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */
+if (location.pathname.startsWith("/fun/")) {
+  const link = document.createElement("a"), look = document.createElement("style");
+  link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
+  look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none;  } #toFun:hover { text-decoration: underline; } #start, .slide { min-height: calc(100vh - 44px); min-height: calc(100dvh - 44px); }";
+  document.head.append(look); document.body.prepend(link);
+}
+</script>
 </body>
 </html>

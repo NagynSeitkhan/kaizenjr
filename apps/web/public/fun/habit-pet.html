@@ -889,5 +889,14 @@ if (state) setToday(doneToday()); else state = fresh();
 persist(); drawPet(); renderAll();
 $("scoreDate").value = $("scoreDate").max = today; renderScoreForm(); renderLog();
 </script>
+<script>
+/* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */
+if (location.pathname.startsWith("/fun/")) {
+  const link = document.createElement("a"), look = document.createElement("style");
+  link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
+  look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none; background: var(--sky); transition: background 1s; } #toFun:hover { text-decoration: underline; } ";
+  document.head.append(look); document.body.prepend(link);
+}
+</script>
 </body>
 </html>
