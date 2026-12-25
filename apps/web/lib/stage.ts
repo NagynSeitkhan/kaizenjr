@@ -1,7 +1,7 @@
 // How the parts of the front page talk to each other: the habit list (an iframe
 // of the real pet page) says what the pet looks like, both lists feed the pet,
 // and anything can show a short message at the bottom.
-function store<T>(start: T) {
+export function store<T>(start: T) {
   let value = start;
   const subs = new Set<() => void>();
   return {

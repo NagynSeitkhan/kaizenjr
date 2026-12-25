@@ -229,7 +229,7 @@
      and hands over its colors (see "takeColors" below). */
   html.mini, html.mini body { background: transparent; min-height: 0; }
   .mini body { display: block; color: var(--ink); font-family: var(--frame-font); }
-  .mini .sky, .mini .head, .mini .sub, .mini #reset, .mini #add, .mini .soil-in > :not(:first-child), .mini .plot, .mini .habit > .text-btn { display: none; }
+  .mini .sky, .mini .head, .mini .sub, .mini #reset, .mini #add, .mini .soil-in > :not(:first-child), .mini .plot, .mini .habit > button.text-btn { display: none; }
   .mini .soil { color: inherit; }
   .mini .soil-in { display: block; max-width: none; padding: 0; }
   .mini .habit { min-height: 0; border-bottom: 2px solid var(--line); }
@@ -239,6 +239,7 @@
   .mini .habit label:hover input { background: color-mix(in srgb, var(--a) 30%, transparent); }
   .mini .habit input:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 11l5 5L17 5' fill='none' stroke='%231b1033' stroke-width='4'/%3E%3C/svg%3E") center / 17px no-repeat !important; }
   .mini .t { font-weight: 700; }
+  .mini a.text-btn { color: inherit; font-weight: 700; padding: .7rem 0; } .mini a.text-btn:hover { color: inherit; }
   .mini .topic-line { color: var(--mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -997,8 +998,9 @@ function renderHabits() {
     const li = el("li", { className: "habit" }, label);
     if (h.id === "list" && at === today && state.mistakes.some(m => !m.done)) li.append(el("button", { className: "text-btn", textContent: "Cards", onclick: () => { startCards(); $("mistakesH").scrollIntoView({ block: "start" }); } }));
     if (h.timer) {
-      const b = el("button", { className: "text-btn", textContent: "Timer", onclick: () => openTimer(h) });
-      b.setAttribute("aria-label", `Open timer for ${h.name}`);
+      const desk = location.pathname.startsWith("/fun/") && h.timer in WRITE_KIND; // the essay desk has its own clock
+      const b = desk ? el("a", { className: "text-btn", textContent: "Write", href: "/essays", target: "_top" }) : el("button", { className: "text-btn", textContent: "Timer", onclick: () => openTimer(h) });
+      b.setAttribute("aria-label", desk ? `Write: ${h.name}` : `Open timer for ${h.name}`);
       li.append(b);
     }
     return li;
@@ -1043,6 +1045,20 @@ function renderDays() {
 }
 
 /* ---------- Timers ---------- */
+const WRITE_KIND = { task1: "1", task2: "2", writing60: "full", writing: "any" };
+/* The essay desk says an essay is finished, so today's writing task is too. */
+function wrote(kind, day) {
+  const open = tasksOn(today).filter(h => jobOf(h) === "writing" && !doneToday().includes(h.id)), fits = h => h.timer ? [kind, "any"].includes(WRITE_KIND[h.timer]) : h.id.startsWith("h");
+  const h = day === today && open.find(fits);
+  if (h) { toggle(h.id, true); renderHabits(); }
+}
+/* Its band is a Writing score here. Changing it there changes it here. */
+function essayBand({ id, day, band, note }) {
+  const old = state.scores.find(x => x.id === id), x = band ? cleanScore({ id, date: day, skill: "writing", band, note }) : null;
+  if (typeof id !== "string" || !id.startsWith("essay-") || (!old && !x)) return;
+  state.scores = old ? state.scores.flatMap(y => y === old ? (x ? [x] : []) : [y]) : [...state.scores, x];
+  persist(); renderScores(); renderPet(); renderJobs(); if (!old) flip(jobMap().writing);
+}
 const TIMERS = {
   reading: { title: "Reading", options: { "20 min": [["Read and answer", 1200]] } },
   writing: { title: "Writing", options: {
@@ -1364,6 +1380,8 @@ if (location.pathname.startsWith("/fun/")) {
     addEventListener("message", e => {
       if (e.source !== parent || e.origin !== location.origin) return;
       if (e.data?.type === "sleep") return tuckIn(!!e.data.on);
+      if (e.data?.type === "wrote") return wrote(e.data.kind, e.data.day);
+      if (e.data?.type === "band") return essayBand(e.data);
       if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tellArt(true); tell(); }
     });
     takeColors(); tellArt(); tell();

@@ -43,7 +43,8 @@
   /* For writing: keep both texts, unless one already contains the other. */
   const bothTexts = gap => (mine, theirs) => mine.includes(theirs) ? mine : theirs.includes(mine) ? theirs : theirs + gap + mine;
 
-  /* page = { key, version, base, blank, rules, read(), adopt(doc), keep(version, base), busy() } */
+  /* page = { key, version, base, blank, rules, read(), adopt(doc), keep(version, base), busy(), say(text, login) }
+     A page without "say" gets a label in its corner. */
   function start(page) {
     let { version = 0, base } = page, running = false, again = false, wantPull = true, waiting = null, timer = 0, lastPull = 0, idle = Promise.resolve();
     if (!version) base = page.blank;
@@ -51,7 +52,7 @@
     label.id = "syncState";
     label.style.cssText = "position:absolute;top:0;right:1.25rem;height:44px;display:flex;align-items:center;font-size:.95rem;font-weight:600;color:inherit";
     if (bar) bar.after(label);
-    const say = (text, login) => { label.textContent = text; if (login) label.href = "/login"; else label.removeAttribute("href"); };
+    const say = page.say || ((text, login) => { label.textContent = text; if (login) label.href = "/login"; else label.removeAttribute("href"); });
 
     async function call(method, body) {
       const text = body && JSON.stringify(body);

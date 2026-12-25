@@ -5,8 +5,9 @@ export const dynamic = "force-dynamic";
 
 // Self-contained pages in public/fun, behind the login like everything else
 // (middleware.ts). The study pet and time capsule sync through /api/fun/[key];
-// the others keep their data in the browser only.
-const PAGES: { file: string; name: string; about: string; icon: ReactNode }[] = [
+// the others keep their data in the browser only. The ones with an "href" are
+// pages of the dashboard itself.
+const PAGES: { file: string; href?: string; name: string; about: string; icon: ReactNode }[] = [
   {
     file: "habit-pet",
     name: "Study pet",
@@ -16,6 +17,19 @@ const PAGES: { file: string; name: string; about: string; icon: ReactNode }[] = 
         <path d="M24 17C14 15 11 8 13 3C20 4 24 9 24 17ZM24 17C34 15 37 8 35 3C28 4 24 9 24 17Z" fill="#3a9a4f" />
         <path d="M24 15C35 15 41 22 41 30C41 39 34 43 24 46C14 43 7 39 7 30C7 22 13 15 24 15Z" fill="#d42656" />
         <path d="M18 28v4M30 28v4M20 36q4 4 8 0" fill="none" stroke="#2b1420" strokeWidth="3" strokeLinecap="round" />
+      </>
+    ),
+  },
+  {
+    file: "essays",
+    href: "/essays",
+    name: "Essay desk",
+    about: "Task 1 and Task 2 with the exam clock and a word count",
+    icon: (
+      <>
+        <path d="M8 3H32L40 11V45H8Z" fill="#fff" stroke="#22124d" strokeWidth="2.500" strokeLinejoin="round" />
+        <path d="M15 16H30M15 23H33M15 30H24" stroke="#22124d" strokeWidth="3" strokeLinecap="round" />
+        <path d="M27 41L29 33L41 18L47 23L35 38Z" fill="#ff4f9e" stroke="#22124d" strokeWidth="2.500" strokeLinejoin="round" />
       </>
     ),
   },
@@ -75,7 +89,7 @@ export default function FunPage() {
       <main className="wrap">
         <div className="games">
           {PAGES.map((p) => (
-            <a key={p.file} className="panel" href={`/fun/${p.file}.html`}>
+            <a key={p.file} className="panel" href={p.href ?? `/fun/${p.file}.html`}>
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 {p.icon}
               </svg>
@@ -87,7 +101,7 @@ export default function FunPage() {
           ))}
         </div>
         <p className="aside">
-          The pet and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

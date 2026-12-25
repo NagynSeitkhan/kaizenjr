@@ -6,7 +6,16 @@ import { prisma } from "@course-dashboard/db";
 interface PlanTask {
   id: string;
   name: string;
+  timer?: string | null;
+  topic?: string;
 }
+export interface WritingTask {
+  kind: "1" | "2" | "full";
+  name: string;
+  topic: string;
+  done: boolean;
+}
+const WRITING: Record<string, WritingTask["kind"]> = { task1: "1", task2: "2", writing: "2", writing60: "full" };
 export interface PlanDay {
   title: string;
   tasks: { name: string; done: boolean }[];
@@ -32,15 +41,23 @@ export const getPlan = cache(async () => {
   const exam: Exam | null = /^\d{4}-\d\d-\d\d$/.test(save?.exam)
     ? { day: save!.exam, time: lines(details?.time), place: typeof details?.place === "string" ? details.place : "", bring: lines(details?.bring) }
     : null;
+  // The same rule as tasksOn() on the pet page: the plan plus your own daily habits, or just the habits.
+  function planned(day: string) {
+    const plan = save?.plan?.[day];
+    const habits = tasksIn(save?.habits);
+    const done = new Set(Array.isArray(save?.log?.[day]?.done) ? save.log[day].done : []);
+    const tasks = plan ? [...tasksIn(plan.tasks), ...habits.filter((h) => h.id.startsWith("h"))] : habits;
+    return { title: typeof plan?.title === "string" ? plan.title : "", tasks: tasks.map((t) => ({ ...t, done: done.has(t.id) })) };
+  }
   return {
     exam,
-    // The same rule as tasksOn() on the pet page: the plan plus your own daily habits, or just the habits.
     on(day: string): PlanDay {
-      const planned = save?.plan?.[day];
-      const habits = tasksIn(save?.habits);
-      const tasks = planned ? [...tasksIn(planned.tasks), ...habits.filter((h) => h.id.startsWith("h"))] : habits;
-      const done = new Set(Array.isArray(save?.log?.[day]?.done) ? save.log[day].done : []);
-      return { title: typeof planned?.title === "string" ? planned.title : "", tasks: tasks.map((t) => ({ name: t.name, done: done.has(t.id) })) };
+      const { title, tasks } = planned(day);
+      return { title, tasks: tasks.map(({ name, done }) => ({ name, done })) };
     },
+    writing: (day: string): WritingTask[] =>
+      planned(day).tasks.flatMap((t) =>
+        t.timer && Object.hasOwn(WRITING, t.timer) ? [{ kind: WRITING[t.timer], name: t.name, topic: typeof t.topic === "string" ? t.topic : "", done: t.done }] : []
+      ),
   };
 });

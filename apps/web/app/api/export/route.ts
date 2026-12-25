@@ -15,7 +15,8 @@ export async function GET() {
     prisma.deadline.findMany({ include: { course: true } }),
     prisma.task.findMany({ include: { status: true } }),
     prisma.note.findMany(),
-    prisma.funSave.findMany(),
+    // Pictures would make the file bigger than Vercel allows.
+    prisma.funSave.findMany({ where: { NOT: { key: { startsWith: "pic-" } } } }),
   ]);
 
   const payload = {
