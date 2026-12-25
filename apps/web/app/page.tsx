@@ -167,7 +167,7 @@ export default async function DashboardPage({
             <p style={{ margin: "4px 0 0", fontSize: 13, color: "#8b93a7" }}>
               {googleConnected
                 ? `Connected${googleCred?.lastSuccessAt ? ` · last synced ${formatDate(googleCred.lastSuccessAt)}` : ""}`
-                : "Not connected — optional, only needed for Calendar/Sheets/Gmail sync."}
+                : "Not connected — optional, only needed for Calendar/Sheets sync."}
               {googleCred?.lastErrorMsg && (
                 <span style={{ color: "#f28b82" }}> · last error: {googleCred.lastErrorMsg}</span>
               )}

@@ -48,7 +48,7 @@ Pick any `DASHBOARD_PASSWORD` you like — that's what you'll type to log into t
 ### 4. Google Cloud Console setup
 
 1. Go to [console.cloud.google.com](https://console.cloud.google.com) → create a new project (or reuse one).
-2. **APIs & Services → Library** → enable: Google Calendar API, Gmail API, Google Sheets API.
+2. **APIs & Services → Library** → enable: Google Calendar API, Google Sheets API.
 3. **APIs & Services → OAuth consent screen** → User type "External", publishing status **Testing** (this avoids Google's app-review process entirely for personal use) → add your own Google account under "Test users".
 4. **APIs & Services → Credentials → Create Credentials → OAuth client ID** → Application type "Web application" → Authorized redirect URI: `http://localhost:3000/api/auth/google/callback` (and later your production URL + `/api/auth/google/callback`).
 5. Copy the generated Client ID and Client Secret into `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.

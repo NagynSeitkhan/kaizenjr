@@ -1,4 +1,4 @@
-import { google } from "googleapis";
+import { google, type calendar_v3 } from "googleapis";
 import { prisma } from "@course-dashboard/db";
 import { getAuthorizedGoogleClient, markGoogleSyncResult } from "@course-dashboard/shared";
 
@@ -12,6 +12,26 @@ function normalizeCourseName(summary: string): string {
     .trim();
 }
 
+// A calendar added by link ("Other calendars" -> "From URL") is separate from
+// the main one, so it has to be asked for by id. That's how Moodle gets here:
+// Moodle doesn't answer GitHub's servers directly, but Google can read it.
+// Holidays, birthdays and calendars other people shared are left out.
+function isAddedByUrl(c: calendar_v3.Schema$CalendarListEntry): boolean {
+  if (!c.id || c.primary || c.deleted) return false;
+  return (
+    c.id.endsWith("@import.calendar.google.com") ||
+    /moodle/i.test([c.summary, c.summaryOverride, c.description].filter(Boolean).join(" "))
+  );
+}
+
+async function urlCalendarIds(calendar: calendar_v3.Calendar): Promise<string[]> {
+  const res = await calendar.calendarList.list({ maxResults: 250, showHidden: true });
+  const all = res.data.items ?? [];
+  const ids = all.filter(isAddedByUrl).map((c) => c.id as string);
+  console.log(`[syncCalendar] reading the main calendar and ${ids.length} added by URL, out of ${all.length}`);
+  return ids;
+}
+
 export async function syncCalendar(): Promise<void> {
   try {
     const auth = await getAuthorizedGoogleClient();
@@ -20,16 +40,28 @@ export async function syncCalendar(): Promise<void> {
     const now = new Date();
     const horizon = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000); // 60 days out
 
-    const res = await calendar.events.list({
-      calendarId: "primary",
-      timeMin: now.toISOString(),
-      timeMax: horizon.toISOString(),
-      singleEvents: true,
-      orderBy: "startTime",
-      maxResults: 250,
-    });
+    const eventsIn = async (calendarId: string) => {
+      const res = await calendar.events.list({
+        calendarId,
+        timeMin: now.toISOString(),
+        timeMax: horizon.toISOString(),
+        singleEvents: true,
+        orderBy: "startTime",
+        maxResults: 250,
+      });
+      return res.data.items ?? [];
+    };
 
-    const events = res.data.items ?? [];
+    const events = await eventsIn("primary");
+    // Trouble with an added calendar must not stop the main one from syncing,
+    // but it should still show up as an error on the dashboard.
+    let addedError: string | undefined;
+    try {
+      for (const id of await urlCalendarIds(calendar)) events.push(...(await eventsIn(id)));
+    } catch (err) {
+      addedError = `Couldn't read a calendar added by URL: ${err instanceof Error ? err.message : String(err)}`;
+      console.error("[syncCalendar] couldn't read a calendar added by URL");
+    }
     let courseCount = 0;
     let deadlineCount = 0;
 
@@ -82,7 +114,7 @@ export async function syncCalendar(): Promise<void> {
       deadlineCount++;
     }
 
-    await markGoogleSyncResult();
+    await markGoogleSyncResult(addedError);
     console.log(
       `[syncCalendar] processed ${events.length} events (${courseCount} course sessions, ${deadlineCount} one-off deadlines)`
     );
