@@ -6,6 +6,7 @@ import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
 import { PhonePanel } from "@/components/PhonePanel";
 import { Scene } from "@/components/Scene";
+import { isLate, lastBackup } from "@/lib/backup";
 import { LOOKS, getLook, type Look } from "@/lib/look";
 import { moodleStatus } from "@/lib/moodle";
 import { getPlan } from "@/lib/pet";
@@ -19,17 +20,20 @@ export default async function SettingsPage({
   searchParams: Promise<{ saved?: string; added?: string; googleConnected?: string; googleError?: string; formError?: string }>;
 }) {
   const params = await searchParams;
-  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan] = await Promise.all([
+  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan, backup] = await Promise.all([
     getLook(),
     prisma.integrationCredential.findUnique({ where: { provider: "google" } }),
     prisma.course.findMany({ orderBy: { name: "asc" } }),
     moodleStatus(),
     getPhone(),
     getPlan(),
+    lastBackup(),
   ]);
   const googleConnected = Boolean(google?.refreshTokenEnc);
   const googleReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-  const news = params.saved
+  const news = params.saved === "backup"
+    ? "Sent. Check your Telegram."
+    : params.saved
     ? "Saved."
     : params.added === "background"
       ? "Picture saved."
@@ -182,10 +186,20 @@ export default async function SettingsPage({
           <section className="panel" aria-labelledby="dataH">
             <h2 id="dataH">Your data</h2>
             <p className="sub">Download everything in one file, or bring back something you deleted.</p>
+            <p className="sub">
+              {!backup
+                ? "Once a week your Telegram bot also sends you a backup, without a sound."
+                : isLate(backup)
+                  ? `The last backup on Telegram is from ${formatDate(backup)}. There should be a newer one, so try the button.`
+                  : `Your Telegram bot sends you a backup once a week, without a sound. Last one: ${formatDate(backup)}.`}
+            </p>
             <div className="row">
               <a className="btn plain" href="/api/export">
                 Download
               </a>
+              <form method="POST" action="/api/backup">
+                <button className="btn plain">Send to Telegram</button>
+              </form>
               <Link className="btn plain" href="/trash">
                 Trash
               </Link>

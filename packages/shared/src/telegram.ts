@@ -72,6 +72,19 @@ export async function sendTelegramPhoto(
   return result?.message_id ? String(result.message_id) : null;
 }
 
+// Uploads a file to your chat. Silent, because nothing about it is urgent.
+export async function sendTelegramFile(name: string, content: string, caption: string): Promise<void> {
+  const { token, chatId } = telegramCredentials();
+  const form = new FormData();
+  form.set("chat_id", chatId);
+  form.set("caption", caption);
+  form.set("disable_notification", "true");
+  form.set("document", new Blob([content], { type: "application/json" }), name);
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: form });
+  const data = (await res.json()) as { ok: boolean; description?: string };
+  if (!data.ok) throw new Error(`Telegram sendDocument failed: ${data.description ?? "unknown error"}`);
+}
+
 export async function answerCallbackQuery(callbackQueryId: string, text?: string): Promise<void> {
   await callTelegram("answerCallbackQuery", { callback_query_id: callbackQueryId, text });
 }
