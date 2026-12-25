@@ -6,7 +6,6 @@ import { cardStyle, pageTitleStyle } from "@/lib/ui";
 const PLACES = [
   ["us", "USA"],
   ["fra", "Germany"],
-  ["dxb", "Dubai"],
   ["bom", "India"],
 ] as const;
 
