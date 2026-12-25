@@ -1,11 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
 import { Bedtime } from "@/components/Bedtime";
 import { PetFrame } from "@/components/PetFrame";
 import { petStore } from "@/lib/stage";
 
-export function TodayPanel() {
+export function TodayPanel({ slept }: { slept: string | null }) {
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const full = !!pet && pet.total > 0 && pet.done >= pet.total;
   return (
@@ -15,6 +16,11 @@ export function TodayPanel() {
         <a href="/fun/habit-pet.html">Open pet</a>
       </div>
       {pet?.bed && pet.bed.text && (pet.bed.phase !== "awake" || pet.bed.tucked) && <Bedtime bed={pet.bed} />}
+      {slept && (
+        <p className="slept">
+          <Link href="/week#sleepH">You slept {slept} last night</Link>
+        </p>
+      )}
       <p className="sub">{pet?.title || "Your habits for today"}</p>
       <div className="bar">
         <i style={{ width: pet && pet.total ? `${(100 * pet.done) / pet.total}%` : 0 }} />

@@ -67,13 +67,29 @@ function concert(): string {
   return o + fill(Array.from({ length: 60 }, (_, i) => box(8 + i * 30, 275, 12, 4)).join(""), "#ffe66b");
 }
 
-export function backdrop(look: Look, night: boolean, snow = false, stage = false): string {
+const CLOUD = ["000111100000", "001111111000", "011111111110", "111111111111", "111111111111"];
+const SUN = ["000010000", "010000010", "000111000", "001111100", "101111101", "001111100", "000111000", "010000010", "000010000"];
+// How much of the sky the clouds cover. On a grey day they fill it.
+function clouds(look: Look, night: boolean, much: number) {
+  const grey = much === 2;
+  const color = look === "bunny" ? (night ? "#3b52a0" : grey ? "#eef3ff" : "#fff") : night ? (look === "pixel" ? "#4b3392" : "#3a486b") : grey ? "#e9ebf5" : "#fff";
+  const spots = grey ? [[40, 60, 1], [270, 8, 1.3], [520, 74, 0.9], [735, 10, 1.25], [985, 62, 1], [1190, 6, 1.35], [1450, 66, 1], [1640, 14, 1.2]] : [[330, 30, 0.9], [960, 72, 0.8], [1290, 22, 1]];
+  const shapes = spots.map(([x, y, s]) =>
+    look === "pixel"
+      ? fill(bitmap(CLOUD, x, y, 12 * s), color)
+      : `<g transform="translate(${x + 66 * s} ${y + 40 * s}) scale(${s})" fill="${color}"><circle r="34"/><circle cx="-42" cy="12" r="24"/><circle cx="44" cy="10" r="28"/><rect x="-66" y="6" width="138" height="32" rx="16"/></g>`
+  );
+  return (grey ? `<path d="M0 -200H1800V300H0Z" fill="${night ? "#0a0d20" : "#6b7192"}" fill-opacity=".2"/>` : "") + `<g class="sky-high">${shapes.join("")}</g>`;
+}
+
+// "clouds" is null while the weather isn't known.
+export function backdrop(look: Look, night: boolean, { snow = false, stage = false, clouds: much = null }: { snow?: boolean; stage?: boolean; clouds?: number | null } = {}): string {
   if (look === "concert" || stage) return concert();
   // Hills get a white edge: the same shape in white, just behind and a bit higher.
   const hill = (d: string, color: string) => (snow ? `<path d="${d}" fill="#fff" transform="translate(0 -9)"/>` : "") + `<path d="${d}" fill="${color}"/>`;
   const r = seeded(77);
   let o = "";
-  if (night) {
+  if (night && much !== 2) {
     const s = look === "pixel" ? 6 : 3;
     o += `<g class="sky-high">${fill(Array.from({ length: 46 }, () => box(Math.round(r() * 224) * 8, Math.round(r() * 20) * 8, s, s)).join(""), "#fff")}</g>`;
   }
@@ -87,6 +103,8 @@ export function backdrop(look: Look, night: boolean, snow = false, stage = false
         fill(bitmap(STAR, 1660, 90, 7), "#fff") +
         fill(bitmap(HEART, 60, 80, 5), "#1fa2e6") +
         "</g>";
+    if (!night && (much === 0 || much === 1)) o += `<g class="sky-high"><g class="deco">${fill(bitmap(SUN, 850, 14, 9), "#ffd43b")}</g></g>`;
+    if (much) o += clouds(look, night, much);
     o += night
       ? houses(5, 70, 150, "#2d1a70", "#ffd45c", 0.65, snow) + houses(21, 30, 88, "#1e1050", "#ff86bd", 0.65, snow)
       : houses(5, 70, 150, "#c89df0", "#e3c8fa", 0.5, snow) + houses(21, 30, 88, "#8d5fd9", "#c9a7f5", 0.5, snow);
@@ -94,6 +112,8 @@ export function backdrop(look: Look, night: boolean, snow = false, stage = false
   if (look === "bunny") {
     const cloud = (x: number, y: number, s: number) =>
       `<g transform="translate(${x} ${y}) scale(${s})" fill="${night ? "#4660b4" : "#fff"}"><ellipse cx="-20" cy="-46" rx="11" ry="34" transform="rotate(-9 -20 -46)"/><ellipse cx="20" cy="-46" rx="11" ry="34" transform="rotate(9 20 -46)"/><circle r="36"/><circle cx="-44" cy="14" r="25"/><circle cx="46" cy="14" r="27"/><rect x="-66" y="8" width="138" height="31" rx="15"/></g>`;
+    if (!night && (much === 0 || much === 1)) o += '<g class="sky-high"><circle class="deco" cx="900" cy="58" r="32" fill="#ffd97a"/></g>';
+    if (much) o += clouds(look, night, much);
     o += `<g class="sky-high">${cloud(170, 128, 0.9)}${cloud(790, 84, 0.62)}${cloud(1660, 120, 1)}</g>`;
     o += hill("M0 300V236Q240 160 520 226T1020 214T1480 222T1800 196V300Z", night ? "#2c4189" : "#a9c3ff") + hill("M0 300V272Q300 226 640 266T1240 258T1800 262V300Z", "var(--ground)");
     const petals = [0, 72, 144, 216, 288].map((a) => {
@@ -106,9 +126,11 @@ export function backdrop(look: Look, night: boolean, snow = false, stage = false
     }
   }
   if (look === "garden") {
-    o += night
-      ? '<g class="sky-high"><circle class="deco" cx="860" cy="70" r="30" fill="#fff2c9"/></g>'
-      : '<g class="sky-high"><circle class="deco" cx="860" cy="72" r="36" fill="#ffd45c"/></g>';
+    if (much !== 2)
+      o += night
+        ? '<g class="sky-high"><circle class="deco" cx="860" cy="70" r="30" fill="#fff2c9"/></g>'
+        : '<g class="sky-high"><circle class="deco" cx="860" cy="72" r="36" fill="#ffd45c"/></g>';
+    if (much) o += clouds(look, night, much);
     o += hill("M0 300V230Q260 150 560 224T1160 210T1800 190V300Z", night ? "#22443f" : "#8fcf9b") + hill("M0 300V262Q400 222 860 260T1800 250V300Z", night ? "#1a352f" : "#5cae70") + hill("M0 300V286Q450 270 900 284T1800 282V300Z", "var(--ground)");
     let grass = "";
     for (let i = 0; i < 26; i++) {
@@ -131,14 +153,14 @@ export function confetti(look: Look, i: number): string {
   return `<path d="M11 21C2 13 3 5 11 0C19 5 20 13 11 21Z" fill="${c}"/>`;
 }
 
-// Flakes or petals. Each one gets its own size, speed and start, and a height for when motion is off.
-export function falling(count: number) {
+// Flakes, petals or drops. Each one gets its own size, speed and start, and a height for when motion is off.
+export function falling(count: number, fast = false) {
   const r = seeded(913);
   return Array.from({ length: count }, (_, i) => ({
     "--x": `${((i + r()) * (100 / count)).toFixed(1)}%`,
     "--y": `${Math.round(r() * 90)}%`,
     "--s": `${Math.round(4 + r() * 7)}px`,
-    "--t": `${(9 + r() * 9).toFixed(1)}s`,
+    "--t": `${(fast ? 0.7 + r() * 0.5 : 9 + r() * 9).toFixed(2)}s`,
     "--d": `${(-r() * 18).toFixed(1)}s`,
     "--drift": `${Math.round(r() * 120 - 40)}px`,
   }));

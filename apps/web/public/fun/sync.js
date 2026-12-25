@@ -43,10 +43,12 @@
   /* For writing: keep both texts, unless one already contains the other. */
   const bothTexts = gap => (mine, theirs) => mine.includes(theirs) ? mine : theirs.includes(mine) ? theirs : theirs + gap + mine;
 
-  /* page = { key, version, base, blank, rules, read(), adopt(doc), keep(version, base), busy(), say(text, login) }
-     A page without "say" gets a label in its corner. */
+  /* page = { key, version, base, blank, rules, read(), adopt(doc), keep(version, base), busy(), say(text, login), live(news) }
+     A page without "say" gets a label in its corner. With "live" it also asks every few
+     seconds if another device changed something. live() gets the answer and returns the
+     version that's saved now. adopt() is told if this is the first look since the page opened. */
   function start(page) {
-    let { version = 0, base } = page, running = false, again = false, wantPull = true, waiting = null, timer = 0, lastPull = 0, idle = Promise.resolve();
+    let { version = 0, base } = page, running = false, again = false, wantPull = true, waiting = null, timer = 0, lastPull = 0, idle = Promise.resolve(), met = false;
     if (!version) base = page.blank;
     const bar = document.getElementById("toFun"), label = document.createElement("a");
     label.id = "syncState";
@@ -73,12 +75,12 @@
       const mine = page.read(), theirs = remote.version ? remote.value : undefined;
       const next = theirs === undefined ? mine : merge(base, mine, theirs, page.rules);
       version = remote.version; base = theirs ?? page.blank;
-      if (same(next, mine)) await page.keep(version, base); else await page.adopt(clone(next), version, base); // a copy, so later edits never change "base"
+      if (same(next, mine)) await page.keep(version, base); else await page.adopt(clone(next), version, base, !met); // a copy, so later edits never change "base"
       return true;
     }
     async function round() {
       if (waiting && !(await bringIn(waiting))) return soon(1000);
-      if (wantPull) { say("Syncing..."); const r = await call("GET"); wantPull = false; lastPull = Date.now(); if (!(await bringIn(r))) return soon(1000); }
+      if (wantPull) { say("Syncing..."); const r = await call("GET"); wantPull = false; lastPull = Date.now(); if (!(await bringIn(r))) return soon(1000); met = true; }
       for (let i = 0; i < 5; i++) {
         const mine = page.read();
         if (same(mine, base)) return say("Synced");
@@ -106,7 +108,32 @@
     document.addEventListener("visibilitychange", () => { if (document.hidden) go(); else back(); });
     addEventListener("focus", back); addEventListener("pageshow", back); addEventListener("online", pull);
     go();
-    return { changed: () => soon(1200), pull };
+
+    /* Nobody here for a while: ask less often, and after 3 hours not at all until someone's back. */
+    let active = Date.now(), asking = false, next = 0;
+    async function ask() {
+      clearTimeout(next);
+      if (!page.live || document.hidden || asking) return;
+      const quiet = Date.now() - active;
+      if (quiet > 3 * 36e5) return;
+      let wait = quiet < 6e5 ? 4000 : 10000;
+      asking = true;
+      try {
+        const r = await fetch("/api/live", { cache: "no-store", redirect: "manual" });
+        if (r.type === "opaqueredirect") { wait = 0; pull(); } // shows "Log in to sync"
+        else if (!r.ok) wait = 30000;
+        else if (page.live(await r.json()) > version && !running && !waiting) { active = Date.now(); pull(); }
+      } catch { wait = 30000; }
+      asking = false;
+      if (wait) next = setTimeout(ask, wait);
+    }
+    function awake() { const slept = Date.now() - active > 6e5; active = Date.now(); if (slept) ask(); }
+    if (page.live) {
+      next = setTimeout(ask, 3000);
+      for (const e of ["pointerdown", "pointermove", "keydown"]) addEventListener(e, awake, { passive: true });
+      document.addEventListener("visibilitychange", () => { active = Date.now(); ask(); });
+    }
+    return { changed: () => soon(1200), pull, awake };
   }
   const api = { merge, same, bothTexts, start };
   if (typeof module === "object") module.exports = api; else window.FunSync = api;

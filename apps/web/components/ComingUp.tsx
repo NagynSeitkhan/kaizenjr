@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Menu } from "@/components/Menu";
 import { act } from "@/lib/act";
-import { feed, toast } from "@/lib/stage";
+import { doneHere, feed, newsStore, toast } from "@/lib/stage";
 
 export interface Item {
   id: string;
@@ -36,6 +36,25 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
       return next;
     });
 
+  // Something changed on another device, so get the new list. What's done there slides away first.
+  const news = useSyncExternalStore(newsStore.subscribe, newsStore.get, newsStore.server);
+  const heard = useRef(news?.stamp);
+  useEffect(() => {
+    if (!news || news.stamp === heard.current) return;
+    const first = !heard.current;
+    heard.current = news.stamp;
+    const items = groups.flatMap((g) => g.items);
+    const done = news.done.filter((d) => !doneHere.has(d.id) && items.some((i) => i.id === d.id && !i.done));
+    if (first && !done.length) return;
+    void queue.current.then(() => Promise.all(done.map((d) => slideOut(d.id)))).then(() => router.refresh());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [news]);
+  // A hidden row that's really gone can be forgotten, so it shows again if it comes back.
+  useEffect(() => {
+    const here = new Set(groups.flatMap((g) => g.items.map((i) => i.id)));
+    setGone((old) => ([...old].every((id) => here.has(id)) ? old : new Set([...old].filter((id) => here.has(id)))));
+  }, [groups]);
+
   // One at a time and in order, so a quick Undo can't overtake what it undoes.
   function send(item: Item, actions: string[], failed?: () => void) {
     queue.current = queue.current.then(async () => {
@@ -56,11 +75,15 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
       back
         ? () => {
             hide(item.id, false);
+            doneHere.delete(item.id);
             send(item, back);
           }
         : undefined
     );
-    const row = box.current?.querySelector<HTMLElement>(`[data-id="${item.id}"]`);
+    await slideOut(item.id);
+  }
+  async function slideOut(id: string) {
+    const row = box.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
     if (row && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       row.style.overflow = "hidden";
       await row.animate([{ height: `${row.offsetHeight}px`, opacity: 1 }, { height: "0", opacity: 0, paddingBlock: "0" }], {
@@ -70,12 +93,13 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
       }).finished;
       row.style.overflow = "";
     }
-    hide(item.id, true);
+    hide(id, true);
   }
 
   function tick(item: Item, button: HTMLElement) {
     const back = item.type === "deadlines" ? "uncomplete" : "reopen";
     if (item.done) return send(item, [back]);
+    doneHere.add(item.id);
     const at = button.closest("li")?.querySelector(".name")?.getBoundingClientRect();
     if (at) feed({ text: item.title, left: at.left, top: at.top });
     // Finishing a repeating task already creates the next one, so there's no simple undo.

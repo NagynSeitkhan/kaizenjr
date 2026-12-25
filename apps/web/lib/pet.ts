@@ -31,6 +31,14 @@ const isTask = (x: unknown): x is PlanTask => !!x && typeof (x as PlanTask).id =
 const tasksIn = (x: unknown) => (Array.isArray(x) ? x.filter(isTask) : []);
 const lines = (x: unknown) => (typeof x === "string" ? x.split("\n").map((l) => l.trim()).filter(Boolean) : []);
 
+// The same rule as tasksOn() on the pet page: the plan plus your own daily habits, or just the habits.
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export function tasksOn(save: Record<string, any> | null, day: string): PlanTask[] {
+  const plan = save?.plan?.[day];
+  const habits = tasksIn(save?.habits);
+  return plan ? [...tasksIn(plan.tasks), ...habits.filter((h) => h.id.startsWith("h"))] : habits;
+}
+
 export const getPlan = cache(async () => {
   let save: Record<string, any> | null = null;
   try {
@@ -41,16 +49,14 @@ export const getPlan = cache(async () => {
   const exam: Exam | null = /^\d{4}-\d\d-\d\d$/.test(save?.exam)
     ? { day: save!.exam, time: lines(details?.time), place: typeof details?.place === "string" ? details.place : "", bring: lines(details?.bring) }
     : null;
-  // The same rule as tasksOn() on the pet page: the plan plus your own daily habits, or just the habits.
   function planned(day: string) {
     const plan = save?.plan?.[day];
-    const habits = tasksIn(save?.habits);
     const done = new Set(Array.isArray(save?.log?.[day]?.done) ? save.log[day].done : []);
-    const tasks = plan ? [...tasksIn(plan.tasks), ...habits.filter((h) => h.id.startsWith("h"))] : habits;
-    return { title: typeof plan?.title === "string" ? plan.title : "", tasks: tasks.map((t) => ({ ...t, done: done.has(t.id) })) };
+    return { title: typeof plan?.title === "string" ? plan.title : "", tasks: tasksOn(save, day).map((t) => ({ ...t, done: done.has(t.id) })) };
   }
   return {
     exam,
+    bedtime: /^\d\d:\d\d$/.test(save?.bed?.at),
     on(day: string): PlanDay {
       const { title, tasks } = planned(day);
       return { title, tasks: tasks.map(({ name, done }) => ({ name, done })) };

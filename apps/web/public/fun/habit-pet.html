@@ -910,7 +910,7 @@ function renderPicker() {
 
 /* ---------- Pet ---------- */
 /* The dashboard's front page listens to this. Everywhere else it does nothing. */
-let tell = () => {};
+let tell = () => {}, tellNews = () => {};
 let line = "";
 function renderPet(newLine) {
   const v = vitals(), k = KINDS[state.look.kind], bed = bedNow();
@@ -1336,13 +1336,19 @@ function startSync() {
     read: () => clean(state),
     busy: () => !!editing || ["name", "exam", "bedAt", "exTime", "exPlace", "exBring"].includes(document.activeElement?.id),
     keep: (version, base) => { agreed = { version, base }; persist(); },
-    adopt: (next, version, base) => {
+    live: news => { tellNews(news.list); return news.pet; },
+    adopt: (next, version, base, first) => {
       const ok = clean(next); if (!ok) throw Error("not a pet");
       const at = document.activeElement, notes = at?.id === "notes" && [at.selectionStart, at.selectionEnd], id = at?.dataset?.id, list = at?.closest?.("ul")?.id;
-      state = ok; agreed = { version, base }; setToday(doneToday());
+      const had = doneToday(), full = fullDays(), unlocked = () => { const now = fullDays(); for (const [item, need] of UNLOCKS) if (need > full && need <= now && !(item in state.wear)) state.wear[item] = true; };
+      state = ok; agreed = { version, base }; setToday(doneToday()); if (!first) unlocked();
       if (timer?.habit && !tasksOn(today).some(h => h.id === timer.habit)) closeTimer();
       persist(); line = ""; drawPet(); renderAll(); renderLog();
       if (state.look.kind === "custom") loadArt();
+      /* Finished on another device while this page was open: it gets eaten here too. */
+      const fresh = first ? [] : doneToday().filter(x => !had.includes(x)).slice(-3);
+      if (fresh.length && share(today) === 1) hop();
+      for (const x of fresh) { flip(workerFor(x)); tell(x); }
       if (notes) $("notes").setSelectionRange(...notes);
       if (id && list) $(list).querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     }
@@ -1370,20 +1376,22 @@ if (location.pathname.startsWith("/fun/")) {
       if (id) ate.push(id);
       if (queued) return; queued = true;
       setTimeout(() => {
-        queued = false; parent.postMessage({ type: "pet", pet: petNow() }, location.origin);
-        for (const x of ate.splice(0)) {
+        const lastOne = ate.length - 1; queued = false; parent.postMessage({ type: "pet", pet: petNow() }, location.origin);
+        for (const [i, x] of ate.splice(0).entries()) {
           const t = $("habits").querySelector(`[data-id="${CSS.escape(x)}"]`)?.closest("label").querySelector(".t"); if (!t) continue;
-          const r = t.getBoundingClientRect(); parent.postMessage({ type: "ate", text: t.textContent, left: r.left, top: r.top, who: workerFor(x) }, location.origin);
+          const r = t.getBoundingClientRect(); parent.postMessage({ type: "ate", text: t.textContent, left: r.left, top: r.top, who: workerFor(x), last: i === lastOne }, location.origin);
         }
       });
     };
     addEventListener("message", e => {
       if (e.source !== parent || e.origin !== location.origin) return;
+      if (e.data?.type === "awake") return sync?.awake?.();
       if (e.data?.type === "sleep") return tuckIn(!!e.data.on);
       if (e.data?.type === "wrote") return wrote(e.data.kind, e.data.day);
       if (e.data?.type === "band") return essayBand(e.data);
       if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tellArt(true); tell(); }
     });
+    tellNews = list => parent.postMessage({ type: "news", list }, location.origin);
     takeColors(); tellArt(); tell();
     new ResizeObserver(() => { frameElement.style.height = document.body.offsetHeight + "px"; }).observe(document.body);
   } else {

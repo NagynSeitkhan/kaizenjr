@@ -11,6 +11,7 @@ import { TodayPanel } from "@/components/TodayPanel";
 import { DAY, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
 import { moodleStatus } from "@/lib/moodle";
 import { getPlan } from "@/lib/pet";
+import { getSleep, hoursText, lastNight } from "@/lib/sleep";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -44,7 +45,9 @@ export default async function DashboardPage({
     prisma.course.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     moodleStatus(),
     getPlan(),
+    getSleep(),
   ]);
+  const night = lastNight(sleep, now);
 
   const all = [
     ...deadlines.map((d) => ({ due: d.dueAt as Date | null, item: deadlineItem(d, when(d.dueAt, now)) })),
@@ -87,7 +90,7 @@ export default async function DashboardPage({
           <>
             <AddBar courses={courses} />
             <div className="lists">
-              <TodayPanel />
+              <TodayPanel slept={night && hoursText(night.minutes)} />
               <section className="panel" aria-labelledby="nextH">
                 <div className="panel-head">
                   <h2 id="nextH">Coming up</h2>

@@ -1,5 +1,6 @@
 import { prisma } from "@course-dashboard/db";
 import { parseMoodleCalendar, type MoodleDeadline } from "@course-dashboard/shared";
+import { listChanged } from "@/lib/live";
 
 // Moodle deadlines, read from the link in MOODLE_ICS_URL (Moodle > Calendar >
 // Export calendar > Get calendar URL). This runs on Vercel and not in the
@@ -140,5 +141,6 @@ export async function syncMoodle(): Promise<{ checked: boolean }> {
     console.error("[moodle] sync failed:", err instanceof MoodleError ? err.message : (err as Error)?.name);
   }
   await write();
+  listChanged();
   return { checked: true };
 }

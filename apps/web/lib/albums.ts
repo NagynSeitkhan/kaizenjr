@@ -1,5 +1,6 @@
 import { prisma } from "@course-dashboard/db";
 import { dayKey } from "@/lib/items";
+import { hoursText } from "@/lib/sleep";
 
 // Every month is an album: a photo, a title and a line that you add
 // (app/api/albums), and a tracklist counted from what you did that month.
@@ -30,7 +31,7 @@ interface Day {
 
 export async function getAlbums(): Promise<Album[]> {
   const [rows, deadlines, tasks] = await Promise.all([
-    prisma.funSave.findMany({ where: { OR: [{ key: { in: ["habit-pet", "essays"] } }, { key: { startsWith: ALBUM } }] }, select: { key: true, value: true } }),
+    prisma.funSave.findMany({ where: { OR: [{ key: { in: ["habit-pet", "essays", "sleep"] } }, { key: { startsWith: ALBUM } }] }, select: { key: true, value: true } }),
     prisma.deadline.findMany({ where: { deletedAt: null, completedAt: { not: null } }, select: { completedAt: true } }),
     // The Google sheet sync touches its tasks every time, so their dates don't say when they were done.
     prisma.task.findMany({ where: { deletedAt: null, sourceType: { not: "SHEET" }, status: { state: "DONE" } }, select: { status: { select: { updatedAt: true } } } }),
@@ -56,6 +57,8 @@ export async function getAlbums(): Promise<Album[]> {
   const essays = ((saves.get("essays")?.list ?? []) as Written[]).filter((e) => e?.done && isDay(e.day));
   const nights = Object.entries<{ ok?: boolean }>(pet?.bed?.nights ?? {}).filter(([day, n]) => isDay(day) && n?.ok).map(([day]) => day);
 
+  const sleep = Object.entries<{ minutes: number }>(saves.get("sleep")?.nights ?? {});
+
   const last = today.slice(0, 7);
   const known = [...days.keys(), ...essays.map((e) => e.day), ...[...saves.keys()].filter((k) => k.startsWith(ALBUM)).map((k) => k.slice(ALBUM.length))].map((k) => k.slice(0, 7));
   const albums: Album[] = [];
@@ -80,6 +83,7 @@ export async function getAlbums(): Promise<Album[]> {
     const full = mine.filter(([, d]) => d.full).length;
     const written = essays.filter((e) => e.day.startsWith(month));
     const slept = nights.filter((n) => n.startsWith(month)).length;
+    const hours = sleep.filter(([day]) => day.startsWith(month)).map(([, n]) => n.minutes);
     const finished = ticked.filter((d) => d.startsWith(month)).length;
     const total = written.reduce((sum, e) => sum + e.parts.reduce((n, p) => n + words(String(p?.text ?? "")), 0), 0);
     return [
@@ -88,6 +92,7 @@ export async function getAlbums(): Promise<Album[]> {
       full > 0 && { name: "Full days", about: many(full, "day") },
       written.length > 0 && { name: "Essays", about: `${many(written.length, "essay")}, ${many(total, "word")}` },
       slept > 0 && { name: "In bed on time", about: many(slept, "night") },
+      hours.length > 0 && { name: "Sleep", about: `${hoursText(Math.round(hours.reduce((a, b) => a + b, 0) / hours.length))} a night` },
       finished > 0 && { name: "Tasks and deadlines", about: `${many(finished, "thing")} finished` },
     ].filter((t): t is Album["tracks"][number] => !!t);
   }

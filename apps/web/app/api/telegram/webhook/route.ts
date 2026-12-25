@@ -10,6 +10,7 @@ import {
   parseUserLocalDateTime,
   USER_TIMEZONE,
 } from "@course-dashboard/shared";
+import { listChanged } from "@/lib/live";
 
 interface TelegramMessage {
   message_id: number;
@@ -435,6 +436,7 @@ export async function POST(req: NextRequest) {
   } else if (update.message) {
     await handleMessage(update.message);
   }
+  listChanged();
 
   // Telegram just needs a 200 - it doesn't care about the response body,
   // and always replying OK (even after an internal error we've already

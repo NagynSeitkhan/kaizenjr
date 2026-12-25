@@ -55,6 +55,14 @@ export interface Character {
 export const artStore = store<Character[]>([]);
 export const petStore = store<Pet | null>(null);
 
+// What was finished on any device lately. The stamp is new after every change to the lists.
+export interface News {
+  stamp: number;
+  done: { id: string; title: string; at: number }[];
+}
+export const newsStore = store<News | null>(null);
+export const doneHere = new Set<string>(); // ticked on this page, so it isn't news
+
 export interface Message {
   text: string;
   undo?: () => void;

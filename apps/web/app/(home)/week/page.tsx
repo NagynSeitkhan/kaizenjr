@@ -3,8 +3,10 @@ import { prisma } from "@course-dashboard/db";
 import { parseUserLocalDateTime } from "@course-dashboard/shared";
 import { ComingUp } from "@/components/ComingUp";
 import { Scene } from "@/components/Scene";
+import { SleepWeek } from "@/components/SleepWeek";
 import { DAY, dayKey, deadlineItem, show, taskItem, when } from "@/lib/items";
 import { getPlan } from "@/lib/pet";
+import { getSleep, lastNights } from "@/lib/sleep";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
 
   const range = { gte: start, lt: end };
   const open = { status: { state: { not: "DONE" as const } } };
-  const [deadlines, tasks, plan] = await Promise.all([
+  const [deadlines, tasks, plan, sleep] = await Promise.all([
     prisma.deadline.findMany({ where: { dueAt: range, deletedAt: null }, include: { course: true }, orderBy: { dueAt: "asc" } }),
     prisma.task.findMany({
       where: { deletedAt: null, OR: [{ dueAt: range }, ...(thisWeek ? [{ ...open, dueAt: null }, { ...open, dueAt: { lt: start } }] : [])] },
@@ -31,6 +33,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
       orderBy: { dueAt: "asc" },
     }),
     getPlan(),
+    getSleep(),
   ]);
   const clock = (d: Date) => show(d, { hour: "numeric", minute: "2-digit" });
   const all = [
@@ -88,6 +91,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
             );
           })}
         </ol>
+        {thisWeek && <SleepWeek nights={lastNights(sleep, now, 7)} />}
         {anytime.length > 0 && (
           <section className="panel week-extra" aria-labelledby="anyH">
             <h2 id="anyH">Anytime</h2>

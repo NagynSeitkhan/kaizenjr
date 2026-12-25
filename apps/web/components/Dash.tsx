@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
+import type { Weather } from "@/lib/weather";
 
 interface DashInfo {
   look: Look;
@@ -13,6 +14,7 @@ interface DashInfo {
   season: "snow" | "blossom" | null;
   fireworks: boolean; // New Year's Eve, until 2 in the morning
   picture: string | null;
+  weather: Weather | null; // null until it's known
 }
 const Info = createContext<DashInfo | null>(null);
 export function useDash(): DashInfo {
@@ -36,6 +38,45 @@ function clock(now: number, timeZone: string) {
     night: hour >= NIGHT_FROM || hour < NIGHT_TO || eve,
     date: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" }).format(now),
   };
+}
+
+const MINUTE = 60_000;
+const KEPT = "dash-weather"; // the last answer, so a new page doesn't start with an empty sky
+function useWeather() {
+  const [weather, setWeather] = useState<Weather | null>(null);
+  useEffect(() => {
+    let at = 0;
+    try {
+      const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null");
+      if (kept && Date.now() - kept.at < 60 * MINUTE) {
+        setWeather(kept.weather);
+        at = kept.at;
+      }
+    } catch {}
+    async function ask() {
+      if (document.hidden || Date.now() - at < 14 * MINUTE) return;
+      const before = at;
+      at = Date.now();
+      try {
+        const r = await fetch("/api/weather", { redirect: "manual" }); // the login page isn't allowed to ask
+        const next: Weather | null = r.ok ? await r.json() : null;
+        if (!next) {
+          if (Date.now() - before > 120 * MINUTE) setWeather(null);
+          return;
+        }
+        setWeather(next);
+        localStorage.setItem(KEPT, JSON.stringify({ at, weather: next }));
+      } catch {}
+    }
+    void ask();
+    const timer = setInterval(ask, MINUTE);
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ask);
+    };
+  }, []);
+  return weather;
 }
 
 export function Dash({
@@ -66,8 +107,10 @@ export function Dash({
     return () => clearInterval(timer);
   }, [timeZone]);
 
+  const weather = useWeather();
+
   return (
-    <Info.Provider value={{ look, picture, ...time }}>
+    <Info.Provider value={{ look, picture, weather, ...time }}>
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined}>
         {children}
         <Toast />

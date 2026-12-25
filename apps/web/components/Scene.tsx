@@ -8,6 +8,7 @@ import { useDash } from "@/components/Dash";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { onFeed, petStore, type Meal } from "@/lib/stage";
+import { weatherWords } from "@/lib/weather";
 
 const PAGES = [
   ["/", "Today"],
@@ -22,14 +23,19 @@ const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const CHEERS = ["You've got this!", "Breathe. You know this.", "Band 9 energy!", "We're so proud of you!", "Go go go!"];
-const FLAKES = falling(44) as CSSProperties[];
+const PIECES = { snow: [16, 44, 90], rain: [22, 55, 100], blossom: [44, 44, 44] };
+const FALLING = Object.fromEntries(Object.entries(PIECES).map(([what, counts]) => [what, counts.map((n) => falling(n, what === "rain") as CSSProperties[])]));
 
 export function Sky({ stage }: { stage?: boolean }) {
-  const { look, night, picture, season, fireworks: bang } = useDash();
+  const { look, night, picture, season, weather, fireworks: bang } = useDash();
+  const snow = weather ? weather.ground : season === "snow";
+  const clouds = weather && weather.clouds;
   const scenery = useMemo(
-    () => ({ __html: backdrop(look, night, season === "snow", stage) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
-    [look, night, season, stage, bang]
+    () => ({ __html: backdrop(look, night, { snow, stage, clouds }) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
+    [look, night, snow, clouds, stage, bang]
   );
+  // It only snows or rains here when it does outside. The petals in spring are just for fun.
+  const falls = weather?.falls ?? (season === "blossom" ? "blossom" : null);
   const indoors = !picture && (stage || look === "concert"); // no weather in there
   return (
     <>
@@ -38,9 +44,16 @@ export function Sky({ stage }: { stage?: boolean }) {
       ) : (
         <svg className="backdrop" viewBox="0 0 1800 300" aria-hidden="true" dangerouslySetInnerHTML={scenery} />
       )}
-      {season && !indoors && (
-        <div className={`weather ${season}`} aria-hidden="true">
-          {FLAKES.map((style, i) => (
+      {weather?.fog && !indoors && (
+        <div className="fog" aria-hidden="true">
+          <b />
+          <b />
+          <b />
+        </div>
+      )}
+      {falls && !indoors && (
+        <div className={`weather ${falls}`} style={{ "--wind": `${Math.round(Math.min(weather?.wind ?? 0, 60) * 5)}px` } as CSSProperties} aria-hidden="true">
+          {FALLING[falls][(weather?.much ?? 2) - 1].map((style, i) => (
             <i key={i} style={style} />
           ))}
         </div>
@@ -66,7 +79,7 @@ export function Scene({
   cheer?: boolean;
   kind?: string;
 }) {
-  const { look, night, date, day, hour, picture, fireworks: newYear } = useDash();
+  const { look, night, date, day, hour, picture, weather, fireworks: newYear } = useDash();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const [arriving] = useState(() => !petStore.get()); // grows out of the ground once, not on every page
@@ -248,9 +261,16 @@ export function Scene({
             </Link>
           ))}
         </nav>
+        {!title && weather && (
+          <a className="outside" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com">
+            {weatherWords(weather, night)}
+            <span> in Astana</span>
+          </a>
+        )}
         <div className="hello">
           <h1>{title ?? date}</h1>
           <p>{title ? sub : pet?.facts}</p>
+
         </div>
         {pet && (
           <>

@@ -4,9 +4,12 @@ import { formatUserDateTime as formatDate } from "@course-dashboard/shared";
 import { LookThumb } from "@/components/LookThumb";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
+import { PhonePanel } from "@/components/PhonePanel";
 import { Scene } from "@/components/Scene";
 import { LOOKS, getLook, type Look } from "@/lib/look";
 import { moodleStatus } from "@/lib/moodle";
+import { getPlan } from "@/lib/pet";
+import { getPhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +19,13 @@ export default async function SettingsPage({
   searchParams: Promise<{ saved?: string; added?: string; googleConnected?: string; googleError?: string; formError?: string }>;
 }) {
   const params = await searchParams;
-  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle] = await Promise.all([
+  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan] = await Promise.all([
     getLook(),
     prisma.integrationCredential.findUnique({ where: { provider: "google" } }),
     prisma.course.findMany({ orderBy: { name: "asc" } }),
     moodleStatus(),
+    getPhone(),
+    getPlan(),
   ]);
   const googleConnected = Boolean(google?.refreshTokenEnc);
   const googleReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -58,7 +63,7 @@ export default async function SettingsPage({
             ))}
           </form>
           <p className="sub">
-            It turns to night by itself from 9 PM to 6 AM. You can also <a href="/fun/habit-pet.html#change">change your pet</a>, set <a href="/fun/habit-pet.html#bed">a bedtime</a>, or see{" "}
+            It turns to night by itself from 9 PM to 6 AM, and the sky shows the real weather in Astana (<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>). You can also <a href="/fun/habit-pet.html#change">change your pet</a>, set <a href="/fun/habit-pet.html#bed">a bedtime</a>, or see{" "}
             <a href="/fun/habit-pet.html#outfits">what you unlocked</a>.
           </p>
         </section>
@@ -135,6 +140,8 @@ export default async function SettingsPage({
               </div>
             )}
           </section>
+
+          <PhonePanel phone={phone} bedtime={plan.bedtime} />
 
           <section className="panel" aria-labelledby="courseH">
             <h2 id="courseH">Courses</h2>

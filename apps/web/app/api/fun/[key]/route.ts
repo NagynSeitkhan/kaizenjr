@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, Prisma } from "@course-dashboard/db";
+import { petChanged } from "@/lib/live";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
   if (base === 0) {
     try {
       await prisma.funSave.create({ data: { key, value } });
+      if (key === "habit-pet") petChanged();
       return reply({ version: 1 });
     } catch (err) {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
@@ -72,5 +74,6 @@ export async function PUT(req: NextRequest, { params }: Params) {
     where: { key, version: base as number },
     data: { value, version: { increment: 1 } },
   });
+  if (count && key === "habit-pet") petChanged();
   return count ? reply({ version: (base as number) + 1 }) : reply(await current(key), 409);
 }
