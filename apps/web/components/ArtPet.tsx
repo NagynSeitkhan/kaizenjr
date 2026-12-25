@@ -31,7 +31,8 @@ const ready = () =>
     document.head.append(s);
   }));
 
-// Your own pictures as the pet. The study pet page uses the same script.
+// Your own pictures as the pet. The study pet page uses the same script, and sends
+// the pictures here through PetFrame.
 export function ArtPet({ handle, mood, asleep, flying }: { handle: Ref<ArtHandle>; mood: string; asleep: boolean; flying: boolean }) {
   const parts = useSyncExternalStore(artStore.subscribe, artStore.get, artStore.server);
   const canvas = useRef<HTMLCanvasElement>(null);
