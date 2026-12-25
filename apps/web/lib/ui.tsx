@@ -67,10 +67,11 @@ export const buttonLinkStyle: React.CSSProperties = {
 export const inputStyle: React.CSSProperties = {
   padding: "10px 12px",
   borderRadius: 8,
-  border: "1px solid #2a2f3a",
-  background: "#0b0d12",
-  color: "#e6e8ec",
-  fontSize: 14,
+  // Dark unless the page sets these (the front page does, in home.css).
+  border: "1px solid var(--field-line, #2a2f3a)",
+  background: "var(--field-bg, #0b0d12)",
+  color: "var(--field-ink, #e6e8ec)",
+  fontSize: "var(--field-size, 14px)",
 };
 
 export const pillStyle = (active: boolean): React.CSSProperties => ({

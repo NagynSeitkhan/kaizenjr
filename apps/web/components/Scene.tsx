@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useDash } from "@/components/Dash";
+import { askForNewLine } from "@/components/PetFrame";
+import { backdrop, confetti } from "@/lib/backdrop";
+import { onFeed, petStore, type Meal } from "@/lib/stage";
+
+const PAGES = [
+  ["/", "Today"],
+  ["/notes", "Notes"],
+  ["/fun", "Fun"],
+  ["/history", "History"],
+  ["/settings", "Settings"],
+] as const;
+const YUM = ["Mmm. Crunchy.", "Tastes like progress.", "More please.", "Chef's kiss."];
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function Scene({ nextUp, children }: { nextUp?: string | null; children?: React.ReactNode }) {
+  const { look, night, date, picture } = useDash();
+  const path = usePathname();
+  const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
+  const scenery = useMemo(() => ({ __html: backdrop(look, night) }), [look, night]);
+
+  const [eating, setEating] = useState(false);
+  const [awake, setAwake] = useState(false); // poked at night
+  const [saying, setSaying] = useState<string | null>(null);
+  const body = useRef<SVGGElement>(null);
+  const mouth = useRef<SVGCircleElement>(null);
+  const eyes = useRef<SVGGElement>(null);
+  const pupils = useRef<SVGGElement>(null);
+  const timer = useRef(0);
+
+  const squad = pet?.kind === "squad";
+  const asleep = night && !awake && !eating;
+  const words = saying ?? (night ? "Zzz... go to sleep too..." : (pet?.line ?? ""));
+
+  function say(text: string | null, ms = 3200) {
+    clearTimeout(timer.current);
+    setSaying(text);
+    timer.current = window.setTimeout(() => {
+      setSaying(null);
+      setAwake(false);
+    }, ms);
+  }
+  const squash = (...f: [number, number][]) =>
+    body.current?.animate(f.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), { duration: 150 * f.length, easing: "ease-in-out" }).finished;
+
+  // Food flies into the pet's mouth, one thing at a time, so quick clicks line up.
+  const eat = useRef<(m: Meal) => Promise<void>>(async () => undefined);
+  eat.current = async ({ text, left, top, last }) => {
+    if (!calm() && mouth.current) {
+      const card = Object.assign(document.createElement("div"), { className: "food", textContent: text });
+      card.style.left = `${left}px`;
+      card.style.top = `${top}px`;
+      document.querySelector(".dash")?.append(card);
+      setEating(true);
+      const m = mouth.current.getBoundingClientRect();
+      const dx = m.x - left - card.offsetWidth / 2;
+      const dy = (m.y > 0 ? m.y : -80) - top - card.offsetHeight / 2;
+      await card.animate(
+        [
+          { transform: "none" },
+          { transform: `translate(${dx * 0.45}px, ${dy * 0.75 - 70}px) rotate(-8deg) scale(.8)`, offset: 0.55 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(12deg) scale(.08)` },
+        ],
+        { duration: 620, easing: "cubic-bezier(.45, 0, .7, 1)" }
+      ).finished;
+      card.remove();
+      setEating(false);
+      say(pick(YUM));
+      await squash([1, 1], [1.1, 0.88], [0.96, 1.05], [1.07, 0.93], [1, 1]);
+      if (last) party();
+    } else say(pick(YUM));
+    if (last) say("I'm stuffed. Go rest!", 6000);
+  };
+  function party() {
+    const m = mouth.current?.getBoundingClientRect();
+    if (!m) return;
+    for (let i = 0; i < 34; i++) {
+      const size = 22 + Math.random() * 20;
+      const bit = Object.assign(document.createElement("div"), {
+        className: "bit",
+        innerHTML: `<svg width="${size}" height="${size}" viewBox="0 0 22 22">${confetti(look, i)}</svg>`,
+      });
+      bit.style.left = `${m.x}px`;
+      bit.style.top = `${m.y}px`;
+      document.querySelector(".dash")?.append(bit);
+      const dx = (Math.random() - 0.62) * Math.min(window.innerWidth, 1100);
+      const up = -120 - Math.random() * 150;
+      bit.animate(
+        [
+          { transform: "scale(.2)" },
+          { transform: `translate(${dx * 0.6}px, ${up}px) rotate(${dx}deg)`, offset: 0.35, easing: "ease-in" },
+          { transform: `translate(${dx}px, ${window.innerHeight * 0.7}px) rotate(${dx * 2}deg)`, opacity: 0 },
+        ],
+        { duration: 1700 + Math.random() * 900, easing: "ease-out" }
+      ).onfinish = () => bit.remove();
+    }
+  }
+  useEffect(() => {
+    let queue = Promise.resolve();
+    const off = onFeed((m) => {
+      queue = queue.then(() => eat.current(m)).catch(() => setEating(false));
+    });
+    return () => {
+      off();
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  // The eyes follow the mouse.
+  useEffect(() => {
+    const look = (e: PointerEvent) => {
+      const r = eyes.current?.getBoundingClientRect();
+      if (!r || !r.width) return;
+      const a = Math.atan2(e.clientY - r.y - r.height / 2, e.clientX - r.x - r.width / 2);
+      pupils.current?.setAttribute("transform", `translate(${(Math.cos(a) * 4.5).toFixed(1)} ${(Math.sin(a) * 4.5).toFixed(1)})`);
+    };
+    window.addEventListener("pointermove", look, { passive: true });
+    return () => window.removeEventListener("pointermove", look);
+  }, []);
+
+  function poke() {
+    if (!calm()) void squash([1, 1], [1.12, 0.85], [0.94, 1.08], [1, 1]);
+    if (night) {
+      setAwake(true);
+      say("It's late. The essay can wait. Sleep can't.");
+    } else if (nextUp && Math.random() < 0.35) say(`${nextUp} smells delicious.`);
+    else {
+      askForNewLine();
+      say(null);
+    }
+  }
+
+  // The pet grows a lot on its own page. Here it always stays big enough to be the star.
+  const scale = pet ? (squad ? pet.scale : 0.84 + (pet.scale - 0.62) * 0.5) : 1;
+
+  return (
+    <header className={`scene${picture ? " has-picture" : ""}`}>
+      {picture ? (
+        <div className="picture" style={{ backgroundImage: picture }} />
+      ) : (
+        <svg className="backdrop" viewBox="0 0 1800 300" aria-hidden="true" dangerouslySetInnerHTML={scenery} />
+      )}
+      <div className="wrap">
+        <nav aria-label="Pages">
+          {PAGES.map(([href, name]) => (
+            <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
+              {name}
+            </Link>
+          ))}
+        </nav>
+        <div className="hello">
+          <h1>{date}</h1>
+          <p>{pet?.facts}</p>
+        </div>
+        {children}
+        {pet && (
+          <>
+            <p className="bubble" key={words}>
+              {words}
+            </p>
+            <button
+              className={`pet${squad ? " squad" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
+              data-mood={squad && asleep ? "droopy" : squad && eating ? "thriving" : pet.mood}
+              onClick={poke}
+              aria-label={`Poke ${pet.name}`}
+            >
+              <svg viewBox={squad ? "-215 -300 430 330" : "-130 -300 260 330"} aria-hidden="true">
+                <g ref={body} className="body">
+                  <g style={{ transform: `scale(${scale.toFixed(3)})`, "--droop": pet.droop } as CSSProperties}>
+                    {!squad && look === "pixel" && (
+                      <path d="M-62-150C-120-90-150-20-138 22H138C150-20 120-90 62-150Z" fill="#1fa2e6" stroke="#22124d" strokeWidth="5" />
+                    )}
+                    <g dangerouslySetInnerHTML={{ __html: pet.drawing }} />
+                    {!squad && look === "bunny" && <BunnyEars dy={pet.top + 152} />}
+                    {squad ? (
+                      <circle ref={mouth} cy="-66" r="1" fill="none" />
+                    ) : (
+                      <g transform={`translate(0 ${pet.face})`}>
+                        {look === "pixel" && <path d="M-84-104H84V-66H18L0-78L-18-66H-84Z" fill="#22124d" />}
+                        {asleep ? (
+                          <path className="ink-line" d="M-45-86q12 11 24 0M21-86q12 11 24 0" style={look === "pixel" ? { stroke: "#fff" } : undefined} />
+                        ) : (
+                          <g ref={eyes}>
+                            <circle cx="-33" cy="-85" r="13" fill="#fff" />
+                            <circle cx="33" cy="-85" r="13" fill="#fff" />
+                            <g ref={pupils} fill="#2b1420">
+                              <circle cx="-33" cy="-85" r="7.5" />
+                              <circle cx="33" cy="-85" r="7.5" />
+                            </g>
+                          </g>
+                        )}
+                        <Mouth mood={eating ? "eating" : asleep ? "asleep" : pet.mood} />
+                        <circle ref={mouth} cy="-38" r="1" fill="none" />
+                      </g>
+                    )}
+                  </g>
+                </g>
+              </svg>
+            </button>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function Mouth({ mood }: { mood: string }) {
+  if (mood === "eating")
+    return (
+      <>
+        <ellipse cy="-38" rx="27" ry="24" fill="#2b1420" />
+        <ellipse cy="-24" rx="15" ry="8" fill="#ff7d9c" />
+      </>
+    );
+  if (mood === "thriving") return <path d="M-19-58h38c0 32-38 32-38 0Z" fill="#2b1420" />;
+  if (mood === "asleep") return <path className="ink-line" d="M-9-50q9 8 18 0" />;
+  if (mood === "okay") return <path className="ink-line" d="M-15-52q15 14 30 0" />;
+  return (
+    <>
+      <path className="ink-line" d={mood === "wilted" ? "M-17-42q17-18 34 0" : "M-12-46q12-9 24 0"} />
+      {mood === "wilted" && <path d="M-46-66c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0" />}
+    </>
+  );
+}
+
+function BunnyEars({ dy }: { dy: number }) {
+  return (
+    <g transform={`translate(0 ${dy})`} fill="none" stroke="#1f2f66" strokeWidth="5">
+      <path d="M-50-140C-84-186-78-262-48-266C-18-262-16-190-26-146M50-140C84-186 78-262 48-266C18-262 16-190 26-146" fill="#fff" />
+      <path d="M-46-160C-62-190-60-238-48-242C-34-238-32-194-37-160ZM46-160C62-190 60-238 48-242C34-238 32-194 37-160Z" fill="#ffb8cd" stroke="none" />
+      <path d="M-78-118C-44-164 44-164 78-118" stroke="#fff" strokeWidth="13" strokeLinecap="round" />
+    </g>
+  );
+}

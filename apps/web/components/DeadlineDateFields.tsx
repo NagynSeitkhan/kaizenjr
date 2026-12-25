@@ -129,8 +129,8 @@ export function DeadlineDateFields() {
                 top: "calc(100% + 6px)",
                 left: 0,
                 zIndex: 20,
-                background: "#151821",
-                border: "1px solid #2a2f3a",
+                background: "var(--field-bg, #151821)",
+                border: "1px solid var(--field-line, #2a2f3a)",
                 borderRadius: 10,
                 padding: 12,
                 width: 260,
@@ -150,7 +150,7 @@ export function DeadlineDateFields() {
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, marginBottom: 4 }}>
                 {WEEKDAY_LABELS.map((w) => (
-                  <div key={w} style={{ textAlign: "center", fontSize: 11, color: "#8b93a7" }}>
+                  <div key={w} style={{ textAlign: "center", fontSize: 11, color: "var(--field-mute, #8b93a7)" }}>
                     {w}
                   </div>
                 ))}
@@ -187,7 +187,7 @@ export function DeadlineDateFields() {
           placeholder="HH"
           style={{ ...inputStyle, width: 48, textAlign: "center" }}
         />
-        <span style={{ color: "#8b93a7" }}>:</span>
+        <span style={{ color: "var(--field-mute, #8b93a7)" }}>:</span>
         <input
           ref={minuteRef}
           value={minute}
@@ -207,7 +207,7 @@ export function DeadlineDateFields() {
 const navButtonStyle: React.CSSProperties = {
   background: "none",
   border: "none",
-  color: "#e6e8ec",
+  color: "var(--field-ink, #e6e8ec)",
   cursor: "pointer",
   fontSize: 16,
   padding: "2px 8px",
@@ -217,7 +217,7 @@ function dayButtonStyle(selected: boolean): React.CSSProperties {
   return {
     background: selected ? "#4f7cff" : "none",
     border: "none",
-    color: selected ? "white" : "#e6e8ec",
+    color: selected ? "white" : "var(--field-ink, #e6e8ec)",
     borderRadius: 6,
     padding: "6px 0",
     cursor: "pointer",

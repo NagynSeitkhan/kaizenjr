@@ -5,7 +5,10 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     <main
       style={{
         display: "flex",
-        minHeight: "80vh",
+        minHeight: "100vh",
+        boxSizing: "border-box",
+        background: "#0b0d12",
+        color: "#e6e8ec",
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "column",

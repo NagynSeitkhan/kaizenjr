@@ -6,7 +6,7 @@
 <title>Study pet</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Grandstander:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Grandstander:wght@600;800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --sky: #bfe3f5;
@@ -180,29 +180,21 @@
     #pet { max-height: 40vh; }
     .soil-in { grid-template-columns: 1fr; }
   }
-  /* The small view on the dashboard's front page: the pet and today's tasks, nothing else. */
-  html.mini body { min-height: 0; flex-direction: row; }
-  .mini .sky { flex: 0 0 42%; display: flex; }
-  .mini .sky-in { grid-template-columns: 1fr; padding: 1.25rem 1.5rem 0; gap: 0; width: 100%; align-content: space-between; }
-  .mini .about { padding: 0; align-self: start; }
-  .mini #name { font-size: 2.4rem; pointer-events: none; }
-  .mini #says { font-size: 1.1rem; min-height: 0; margin: .25rem 0 .5rem; max-width: none; }
-  .mini #pet { height: 270px; max-height: none; }
-  .mini .soil { min-width: 0; }
-  .mini .soil-in { grid-template-columns: 1fr; padding: 1.25rem 1.5rem; }
-  .mini .soil-in > :not(:first-child), .mini #change, .mini #edit, .mini #reset, .mini #add, .mini .exam label, .mini .habit > .text-btn { display: none; }
-  .mini .habit { min-height: 52px; }
-  .mini .topic-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  #openPet { flex: none; color: inherit; padding: .25rem 0; text-underline-offset: 4px; }
-  @media (max-width: 620px) {
-    html.mini body { flex-direction: column; }
-    .mini .sky { flex: none; }
-    .mini .sky-in { grid-template-columns: 1fr 130px; }
-    .mini #pet { height: 150px; }
-    .mini .about { padding-bottom: 1rem; }
-    .mini #name { font-size: 2rem; }
-    .mini #todayHead { font-size: 1.35rem; }
-  }
+  /* The small view on the dashboard's front page: just today's list. The page around it draws the pet
+     and hands over its colors (see "takeColors" below). */
+  html.mini, html.mini body { background: transparent; min-height: 0; }
+  .mini body { display: block; color: var(--ink); font-family: var(--frame-font); }
+  .mini .sky, .mini .head, .mini .sub, .mini #reset, .mini #add, .mini .soil-in > :not(:first-child), .mini .plot, .mini .habit > .text-btn { display: none; }
+  .mini .soil { color: inherit; }
+  .mini .soil-in { display: block; max-width: none; padding: 0; }
+  .mini .habit { min-height: 0; border-bottom: 2px solid var(--line); }
+  .mini .habit:last-child { border-bottom: 0; }
+  .mini .habit label { gap: 1.1rem; padding: .7rem 0 .7rem 3px; }
+  .mini .habit input[type="checkbox"] { position: static; opacity: 1; appearance: none; flex: none; width: 28px; height: 28px; margin: 0; border: 3.5px solid var(--a); border-radius: max(var(--radius), 2px); cursor: pointer; }
+  .mini .habit label:hover input { background: color-mix(in srgb, var(--a) 30%, transparent); }
+  .mini .habit input:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 11l5 5L17 5' fill='none' stroke='%231b1033' stroke-width='4'/%3E%3C/svg%3E") center / 17px no-repeat !important; }
+  .mini .t { font-weight: 700; }
+  .mini .topic-line { color: var(--mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -583,6 +575,8 @@ function renderPicker() {
 }
 
 /* ---------- Pet ---------- */
+/* The dashboard's front page listens to this. Everywhere else it does nothing. */
+let tell = () => {};
 let line = "";
 function renderPet(newLine) {
   const v = vitals(), k = KINDS[state.look.kind];
@@ -598,6 +592,7 @@ function renderPet(newLine) {
   const left = state.exam ? gap(today, state.exam) : NaN;
   $("countdown").textContent = left > 1 ? `${left} days to go.` : left === 1 ? "Tomorrow!" : left === 0 ? "It's today. Good luck!" : left < 0 ? "Exam done." : "";
   document.title = `${state.name}, your ${k.noun}`;
+  tell();
 }
 function hop() {
   const h = $("hopper");
@@ -617,11 +612,12 @@ function setToday(done) {
 function toggle(id, on) {
   setToday(on ? [...new Set([...doneToday(), id])] : doneToday().filter(x => x !== id));
   persist(); renderPet(true); renderDays(); renderCount();
-  if (on) hop();
+  if (on) { hop(); tell(id); }
 }
 function renderCount() {
   const n = tasksOn(today).length;
   $("todayHead").textContent = editing ? (editing === today ? "Edit today" : `Edit ${dateOf(editing).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })}`) : n ? `Today, ${doneToday().length} of ${n} done` : "Today";
+  tell();
 }
 /* Keeps today's score, the pet and the calendar right after tasks change. */
 function afterEdit() { setToday(doneToday()); persist(); renderPet(); renderDays(); renderCount(); }
@@ -945,10 +941,34 @@ function startSync() {
 /* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */
 if (location.pathname.startsWith("/fun/")) {
   const code = document.createElement("script"); code.src = "/fun/sync.js"; code.onload = startSync; document.head.append(code);
-  if (location.search === "?today") {
-    document.documentElement.classList.add("mini"); $("name").readOnly = true; $("name").tabIndex = -1;
-    $("edit").after(el("a", { id: "openPet", href: "/fun/habit-pet.html", target: "_top", textContent: "Open pet" }));
-    if (window.frameElement) new ResizeObserver(() => { frameElement.style.height = document.body.offsetHeight + "px"; }).observe(document.body);
+  if (location.search === "?today" && window.frameElement) {
+    const root = document.documentElement; root.classList.add("mini");
+    const takeColors = () => { const css = getComputedStyle(frameElement); for (const v of ["ink", "mute", "line", "a", "radius", "frame-font"]) root.style.setProperty("--" + v, css.getPropertyValue("--" + v)); };
+    const petNow = () => {
+      const v = vitals(), { kind } = state.look, k = KINDS[kind], plant = $("plant"), ids = tasksOn(today), day = state.plan[today];
+      const what = state.exam === EXAM ? "IELTS" : "your exam", left = state.exam ? gap(today, state.exam) : -1;
+      const facts = [left > 1 ? `${left} days until ${what}` : left === 1 ? `${what[0].toUpperCase() + what.slice(1)} is tomorrow!` : left === 0 ? "It's today. Good luck!" : "", $("streak").textContent].filter(Boolean).join(", ");
+      return { name: state.name, kind, mood: v.mood, drawing: plant.innerHTML, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
+        top: k.top ?? 0, face: k.face ?? 0, line: $("says").textContent, facts, title: day ? day.title : "", done: doneToday().length, total: ids.length };
+    };
+    let queued = false, ate = [];
+    tell = id => {
+      if (id) ate.push(id);
+      if (queued) return; queued = true;
+      setTimeout(() => {
+        queued = false; parent.postMessage({ type: "pet", pet: petNow() }, location.origin);
+        for (const x of ate.splice(0)) {
+          const t = $("habits").querySelector(`[data-id="${CSS.escape(x)}"]`)?.closest("label").querySelector(".t"); if (!t) continue;
+          const r = t.getBoundingClientRect(); parent.postMessage({ type: "ate", text: t.textContent, left: r.left, top: r.top }, location.origin);
+        }
+      });
+    };
+    addEventListener("message", e => {
+      if (e.source !== parent || e.origin !== location.origin) return;
+      if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tell(); }
+    });
+    takeColors(); tell();
+    new ResizeObserver(() => { frameElement.style.height = document.body.offsetHeight + "px"; }).observe(document.body);
   } else {
   const link = document.createElement("a"), look = document.createElement("style");
   link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";

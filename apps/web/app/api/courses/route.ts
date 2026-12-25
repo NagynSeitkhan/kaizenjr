@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   const color = String(formData.get("color") ?? "").trim();
 
   if (!name) {
-    return redirectAfterAction(new URL("/?formError=Course name is required", req.url));
+    return redirectAfterAction(new URL("/settings?formError=Course name is required", req.url));
   }
 
   await prisma.course.create({
@@ -28,5 +28,5 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  return redirectAfterAction(new URL("/?added=course", req.url));
+  return redirectAfterAction(new URL("/settings?added=course", req.url));
 }

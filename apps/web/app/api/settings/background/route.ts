@@ -19,14 +19,14 @@ export async function POST(req: NextRequest) {
     } else if (urlInput) {
       if (!/^https?:\/\//.test(urlInput)) {
         return redirectAfterAction(
-          new URL("/?formError=Background URL must start with http:// or https://", req.url)
+          new URL("/settings?formError=Background URL must start with http:// or https://", req.url)
         );
       }
       value = urlInput;
     }
 
     if (!value) {
-      return redirectAfterAction(new URL("/?formError=Provide a background image URL or file", req.url));
+      return redirectAfterAction(new URL("/settings?formError=Provide a background image URL or file", req.url));
     }
 
     await prisma.setting.upsert({
@@ -34,13 +34,19 @@ export async function POST(req: NextRequest) {
       create: { key: "backgroundUrl", value },
       update: { value },
     });
+    // You just picked a picture, so show it on the front page too.
+    await prisma.setting.upsert({
+      where: { key: "skyPicture" },
+      create: { key: "skyPicture", value: "on" },
+      update: { value: "on" },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "unknown error";
     console.error("[api/settings/background] failed:", err);
     return redirectAfterAction(
-      new URL(`/?formError=${encodeURIComponent(`Failed to set background: ${message}`)}`, req.url)
+      new URL(`/settings?formError=${encodeURIComponent(`Failed to set background: ${message}`)}`, req.url)
     );
   }
 
-  return redirectAfterAction(new URL("/?added=background", req.url));
+  return redirectAfterAction(new URL("/settings?added=background", req.url));
 }

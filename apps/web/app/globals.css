@@ -31,3 +31,8 @@ input[type="file"]::file-selector-button {
 input[type="file"]::file-selector-button:hover {
   background: #262c39;
 }
+
+/* What shows behind a page when you scroll past its edge. home.css has its own. */
+html {
+  background: #0b0d12;
+}
