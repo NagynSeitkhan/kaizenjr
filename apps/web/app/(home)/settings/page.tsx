@@ -31,7 +31,8 @@ export default async function SettingsPage({
   ]);
   const googleConnected = Boolean(google?.refreshTokenEnc);
   const googleReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-  const news = params.saved === "backup"
+  const news =
+    params.saved === "backup"
     ? "Sent. Check your Telegram."
     : params.saved
     ? "Saved."
