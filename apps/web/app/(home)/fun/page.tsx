@@ -60,6 +60,22 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
     ),
   },
   {
+    file: "shelf",
+    href: "/shelf",
+    name: "Memory shelf",
+    about: "Every month becomes an album, with your best day and one photo",
+    icon: (
+      <>
+        <circle cx="31" cy="24" r="16" fill="#22124d" />
+        <circle cx="31" cy="24" r="10" fill="#8fd3ff" />
+        <circle cx="31" cy="24" r="3" fill="#fff" />
+        <rect x="2" y="7" width="33" height="34" rx="2" fill="#ff8da0" />
+        <path d="M2 9a2 2 0 0 1 2-2H11V41H4a2 2 0 0 1-2-2Z" fill="#fff" />
+        <path d="M23 33C16 28 14 24 16 21C18 18 21 19 23 22C25 19 28 18 30 21C32 24 30 28 23 33Z" fill="#fff" />
+      </>
+    ),
+  },
+  {
     file: "life-in-weeks",
     name: "Life in weeks",
     about: "Every week of your life, with photos and notes",
@@ -101,7 +117,7 @@ export default function FunPage() {
           ))}
         </div>
         <p className="aside">
-          The pet, your essays and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

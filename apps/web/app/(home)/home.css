@@ -93,6 +93,7 @@ html:has(.dash[data-look="concert"]) { background: #0e1346; }
 @keyframes burst { 0% { transform: scale(0); opacity: 1; } 32% { transform: scale(1); opacity: 1; } 55%, 100% { transform: scale(1.12) translateY(8px); opacity: 0; } }
 .glow { opacity: clamp(.12, calc((var(--glow, 1) - var(--n)) * 14 + .12), 1); transition: opacity .8s; }
 .zzz { position: absolute; right: 16%; top: 13%; font: 700 1.6rem/1 var(--display); color: var(--on-sky); }
+.short .zzz { right: 2%; top: 38%; font-size: 1.2rem; }
 .zzz i { position: absolute; font-style: normal; opacity: .85; }
 .zzz i:nth-child(2) { left: 14px; top: -18px; font-size: 1.25em; animation-delay: 1.2s; }
 .zzz i:nth-child(3) { left: 32px; top: -42px; font-size: 1.55em; animation-delay: 2.4s; }
@@ -106,18 +107,18 @@ html:has(.dash[data-look="concert"]) { background: #0e1346; }
 @keyframes grow { from { transform: translateY(100%); } }
 .pet svg { display: block; width: 100%; overflow: visible; }
 .pet .body { transform-origin: 0 20px; }
-.pet .leaf { fill: #2f8a4a; stroke: rgba(0, 0, 0, .18); stroke-width: 2; }
+:is(.pet, .cover) .leaf { fill: #2f8a4a; stroke: rgba(0, 0, 0, .18); stroke-width: 2; }
 .pet[data-mood="droopy"] .leaf { fill: #7d8f3c; }
 .pet[data-mood="wilted"] .leaf { fill: #a08a45; }
 .pet[data-mood="droopy"]:not(.asleep) svg { filter: saturate(.85); }
 .pet[data-mood="wilted"] svg { filter: saturate(.55) brightness(.95); }
-.pet .vein { stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linecap: round; fill: none; }
-.pet .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-.pet .ink-line { fill: none; stroke: #2b1420; stroke-width: 6; stroke-linecap: round; }
-.pet .trail { opacity: 0; }
+:is(.pet, .cover) .vein { stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linecap: round; fill: none; }
+:is(.pet, .cover) .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+:is(.pet, .cover) .ink-line { fill: none; stroke: #2b1420; stroke-width: 6; stroke-linecap: round; }
+:is(.pet, .cover) .trail { opacity: 0; }
 .pet .flying .trail { opacity: .75; }
 /* A plant's face is drawn by Scene.tsx, so it can eat and sleep. The bunnies keep their own. */
-.pet .face { display: none; }
+:is(.pet, .cover) .face { display: none; }
 .squad[data-mood="thriving"] .f-thriving, .squad[data-mood="okay"] .f-okay, .squad[data-mood="droopy"] .f-droopy, .squad[data-mood="wilted"] .f-wilted, .squad[data-mood="asleep"] .f-asleep { display: block; }
 /* Awake, each one shows how she's doing at her own job. */
 .each .girl[data-mood] .face { display: none; }
@@ -271,6 +272,57 @@ details.dots { position: relative; }
 .after .field { font-weight: 500; }
 .after .row { margin: 0; align-items: center; }
 
+/* ---------- Memory shelf ---------- */
+.album { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 2rem 6.5rem; margin-top: 2.25rem; align-items: center; scroll-margin-top: 1rem; }
+.case { position: relative; }
+.disc { position: absolute; top: 3%; left: 6%; height: 94%; aspect-ratio: 1; border-radius: 50%; transform: translateX(17%); /* the shine on the back of a CD */
+  background: radial-gradient(circle, var(--ground) 0 6%, #fff 6.3% 7%, #dfe3f3 7.3% 15%, #aab0cc 15.3% 16%, transparent 16.3%), conic-gradient(#dfe3f3, #bfeaf5, #dfe3f3, #f6cfe6, #dfe3f3 40%, #cdd2ea 50%, #bfeaf5, #dfe3f3, #f6e7bf, #dfe3f3); }
+.cover { position: relative; display: block; aspect-ratio: 1; background: var(--c); color: #22124d; overflow: hidden; border-radius: 4px; box-shadow: 0 6px 18px rgba(16, 8, 48, .32); container-type: inline-size; }
+.cover > img { position: absolute; left: 11%; width: 89%; height: 100%; object-fit: cover; }
+.cover > svg { position: absolute; left: 20%; bottom: 14%; width: 72%; max-height: 74%; overflow: visible; }
+.cast { position: absolute; inset: 9% 6% 20% 17%; display: flex; flex-wrap: wrap; gap: 3%; align-content: center; justify-content: center; }
+.cast img { width: 30%; height: 60%; object-fit: contain; }
+.cast[data-many] img { height: 47%; }
+.cover .face.f-thriving { display: block; }
+.cover .line { fill: none; stroke: #2b1420; stroke-width: 6; stroke-linecap: round; }
+.cover .cast.titled { bottom: 27%; }
+.strip { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 11%; background: #fff; writing-mode: vertical-rl; display: flex; justify-content: space-between; align-items: center; padding: 5% 0; font: 700 5cqw/1 var(--display); white-space: pre; border-right: 1cqw solid var(--c); }
+.strip i { font-style: normal; }
+[data-look="pixel"] .strip { font-weight: 400; font-size: 6.5cqw; }
+.cover .name { position: absolute; z-index: 1; left: 16%; right: 4%; bottom: 4.5%; font: 700 8cqw/1.35 var(--display); overflow-wrap: anywhere; }
+.cover .name[data-long] { font-size: 5.8cqw; }
+.cover .name span { background: var(--c); padding: .06em .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+[data-look="pixel"] .cover .name { font-weight: 400; font-size: 10.5cqw; line-height: 1.15; }
+[data-look="pixel"] .cover .name[data-long] { font-size: 7.5cqw; }
+.dash .album-title { width: 100%; background: none; border: 0; border-bottom: 2.5px solid var(--line); padding: .1rem 0 .3rem; font: 700 2.3rem/1.15 var(--display); color: var(--ink); }
+[data-look="pixel"] .album-title { font-weight: 400; font-size: 2.9rem; }
+.dash .album-title[data-long] { font-size: 1.6rem; }
+[data-look="pixel"] .album-title[data-long] { font-size: 2.1rem; }
+.album-title::placeholder { color: inherit; opacity: 1; }
+.album-title:hover { border-color: currentColor; }
+.tracks { margin: .8rem 0 1.2rem; padding: 0; list-style: none; counter-reset: track; }
+.tracks li { counter-increment: track; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; gap: .2rem .4rem; padding: .6rem 0; }
+.tracks li + li { border-top: 2px solid var(--line); }
+.tracks li::before { content: counter(track); color: var(--mute); font-variant-numeric: tabular-nums; }
+.tracks span { color: var(--mute); text-align: right; }
+.no-tracks { margin: 1rem 0 1.2rem; }
+.album-line { display: grid; gap: .35rem; font-weight: 700; }
+.album-line .field { font-weight: 500; }
+.album .row { align-items: center; }
+.album label.btn:focus-within { outline: 3px solid currentColor; outline-offset: 3px; }
+.busy { opacity: .6; }
+.discography { margin-top: 3rem; }
+.discography h2 { font-size: 1.8rem; }
+.discography ul { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.6rem 1.4rem; }
+.discography a { display: block; text-decoration: none; }
+.discography a > b { display: block; margin-top: .7rem; line-height: 1.25; overflow-wrap: anywhere; }
+.discography a > span:last-child { opacity: .85; }
+.discography a:hover .cover { transform: translateY(-5px) rotate(-1deg); }
+.discography .cover { transition: transform .25s cubic-bezier(.3, 1.7, .5, 1); }
+.discography [aria-current] .cover { outline: 4px solid var(--btn); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) { .disc { animation: disc 1.1s cubic-bezier(.3, 1.2, .5, 1) backwards .15s; } }
+@keyframes disc { from { transform: translateX(-3%) rotate(-200deg); } }
+
 /* ---------- Notes, Fun, login ---------- */
 .new-note { margin-top: 2.25rem; }
 textarea.field { display: block; resize: vertical; }
@@ -356,7 +408,11 @@ textarea.field { display: block; resize: vertical; }
   [data-look="concert"] { --big: 2.05rem; }
   .scene { height: 400px; }
   .scene nav { justify-content: space-between; gap: .3rem; font-size: clamp(.8rem, 4vw, 1rem); }
-  .week > li, .reader, .reader.two, .paper-body { grid-template-columns: minmax(0, 1fr); }
+  .week > li, .reader, .reader.two, .paper-body, .album { grid-template-columns: minmax(0, 1fr); }
+  .case { width: 84%; }
+  .dash .album-title[data-long] { font-size: 1.25rem; } [data-look="pixel"] .album-title[data-long] { font-size: 1.7rem; }
+  .tracks li { grid-template-columns: 1.6rem minmax(0, 1fr); } .tracks span { grid-column: 2; text-align: left; }
+  .discography ul { grid-template-columns: 1fr 1fr; }
   .rows a { grid-template-columns: minmax(0, 1fr) auto; }
   .rows .topic { grid-column: 1 / -1; grid-row: 2; }
   .paper-bar .wrap { grid-template-columns: auto 1fr; gap: .5rem 1rem; padding: .6rem 0; }
