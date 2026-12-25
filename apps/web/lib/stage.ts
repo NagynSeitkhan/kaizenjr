@@ -33,7 +33,15 @@ export interface Pet {
   title: string;
   done: number;
   total: number;
+  flying: boolean;
 }
+// Your own pictures as the pet, cut out by public/fun/pet-art.js.
+export interface Character {
+  id: string;
+  src: string;
+  off?: boolean;
+}
+export const artStore = store<Character[]>([]);
 export const petStore = store<Pet | null>(null);
 
 export interface Message {

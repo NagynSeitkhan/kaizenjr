@@ -52,7 +52,7 @@ html:has(.dash[data-look="garden"][data-night]) { background: #2f161d; }
 .picture { position: absolute; inset: 0; background: center / cover no-repeat; }
 .picture::after { content: ""; position: absolute; inset: 0; background: rgba(20, 8, 50, .5); }
 .scene .wrap { height: 100%; }
-.scene nav { display: flex; gap: 1.4rem; justify-content: flex-end; padding-top: 1.1rem; font-weight: 700; }
+.scene nav { position: relative; z-index: 1; display: flex; gap: 1.4rem; justify-content: flex-end; padding-top: 1.1rem; font-weight: 700; }
 .scene nav a { padding: .35rem 0; text-decoration: none; }
 .scene nav a:hover, .scene nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; }
 .hello { position: absolute; left: 0; top: 4.6rem; max-width: 25rem; }
@@ -63,6 +63,8 @@ html:has(.dash[data-look="garden"][data-night]) { background: #2f161d; }
 .pet { position: absolute; right: 7%; bottom: -14px; width: 250px; border: 0; background: none; padding: 0; text-shadow: none; }
 .pet.arriving { animation: grow .7s cubic-bezier(.3, 1.5, .5, 1); }
 .pet.squad { width: 390px; right: 2%; }
+.pet canvas { display: block; width: 100%; aspect-ratio: 430 / 370; }
+.pet .middle { position: absolute; left: 50%; top: 55%; }
 @keyframes grow { from { transform: translateY(100%); } }
 .pet svg { display: block; width: 100%; overflow: visible; }
 .pet .body { transform-origin: 0 20px; }
@@ -93,6 +95,7 @@ html:has(.dash[data-look="garden"][data-night]) { background: #2f161d; }
 .short .houses + .houses { transform: translateY(40px); }
 .short .pet { width: 165px; }
 .short .pet.squad { width: 250px; }
+.short .pet.own { width: 215px; }
 .short .bubble { right: calc(7% + 158px); bottom: 74px; max-width: 13rem; font-size: 1rem; }
 .short .bubble:has(+ .squad) { right: calc(2% + 245px); }
 .food { position: fixed; z-index: 15; background: #fff; color: #22124d; font-weight: 700; padding: .5rem .8rem; border-radius: max(var(--radius), 3px); box-shadow: 0 0 0 3px #22124d; pointer-events: none; max-width: 280px; }
@@ -237,7 +240,9 @@ textarea.field { display: block; resize: vertical; }
   .pet.squad { right: -14px; width: 235px; }
   .bubble { right: auto; left: 0; bottom: 74px; max-width: calc(100% - 195px); font-size: 1rem; }
   .bubble:has(+ .squad) { right: auto; bottom: 150px; max-width: calc(100% - 150px); }
-  .short { height: 270px; }
+  .scene:has(.own) { height: 430px; }
+  .bubble:has(+ .own) { bottom: 172px; }
+  .short, .short:has(.own) { height: 270px; }
   .short .hello { top: 4rem; max-width: 100%; }
   .short .sky-high { transform: translateY(100px); }
   .short .houses { transform: translateY(45px); }
@@ -246,6 +251,8 @@ textarea.field { display: block; resize: vertical; }
   .short .pet.squad { width: 190px; }
   .short .bubble { right: auto; bottom: 22px; max-width: calc(100% - 150px); }
   .short .bubble:has(+ .squad) { right: auto; bottom: 22px; max-width: calc(100% - 130px); }
+  .short .pet.own { width: 190px; }
+  .short .bubble:has(+ .own) { max-width: calc(100% - 190px); }
   .short .bubble::after { bottom: 34px; }
   .new-note-end { flex-wrap: wrap; }
   .lists, .settings { grid-template-columns: minmax(0, 1fr); }

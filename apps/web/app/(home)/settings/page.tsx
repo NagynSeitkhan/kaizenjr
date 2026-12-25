@@ -57,7 +57,10 @@ export default async function SettingsPage({
               </button>
             ))}
           </form>
-          <p className="sub">It turns to night by itself from 9 PM to 6 AM.</p>
+          <p className="sub">
+            It turns to night by itself from 9 PM to 6 AM. You can also <a href="/fun/habit-pet.html#change">change your pet</a>, or use your own pictures as
+            one.
+          </p>
         </section>
 
         <div className="settings">

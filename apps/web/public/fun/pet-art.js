@@ -1,0 +1,399 @@
+/* Your own pictures as the pet. Two jobs:
+   PetArt.cut(file)     finds the characters in a picture and cuts each one out
+   PetArt.stage(canvas) draws them and brings them to life
+   Used by habit-pet.html and by the pet on every dashboard page (components/ArtPet.tsx).
+   The pictures themselves are saved with the person's data, never in this project. */
+(() => {
+  "use strict";
+  const MAX_CHARACTERS = 8, WORK = 1400, SAVE = 420;
+
+  /* ---------- Cutting ---------- */
+  async function cut(file) {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, WORK / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+    const cv = canvasOf(w, h), cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingQuality = "high"; cx.drawImage(img, 0, 0, w, h);
+    const data = cx.getImageData(0, 0, w, h), px = data.data, n = w * h;
+
+    /* The background: see-through, or the one color that's nearly everywhere along the edges. */
+    const edge = [];
+    for (let x = 0; x < w; x++) edge.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y++) edge.push(y * w, y * w + w - 1);
+    const clear = edge.filter(i => px[i * 4 + 3] < 20).length > edge.length * .5;
+    const mid = c => { const v = edge.map(i => px[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; };
+    const bg = [mid(0), mid(1), mid(2)];
+    const far = i => px[i * 4 + 3] < 20 ? 0 : clear ? 255 : Math.hypot(px[i * 4] - bg[0], px[i * 4 + 1] - bg[1], px[i * 4 + 2] - bg[2]);
+    const plain = clear || edge.filter(i => far(i) < 22).length > edge.length * .85;
+    if (!plain) return { plain: false, parts: [save(cv, 0, 0, w, h)] };
+
+    /* Pour in from the edges. The black outlines stop it, so white fur on a white page stays. */
+    const out = new Uint8Array(n), stack = [];
+    const pour = i => { if (!out[i] && far(i) < 9) { out[i] = 1; stack.push(i); } };
+    const spread = () => { while (stack.length) { const i = stack.pop(), x = i % w; if (x) pour(i - 1); if (x < w - 1) pour(i + 1); if (i >= w) pour(i - w); if (i < n - w) pour(i + w); } };
+    edge.forEach(pour); spread();
+    /* Then peel off the pale shadow or glow around a sticker, but only a few pixels deep. */
+    let rim = []; for (let i = 0; i < n; i++) if (!out[i] && near(i, w, n).some(j => out[j])) rim.push(i);
+    for (let deep = 0; deep < Math.max(3, w * .006) && rim.length; deep++) {
+      const next = [];
+      for (const i of rim) {
+        if (out[i]) continue;
+        const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+        if (far(i) < 110 && Math.max(r, g, b) - Math.min(r, g, b) < 26) { out[i] = 1; next.push(...near(i, w, n).filter(j => !out[j])); }
+      }
+      rim = next;
+    }
+
+    /* Everything that's left, grouped into connected shapes. */
+    const id = new Int32Array(n), shapes = [];
+    for (let s = 0; s < n; s++) {
+      if (out[s] || id[s]) continue;
+      const list = [s], no = shapes.length + 1; id[s] = no;
+      let x0 = w, x1 = 0, y0 = h, y1 = 0;
+      for (let q = 0; q < list.length; q++) {
+        const i = list[q], x = i % w, y = (i / w) | 0;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const j of near(i, w, n)) if (!out[j] && !id[j]) { id[j] = no; list.push(j); }
+      }
+      shapes.push({ no, list, x0, x1, y0, y1 });
+    }
+    const biggest = Math.max(0, ...shapes.map(s => s.list.length));
+    const main = shapes.filter(s => s.list.length > Math.max(biggest * .12, n * .0008)).sort((a, b) => b.list.length - a.list.length).slice(0, MAX_CHARACTERS);
+    if (!main.length) return { plain: true, parts: [] };
+    /* Loose bits, like a butterfly or a star, stay with the character they're next to. */
+    const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
+    for (const s of shapes) {
+      if (main.includes(s) || s.list.length < 6) continue;
+      const to = main.reduce((a, b) => (gap(s, b) < gap(s, a) ? b : a));
+      if (gap(s, to) < Math.max(w, h) * .03) { to.extra = [...(to.extra || []), s]; }
+    }
+    /* Reading order: rows first, then left to right. */
+    const tall = Math.max(...main.map(s => s.y1 - s.y0));
+    main.sort((a, b) => (Math.abs(a.y0 + a.y1 - b.y0 - b.y1) > tall ? a.y0 - b.y0 : a.x0 - b.x0));
+    const parts = main.map(s => {
+      const all = [s, ...(s.extra || [])], x0 = Math.max(0, Math.min(...all.map(a => a.x0)) - 1), y0 = Math.max(0, Math.min(...all.map(a => a.y0)) - 1);
+      const pw = Math.min(w - 1, Math.max(...all.map(a => a.x1)) + 1) - x0 + 1, ph = Math.min(h - 1, Math.max(...all.map(a => a.y1)) + 1) - y0 + 1;
+      const one = canvasOf(pw, ph), ox = one.getContext("2d", { willReadFrequently: true }), od = ox.createImageData(pw, ph), o = od.data;
+      for (const a of all) for (const i of a.list) {
+        const j = ((((i / w) | 0) - y0) * pw + (i % w) - x0) * 4;
+        o[j] = px[i * 4]; o[j + 1] = px[i * 4 + 1]; o[j + 2] = px[i * 4 + 2]; o[j + 3] = px[i * 4 + 3];
+        /* The rim is a mix of outline and background, so take the background back out of it. */
+        if (!clear && [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1].some(q => q >= 0 && q < n && out[q])) {
+          const alpha = Math.min(1, far(i) / 210);
+          for (let c = 0; c < 3; c++) o[j + c] = Math.max(0, Math.min(255, (px[i * 4 + c] - bg[c] * (1 - alpha)) / Math.max(alpha, .05)));
+          o[j + 3] = Math.round(alpha * 255);
+        }
+      }
+      ox.putImageData(od, 0, 0);
+      return save(one, 0, 0, pw, ph);
+    });
+    return { plain: true, parts };
+  }
+  const canvasOf = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  function near(i, w, n) { const x = i % w, r = []; if (x) r.push(i - 1); if (x < w - 1) r.push(i + 1); if (i >= w) r.push(i - w); if (i < n - w) r.push(i + w); return r; }
+
+  function save(cv, x, y, w, h) {
+    const k = Math.min(1, SAVE / Math.max(w, h)), one = canvasOf(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))), cx = one.getContext("2d", { willReadFrequently: true });
+    cx.imageSmoothingQuality = "high"; cx.drawImage(cv, x, y, w, h, 0, 0, one.width, one.height);
+    const d = cx.getImageData(0, 0, one.width, one.height);
+    let src = one.toDataURL("image/webp", .92);
+    if (!src.startsWith("data:image/webp")) src = one.toDataURL("image/png"); // Safari can't write webp
+    return { id: "a" + Math.random().toString(36).slice(2, 9), src, w: one.width, h: one.height, c: mainColor(d.data), ...findEyes(d) };
+  }
+  /* The strongest color, for the trail behind it when it flies. */
+  function mainColor(p) {
+    const bins = new Map();
+    for (let i = 0; i < p.length; i += 4) {
+      if (p[i + 3] < 200) continue;
+      const hi = Math.max(p[i], p[i + 1], p[i + 2]), lo = Math.min(p[i], p[i + 1], p[i + 2]);
+      if (hi < 90 || (hi - lo) / hi < .35) continue;
+      const key = (p[i] >> 5) * 64 + (p[i + 1] >> 5) * 8 + (p[i + 2] >> 5), b = bins.get(key) || [0, 0, 0, 0];
+      b[0] += p[i]; b[1] += p[i + 1]; b[2] += p[i + 2]; b[3]++; bins.set(key, b);
+    }
+    const b = [...bins.values()].sort((a, z) => z[3] - a[3])[0];
+    return b && b[3] > p.length / 4 * .004 ? "#" + [0, 1, 2].map(c => Math.round(b[c] / b[3]).toString(16).padStart(2, "0")).join("") : "#f2a7c8";
+  }
+
+  /* Cartoon eyes have a shiny spot inside a dark pupil. So look for small light spots with dark all
+     around, take the best pair, and feel outwards in every direction for where the eye ends.
+     If there's no clear pair, it just doesn't blink. */
+  const RAYS = 28;
+  function findEyes({ data: p, width: w, height: h }) {
+    const n = w * h, sum = i => p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2], dark = i => p[i * 4 + 3] > 200 && sum(i) < 210, at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : (y | 0) * w + (x | 0));
+    const seen = new Uint8Array(n), spots = [], limit = n * .012;
+    for (let s = 0; s < n; s++) {
+      if (seen[s] || p[s * 4 + 3] < 200 || sum(s) < 600 || (s / w | 0) > h * .66) continue;
+      const list = [s]; seen[s] = 1; let sx = 0, sy = 0;
+      for (let q = 0; q < list.length; q++) { const i = list[q]; sx += i % w; sy += (i / w) | 0; for (const j of near(i, w, n)) if (!seen[j] && p[j * 4 + 3] > 200 && sum(j) >= 600) { seen[j] = 1; list.push(j); } }
+      if (list.length < Math.max(5, n * .0003) || list.length > limit) continue;
+      const x = sx / list.length, y = sy / list.length, r = Math.sqrt(list.length / Math.PI);
+      let hit = 0; const thick = []; // how much pupil there is around the spot
+      for (let k = 0; k < 24; k++) {
+        const a = k / 24 * Math.PI * 2; let run = 0;
+        for (let d = r * .6; d < w * .3; d++) { const i = at(x + Math.cos(a) * d, y + Math.sin(a) * d); if (i >= 0 && dark(i)) { if (!run) hit++; run++; } else if (run || d > r * 1.7 + 4) break; }
+        thick.push(run);
+      }
+      thick.sort((a, b) => a - b);
+      if (hit >= 21 && thick[12] > w * .025) spots.push({ x, y, r, size: thick[12] ** 2 + list.length });
+    }
+    /* Skin: the most common light color in the face, below and between the spots. */
+    const bins = new Map();
+    const skinAt = (x0, x1, y0, y1) => { bins.clear(); for (let y = Math.max(0, y0 | 0); y < Math.min(h, y1); y++) for (let x = Math.max(0, x0 | 0); x < Math.min(w, x1); x++) { const i = y * w + x; if (p[i * 4 + 3] < 250 || sum(i) < 480) continue; const k = (p[i * 4] >> 3) * 1024 + (p[i * 4 + 1] >> 3) * 32 + (p[i * 4 + 2] >> 3), b = bins.get(k) || [0, 0, 0, 0]; b[0] += p[i * 4]; b[1] += p[i * 4 + 1]; b[2] += p[i * 4 + 2]; b[3]++; bins.set(k, b); } const all = [...bins.values()].sort((a, z) => z[3] - a[3]), white = b => Math.min(b[0], b[1], b[2]) / b[3] > 238 && (Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2])) / b[3] < 9, b = all[0] && white(all[0]) ? all.find(c => !white(c) && c[3] > all[0][3] * .12) || all[0] : all[0]; return b && b.slice(0, 3).map(v => v / b[3]); };
+    let best = null;
+    for (const a of spots) for (const b of spots) {
+      const dx = b.x - a.x, even = Math.min(a.size, b.size) / Math.max(a.size, b.size);
+      if (dx < w * .14 || dx > w * .62 || Math.abs(b.y - a.y) > dx * .45 || even < .3) continue;
+      const score = (a.size + b.size) * even; if (!best || score > best.score) best = { score, a, b };
+    }
+    if (!best) return { eyes: [] };
+    const { a, b } = best, wide = b.x - a.x, my = (a.y + b.y) / 2, mx = (a.x + b.x) / 2, skin = skinAt(mx - wide * .16, mx + wide * .16, my + wide * .3, my + wide * .95);
+    if (!skin) return { eyes: [] };
+    const isSkin = i => Math.hypot(p[i * 4] - skin[0], p[i * 4 + 1] - skin[1], p[i * 4 + 2] - skin[2]) < 22;
+    const eye = (e, twin) => { // twin: the other eye, once it's found for sure
+      const rays = [], rims = []; // a rim is where the character itself ends
+      for (let k = 0; k < RAYS; k++) {
+        const an = k / RAYS * Math.PI * 2; let was = 0, d = e.r, lastSkin = 0, end = 0, maybe = 0, from = 0, tinted = false;
+        for (; d < wide * .85; d += .5) {
+          const i = at(e.x + Math.cos(an) * d, e.y + Math.sin(an) * d);
+          if (i < 0 || p[i * 4 + 3] < 200) break;
+          const k = dark(i);
+          if (!was) { if (k) was = 1; continue; }           // through the shiny spot
+          if (was === 1) { if (!k) { was = 2; from = d; tinted = false; } else continue; } // through the pupil
+          if (!k && Math.max(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) - Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) > 70) tinted = true;
+          if (k && d - from < w * .06 && !tinted) { maybe = d; was = 1; lastSkin = 0; continue; } // that was a second shiny spot
+          if (k) { end = d; break; }                        // the outline, or hair
+          if (isSkin(i)) { if (++lastSkin > 3) { end = d - 1.5; break; } } else lastSkin = 0;
+        }
+        end = end || maybe; rays.push(end);
+        let rim = false; for (let q = end; end && q < end + w * .05; q++) { const i = at(e.x + Math.cos(an) * q, e.y + Math.sin(an) * q); if (i < 0 || p[i * 4 + 3] < 128) rim = true; }
+        rims.push(rim);
+      }
+      /* Eyes are round, so find the circle that most of those ends agree on. Hair, brows and
+         gaps in the outline give a few wrong ends, and this ignores them. */
+      const ends = rays.map((r, k) => r && [e.x + Math.cos(k / RAYS * Math.PI * 2) * r, e.y + Math.sin(k / RAYS * Math.PI * 2) * r]), pts = ends.filter(Boolean);
+      if (pts.length < 8 && !twin) return null;
+      let c = null;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++) {
+        const [x1, y1] = pts[i], [x2, y2] = pts[j], [x3, y3] = pts[k], D = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2)); if (Math.abs(D) < 1) continue;
+        const q1 = x1 * x1 + y1 * y1, q2 = x2 * x2 + y2 * y2, q3 = x3 * x3 + y3 * y3, X = (q1 * (y2 - y3) + q2 * (y3 - y1) + q3 * (y1 - y2)) / D, Y = (q1 * (x3 - x2) + q2 * (x1 - x3) + q3 * (x2 - x1)) / D, R = Math.hypot(X - x1, Y - y1);
+        if (R < (twin ? twin.R * .88 : wide * .2) || R > (twin ? twin.R * 1.25 : wide * .62) || Math.hypot(X - e.x, Y - e.y) > R * .6 || Y < e.y - R * .3 || (twin && Math.abs(Y - e.y - twin.dy) > R * .3)) continue;
+        let fit = 0; for (const [x, y] of pts) { const o = Math.abs(Math.hypot(x - X, y - Y) - R) / R; if (o < .09) fit += 1 - o * 6; }
+        if (!c || fit > c.fit) c = { X, Y, R, fit };
+      }
+      /* Half hidden by hair or the edge of a turned head: put it where the other eye suggests, a bit narrower. */
+      if (twin && (!c || c.fit < 6)) {
+        const rx = twin.R * .68, ry = twin.R * 1.04, low = twin.dy + twin.R * .22, oval = rays.map((_, k) => { const a = k / RAYS * Math.PI * 2, X = Math.cos(a) / rx, Y = Math.sin(a) / ry, px = -twin.dx / rx, py = -low / ry, A = X * X + Y * Y, B = X * px + Y * py, C = px * px + py * py - 1; return C < 0 ? (-B + Math.sqrt(B * B - A * C)) / A : 0; });
+        return { x: e.x / w, y: e.y / h, r: oval.map((r, k) => +((rims[k] ? Math.min(r, rays[k]) : r) / w).toFixed(4)) };
+      }
+      if (!c) return null;
+      const way = rays.map((_, k) => { const a = k / RAYS * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), b = dx * (e.x - c.X) + dy * (e.y - c.Y); return { dy, full: -b + Math.sqrt(Math.max(0, b * b - (e.x - c.X) ** 2 - (e.y - c.Y) ** 2 + c.R ** 2)) }; });
+      /* Where hair or a brow cuts off the top of the eye. A black pupil can run straight into black hair, so use the ends next to it. */
+      const cuts = rays.map((r, k) => (way[k].dy < -.45 && r > way[k].full * .35 && r < way[k].full * .97 ? e.y + way[k].dy * r : null)).filter(y => y !== null).sort((a, b) => a - b), top = cuts.length > 1 ? cuts[cuts.length >> 1] : -1;
+      const smooth = rays.map((r, k) => {
+        const { dy, full } = way[k];
+        if (rims[k]) return Math.min(r, full);
+        if (dy > -.3) return full;
+        return r > full * .35 ? Math.min(r, full) : cuts.length > 2 && dy < -.45 ? Math.min(full, Math.max(e.r, (e.y - top) / -dy)) : full;
+      });
+      return { x: +(e.x / w).toFixed(4), y: +(e.y / h).toFixed(4), r: smooth.map(r => +(r / w).toFixed(4)), fit: c.fit, R: c.R, dx: c.X - e.x, dy: c.Y - e.y };
+    };
+    let eyes = [eye(a), eye(b)];
+    const sure = !eyes[1] || (eyes[0] && eyes[0].fit >= eyes[1].fit) ? 0 : 1, twin = eyes[sure];
+    if (!twin || twin.fit < 5) return { eyes: [] };
+    eyes = sure ? [eye(a, twin), twin] : [twin, eye(b, twin)];
+    eyes = eyes.map(({ x, y, r }) => ({ x, y, r }));
+    return eyes[0] && eyes[1] ? { eyes, skin: "#" + skin.map(v => Math.round(v).toString(16).padStart(2, "0")).join("") } : { eyes: [] };
+  }
+  /* Bangs often hang over an eye. This is a copy of just that hair, to put back over the closed lid. */
+  function hairOver(cx, pts, part) {
+    const w = part.w, h = part.h, img = cx.getImageData(0, 0, w, h), p = img.data, xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const x0 = Math.max(0, Math.min(...xs) - 3 | 0), x1 = Math.min(w - 1, Math.max(...xs) + 3 | 0), y0 = Math.max(0, Math.min(...ys) - 3 | 0), y1 = Math.min(h - 1, Math.max(...ys) + 3 | 0), tall = y1 - y0, bins = new Map();
+    for (let y = Math.max(0, y0 - tall * .3 | 0); y < y0; y++) for (let x = x0 + (x1 - x0) * .2 | 0; x < x1 - (x1 - x0) * .2; x++) {
+      const i = (y * w + x) * 4, hi = Math.max(p[i], p[i + 1], p[i + 2]), lo = Math.min(p[i], p[i + 1], p[i + 2]); if (p[i + 3] < 250) continue;
+      const k = (p[i] >> 5) * 64 + (p[i + 1] >> 5) * 8 + (p[i + 2] >> 5), b = bins.get(k) || [0, 0, 0, 0, hi > 80 && (hi - lo) / hi > .3]; b[0] += p[i]; b[1] += p[i + 1]; b[2] += p[i + 2]; b[3]++; bins.set(k, b);
+    }
+    const top = [...bins.values()].filter(b => b[4]).sort((a, z) => z[3] - a[3])[0]; // black or skin above the eye means there's no colored hair to save
+    if (!top || top[3] < 12) return null;
+    const c = top.slice(0, 3).map(v => v / top[3]), like = i => p[i * 4 + 3] > 200 && Math.hypot(p[i * 4] - c[0], p[i * 4 + 1] - c[1], p[i * 4 + 2] - c[2]) < 75;
+    const keep = new Uint8Array(w * h), list = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x === x0 || x === x1 || y === y0) && like(y * w + x)) { keep[y * w + x] = 1; list.push(y * w + x); }
+    for (let q = 0; q < list.length; q++) for (const j of near(list[q], w, w * h)) { const x = j % w, y = (j / w) | 0; if (!keep[j] && x >= x0 && x <= x1 && y >= y0 && y <= y1 && like(j)) { keep[j] = 1; list.push(j); } }
+    for (let deep = 0, from = list; deep < 3; deep++) { const next = []; for (const i of from) for (const j of near(i, w, w * h)) if (!keep[j]) { keep[j] = 1; next.push(j); } from = next; } // and its outline
+    for (let i = 0; i < w * h; i++) if (!keep[i]) p[i * 4 + 3] = 0;
+    const cv = canvasOf(w, h); cv.getContext("2d").putImageData(img, 0, 0); return cv;
+  }
+  /* The same picture with its eyes shut: skin over each eye and a curved line where the lid ends. */
+  function shutEyes(img, part) {
+    const cv = canvasOf(part.w, part.h), cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, part.w, part.h);
+    const wide = (part.eyes[1].x - part.eyes[0].x) * part.w;
+    part.eyes.forEach((e, no) => {
+      const pts = e.r.map((r, k) => { const a = k / e.r.length * Math.PI * 2; return [e.x * part.w + Math.cos(a) * (r * part.w), e.y * part.h + Math.sin(a) * (r * part.w)]; });
+      const hair = hairOver(cx, pts, part);
+      cx.beginPath(); pts.forEach(([x, y], k) => (k ? cx.lineTo(x, y) : cx.moveTo(x, y))); cx.closePath();
+      cx.fillStyle = cx.strokeStyle = part.skin; cx.lineJoin = cx.lineCap = "round"; cx.lineWidth = 2; cx.globalCompositeOperation = "source-atop"; cx.fill(); cx.stroke();
+      cx.globalCompositeOperation = "source-over";
+      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y = Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * .62, in_ = (x1 - x0) * .16, dip = (x1 - x0) * .17, side = no ? 1 : -1, tip = no ? x1 - in_ : x0 + in_;
+      cx.strokeStyle = "#120c12"; cx.lineWidth = Math.max(2, wide * .055); cx.beginPath(); cx.moveTo(x0 + in_, y); cx.quadraticCurveTo((x0 + x1) / 2, y + dip * 2, x1 - in_, y); cx.stroke();
+      cx.lineWidth *= .7; cx.beginPath(); cx.moveTo(tip, y); cx.lineTo(tip + side * in_ * .7, y + dip * .35); cx.stroke();
+      if (hair) cx.drawImage(hair, 0, 0);
+    });
+    return cv;
+  }
+  /* How far down each eye goes, for the lid to slide over. */
+  const lidBox = (e, part) => { const ys = e.r.map((r, k) => Math.sin(k / e.r.length * Math.PI * 2) * r * part.w / part.h), top = Math.min(...ys), low = Math.max(...ys); return [e.x, e.y + (top + low) / 2, Math.max(...e.r) + .02, (low - top) / 2 + .02]; };
+
+  /* ---------- Moving ---------- */
+  const VERT = `
+    attribute vec2 p; // 0..1 across the picture, y down
+    uniform vec2 view, size, at; uniform vec4 pose; // turn, stretch x, stretch y, lean
+    uniform vec3 sway; // time, strength, kick
+    varying vec2 uv;
+    void main() {
+      uv = p;
+      float up = 1. - p.y, side = (p.x - .5) * 2.;
+      vec2 q = vec2((p.x - .5) * size.x, -up * size.y);
+      float loose = up * up * .55 + abs(side) * abs(side) * .6; // hair, ears and hands move the most
+      q.x += size.x * sway.y * (sin(sway.x * 1.7 - up * 1.6) * .022 * up + sin(sway.x * 2.6 + side * 1.4) * .016 * loose);
+      q.y += size.y * sway.y * sin(sway.x * 2.1 + side * 2.4) * .014 * abs(side) * (.3 + up);
+      float leg = max(0., .3 - up) / .3;
+      q.x += size.x * sway.z * leg * leg * sin(sway.x * 3.4) * .06;
+      q.x += pose.w * up * size.x;
+      q *= pose.yz;
+      vec2 c = vec2(0., -size.y * .5); q -= c;
+      q = mat2(cos(pose.x), sin(pose.x), -sin(pose.x), cos(pose.x)) * q + c + at;
+      gl_Position = vec4(q.x / view.x * 2. - 1., 1. - q.y / view.y * 2., 0., 1.);
+    }`;
+  const FRAG = `
+    precision mediump float;
+    varying vec2 uv; uniform sampler2D pic, shutPic; uniform vec4 eyeA, eyeB; uniform float open, trail; uniform vec4 tint;
+    // A lid comes down over each eye. Below it you still see the open eye.
+    float lid(vec4 e) { if (e.z <= 0. || abs(uv.x - e.x) > e.z) return 0.; float d = (uv.y - e.y) / e.w; return d < -1. || d > 1. ? 0. : 1. - smoothstep(-.04, .04, d - (1. - open * 2.2) * 1.1); }
+    void main() {
+      if (trail > .5) { float a = pow(sin(uv.x * 3.1416), 1.4) * pow(1. - uv.y, 1.3) * smoothstep(0., .3, uv.y) * tint.a; gl_FragColor = vec4(tint.rgb * a, a); return; }
+      vec4 c = texture2D(pic, uv); float shut = max(lid(eyeA), lid(eyeB)); if (shut > 0.) c = mix(c, texture2D(shutPic, uv), shut);
+      float grey = dot(c.rgb, vec3(.3, .59, .11)); gl_FragColor = vec4(mix(vec3(grey), c.rgb, tint.a), c.a);
+    }`;
+  const GRID = 14, WIDE = 430, TALL = 370; // the box everyone lives in, with room on top for jumping
+
+  /* Where everyone stands. Up to 3 in a row, the rest float behind. */
+  function places(parts) {
+    const n = parts.length, front = n <= 3 ? n : Math.ceil(n / 2), rows = [[parts.slice(0, n - front), n > 3 ? 212 : 0, .92], [parts.slice(n - front), 362, 1]];
+    const spots = [];
+    for (const [row, y, k] of rows) {
+      if (!row.length) continue;
+      const tall = n === 1 ? 280 : n <= 3 ? 210 : 158, slot = 396 / row.length;
+      row.forEach((p, i) => {
+        const s = Math.min(tall / p.h, slot * 1.02 / p.w) * k;
+        spots.push({ p, x: 215 + (i - (row.length - 1) / 2) * slot * (row.length < 3 ? .88 : 1), y: y - (row.length === 3 && i === 1 ? 7 : 0), w: p.w * s, h: p.h * s });
+      });
+    }
+    return spots;
+  }
+
+  function stage(canvas) {
+    const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    let actors = [], mood = "okay", asleep = false, flying = false, lift = 0, frame = 0, seen = true, started = performance.now(), dead = false, U = {}, quad = null;
+    const two = gl ? null : canvas.getContext("2d");
+
+    function setup() {
+      const make = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error("Pet drawing failed:", gl.getProgramInfoLog(prog)); return; }
+      gl.useProgram(prog);
+      const v = []; for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) { const a = x / GRID, b = y / GRID, c = (x + 1) / GRID, d = (y + 1) / GRID; v.push(a, b, c, b, a, d, a, d, c, b, c, d); }
+      quad = v.length / 2;
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      const at = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      for (const u of ["view", "size", "at", "pose", "sway", "pic", "shutPic", "eyeA", "eyeB", "open", "trail", "tint"]) U[u] = gl.getUniformLocation(prog, u);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
+    function texture(img) {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    }
+    if (gl) setup();
+    const lost = e => { e.preventDefault(); }, back = () => { setup(); actors.forEach(dress); };
+    function dress(a) { a.tex = texture(a.img); a.shut = a.p.eyes?.length === 2 ? texture(shutEyes(a.img, a.p)) : null; }
+    canvas.addEventListener("webglcontextlost", lost); canvas.addEventListener("webglcontextrestored", back);
+
+    let load = 0;
+    async function show(parts) {
+      const turn = ++load, on = parts.filter(p => !p.off).slice(0, MAX_CHARACTERS);
+      const ready = await Promise.all(places(on).map(async (s, i) => {
+        const img = new Image(); img.src = s.p.src; await img.decode();
+        return { ...s, img, i, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
+      }));
+      if (turn !== load || dead) return;
+      if (gl) { actors.forEach(a => { gl.deleteTexture(a.tex); gl.deleteTexture(a.shut); }); ready.forEach(dress); }
+      actors = ready; wake();
+    }
+
+    /* Something a character does once: a hop when you poke it, a spin, a wiggle, a chomp. */
+    const ACTS = { hop: 650, spin: 900, wiggle: 900, chomp: 420 };
+    const act = (a, kind) => { if (a && !still.matches) { a.kind = kind; a.act = performance.now(); } };
+    let nextFun = performance.now() + 4000;
+
+    function draw(now) {
+      frame = 0;
+      if (dead || !seen) return;
+      const box = canvas.clientWidth, ratio = Math.min(3, devicePixelRatio || 1), W = Math.round(box * ratio), H = Math.round(W * TALL / WIDE);
+      if (W && (canvas.width !== W || canvas.height !== H)) { canvas.width = W; canvas.height = H; }
+      const calm = still.matches, t = calm ? 0 : (now - started) / 1000, slow = asleep ? .45 : mood === "wilted" ? .5 : mood === "droopy" ? .7 : 1;
+      const wantLift = flying && !asleep ? 1 : 0; lift = calm ? wantLift : lift + (wantLift - lift) * .05;
+      if (!calm && !asleep && now > nextFun && actors.length) { nextFun = now + 3500 + Math.random() * 4500; const a = actors[(Math.random() * actors.length) | 0]; if (!a.act) act(a, mood === "thriving" || flying ? ["hop", "spin", "wiggle"][(Math.random() * 3) | 0] : mood === "okay" ? "wiggle" : ""); }
+      if (gl) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!quad) return; gl.uniform2f(U.view, WIDE, TALL); gl.uniform1i(U.pic, 0); gl.uniform1i(U.shutPic, 1); }
+      else { two.setTransform(canvas.width / WIDE, 0, 0, canvas.width / WIDE, 0, 0); two.clearRect(0, 0, WIDE, TALL); }
+      for (const a of actors) {
+        const s = t * slow + a.phase, sad = mood === "wilted" ? 1 : mood === "droopy" ? .55 : 0;
+        let x = a.x + Math.sin(s * .9) * 2 + lift * Math.sin(s * 1.3) * 9, y = a.y - 4 + Math.sin(s * 1.9) * (asleep ? 2 : 4) * (1 - sad * .7) - lift * (12 + Math.sin(s * 1.7) * 7);
+        let turn = Math.sin(s * 1.1) * .035 * (1 - sad) + lift * Math.sin(s * 1.3 + 1.2) * .1 + (asleep ? .07 * (a.i % 2 ? 1 : -1) : 0), sx = 1, sy = 1 + Math.sin(s * 1.9) * .012, shut = 0;
+        const p = a.act ? (now - a.act) / (ACTS[a.kind] || 1) : 1;
+        if (p < 1) {
+          const arc = Math.sin(Math.PI * p);
+          if (a.kind === "hop") { y -= arc * 30; sx = 1 - Math.sin(Math.PI * 2 * p) * .07; sy *= 1 + Math.sin(Math.PI * 2 * p) * .09; shut = arc; }
+          if (a.kind === "spin") { y -= arc * 24; sx = Math.cos(Math.PI * 2 * p * p * (3 - 2 * p)); }
+          if (a.kind === "wiggle") turn += Math.sin(p * Math.PI * 6) * .13 * (1 - p);
+          if (a.kind === "chomp") { sx = 1 + arc * .09; sy *= 1 - arc * .12; shut = arc; }
+        } else a.act = 0;
+        if (now > a.blink + 170) a.blink = now + 1800 + Math.random() * 4200;
+        const b = now > a.blink ? Math.sin(Math.PI * Math.min(1, (now - a.blink) / 170)) : 0;
+        const open = asleep || mood === "wilted" ? 0 : Math.max(0, (1 - sad * .55) * (1 - (calm ? 0 : Math.max(b, shut > .55 ? 1 : 0))));
+        if (!gl) { two.save(); two.translate(x, y - a.h / 2); two.rotate(turn); two.scale(sx, sy); two.drawImage(a.img, -a.w / 2, -a.h / 2, a.w, a.h); two.restore(); continue; }
+        if (lift > .02) {
+          const c = a.p.c || "#f2a7c8", rgb = [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16) / 255);
+          gl.uniform1f(U.trail, 1); gl.uniform4f(U.tint, ...rgb, .8 * lift); const long = a.h * .75 * lift; gl.uniform2f(U.size, a.w * .5, long); gl.uniform2f(U.at, x, y - a.h * .3 + long);
+          gl.uniform4f(U.pose, 0, 1, 1, -Math.sin(s * 1.3) * .12); gl.uniform3f(U.sway, s, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, quad);
+        }
+        const [ea, eb] = a.shut ? a.p.eyes : [], eye = (u, e) => gl.uniform4f(u, ...(e ? lidBox(e, a.p) : [0, 0, 0, 0]));
+        gl.uniform1f(U.trail, 0); gl.uniform1f(U.open, open); eye(U.eyeA, ea); eye(U.eyeB, eb); gl.uniform4f(U.tint, 0, 0, 0, asleep ? 1 : 1 - sad * .55);
+        gl.uniform2f(U.size, a.w, a.h); gl.uniform2f(U.at, x, y); gl.uniform4f(U.pose, turn, sx, sy, sad * .05 * (a.i % 2 ? 1 : -1));
+        gl.uniform3f(U.sway, s, calm ? 0 : 1 + lift * .8, calm ? 0 : asleep ? .15 : .45 + lift); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a.shut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.tex); gl.drawArrays(gl.TRIANGLES, 0, quad);
+      }
+      if (!calm) wake();
+    }
+    function wake() { if (!frame && !dead && seen) frame = requestAnimationFrame(draw); }
+    const eyesOn = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }); eyesOn.observe(canvas);
+    const sized = new ResizeObserver(wake); sized.observe(canvas);
+    still.addEventListener("change", wake);
+
+    return {
+      show,
+      set(next) { ({ mood = mood, asleep = asleep, flying = flying } = next); wake(); },
+      poke(clientX, clientY) {
+        const r = canvas.getBoundingClientRect(), x = (clientX - r.left) / r.width * WIDE, y = (clientY - r.top) / r.width * WIDE;
+        const a = actors.length && clientX ? actors.reduce((m, q) => (Math.hypot(q.x - x, q.y - q.h / 2 - y) < Math.hypot(m.x - x, m.y - m.h / 2 - y) ? q : m)) : actors[0];
+        act(a, Math.random() < .3 ? "spin" : "hop"); wake();
+      },
+      cheer() { actors.forEach((a, i) => setTimeout(() => act(a, "hop"), i * 90)); wake(); },
+      chomp() { actors.forEach(a => act(a, "chomp")); wake(); },
+      stop() {
+        dead = true; cancelAnimationFrame(frame); eyesOn.disconnect(); sized.disconnect(); still.removeEventListener("change", wake);
+        canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", back); gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+    };
+  }
+  window.PetArt = { cut, stage, MAX_CHARACTERS };
+})();

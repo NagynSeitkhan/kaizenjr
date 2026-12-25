@@ -10,7 +10,7 @@ export function TodayPanel() {
   return (
     <section className="panel" aria-labelledby="todayH">
       <div className="panel-head">
-        <h2 id="todayH">Feed {pet?.name ?? "your pet"} today</h2>
+        <h2 id="todayH">Feed {pet?.name.replace(/^The /, "the ") ?? "your pet"} today</h2>
         <a href="/fun/habit-pet.html">Open pet</a>
       </div>
       <p className="sub">{pet?.title || "Your habits for today"}</p>

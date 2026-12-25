@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ArtPet, type ArtHandle } from "@/components/ArtPet";
 import { useDash } from "@/components/Dash";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti } from "@/lib/backdrop";
@@ -37,12 +38,14 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
   const [awake, setAwake] = useState(false); // poked at night
   const [saying, setSaying] = useState<string | null>(null);
   const body = useRef<SVGGElement>(null);
-  const mouth = useRef<SVGCircleElement>(null);
+  const mouth = useRef<Element>(null);
+  const art = useRef<ArtHandle>(null);
   const eyes = useRef<SVGGElement>(null);
   const pupils = useRef<SVGGElement>(null);
   const timer = useRef(0);
 
-  const squad = pet?.kind === "squad";
+  const own = pet?.kind === "custom"; // your own pictures
+  const squad = pet?.kind === "squad" || own; // several characters, so it's wider
   const asleep = night && !awake && !eating;
   const words = saying ?? (night ? "Zzz... go to sleep too..." : (pet?.line ?? ""));
 
@@ -80,8 +83,12 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
       card.remove();
       setEating(false);
       say(pick(YUM));
+      art.current?.chomp();
       await squash([1, 1], [1.1, 0.88], [0.96, 1.05], [1.07, 0.93], [1, 1]);
-      if (last) party();
+      if (last) {
+        art.current?.cheer();
+        party();
+      }
     } else say(pick(YUM));
     if (last) say("I'm stuffed. Go rest!", 6000);
   };
@@ -132,7 +139,8 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
     return () => window.removeEventListener("pointermove", look);
   }, []);
 
-  function poke() {
+  function poke(e: MouseEvent) {
+    art.current?.poke(e.clientX, e.clientY);
     if (!calm()) void squash([1, 1], [1.12, 0.85], [0.94, 1.08], [1, 1]);
     if (night) {
       setAwake(true);
@@ -169,11 +177,17 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
               {words}
             </p>
             <button
-              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
+              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
               data-mood={squad && asleep ? "droopy" : squad && eating ? "thriving" : pet.mood}
               onClick={poke}
               aria-label={`Poke ${pet.name}`}
             >
+              {own ? (
+                <>
+                  <ArtPet handle={art} mood={eating ? "thriving" : pet.mood} asleep={asleep} flying={pet.flying} />
+                  <i ref={mouth as React.Ref<HTMLElement>} className="middle" />
+                </>
+              ) : (
               <svg viewBox={squad ? "-215 -300 430 330" : "-130 -300 260 330"} aria-hidden="true">
                 <g ref={body} className="body">
                   <g style={{ transform: `scale(${scale.toFixed(3)})`, "--droop": pet.droop } as CSSProperties}>
@@ -183,7 +197,7 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
                     <g dangerouslySetInnerHTML={{ __html: pet.drawing }} />
                     {!squad && look === "bunny" && <BunnyEars dy={pet.top + 152} />}
                     {squad ? (
-                      <circle ref={mouth} cy="-66" r="1" fill="none" />
+                      <circle ref={mouth as React.Ref<SVGCircleElement>} cy="-66" r="1" fill="none" />
                     ) : (
                       <g transform={`translate(0 ${pet.face})`}>
                         {look === "pixel" && <path d="M-84-104H84V-66H18L0-78L-18-66H-84Z" fill="#22124d" />}
@@ -200,12 +214,13 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
                           </g>
                         )}
                         <Mouth mood={eating ? "eating" : asleep ? "asleep" : pet.mood} />
-                        <circle ref={mouth} cy="-38" r="1" fill="none" />
+                        <circle ref={mouth as React.Ref<SVGCircleElement>} cy="-38" r="1" fill="none" />
                       </g>
                     )}
                   </g>
                 </g>
               </svg>
+              )}
             </button>
           </>
         )}

@@ -27,7 +27,7 @@
     font: 400 1.0625rem/1.5 var(--body);
   }
   body[data-kind="pineapple"] { --sky: #bdeae0; --soil: #523419; --hole: #35200d; }
-  body[data-kind="squad"] { --sky: #ffd3e6; --soil: #372a61; --hole: #241a45; }
+  body:is([data-kind="squad"], [data-kind="custom"]) { --sky: #ffd3e6; --soil: #372a61; --hole: #241a45; }
   body[data-mood="droopy"] { --sky: #c9d8e0; --leaf: #7d8f3c; }
   body[data-mood="wilted"] { --sky: #c5c8cd; --leaf: #a08a45; }
   #plant { transition: transform .8s cubic-bezier(.3, 1.5, .5, 1), filter 1s; }
@@ -58,6 +58,7 @@
 
   #petBtn { border: 0; background: none; padding: 0; display: block; width: 100%; }
   #pet { display: block; width: 100%; max-height: 54vh; overflow: visible; }
+  #art { display: block; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 430 / 370; }
   .stalk, .stalk > g, .ear, .girl, .fly { transition: transform .8s cubic-bezier(.3, 1.5, .5, 1); }
   .leaf { fill: var(--leaf); stroke: rgba(0, 0, 0, .18); stroke-width: 2; transition: fill 1s; }
   .vein { stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linecap: round; fill: none; }
@@ -75,13 +76,20 @@
   dialog::backdrop { background: rgba(30, 12, 20, .6); }
   dialog h3 { font: 600 1.15rem/1.2 var(--display); margin: 1.25rem 0 .6rem; }
   dialog .text-btn:hover { color: var(--ink); }
-  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+  .kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem; }
   .kind { background: #fff; border: 3px solid transparent; border-radius: 18px; padding: .5rem .25rem; font-weight: 700; }
   .kind:hover { border-color: #e5bfca; }
   .kind[aria-pressed="true"] { border-color: var(--ink); }
   .kind svg { display: block; width: 100%; height: 110px; overflow: visible; }
   .thumb .face { display: none !important; }
   .thumb .f-thriving { display: block !important; }
+  .thumbs { height: 110px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px; }
+  .thumbs img { width: 30%; height: 48px; object-fit: contain; }
+  .thumbs b { font: 800 3rem/1 var(--display); color: #d42656; }
+  .who { width: 84px; height: 92px; padding: .4rem; background: #fff; border: 3px solid transparent; border-radius: 16px; opacity: .45; }
+  .who img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .who[aria-pressed="true"] { opacity: 1; border-color: var(--ink); }
+  #artSays { margin-top: .9rem; font-weight: 700; }
   .swatches { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
   .swatch { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c99aa8; padding: 0; }
   .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
@@ -138,6 +146,10 @@
   .clock { font: 800 4.5rem/1 var(--display); font-variant-numeric: tabular-nums; margin: 1rem 0 .25rem; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
 
+  .card { background: var(--hole); border-radius: 22px; padding: 1.25rem 1.5rem; margin-top: 1rem; }
+  .card .say { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: .5rem 0; overflow-wrap: anywhere; }
+  .card .right { color: #a8e6b4; }
+  .fix { display: block; color: #a8e6b4; }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: .75rem .25rem; }
   .day { width: 100%; text-align: center; font-size: .9rem; background: none; border: 0; border-radius: 12px; padding: .2rem 0; color: inherit; }
   .day:hover, .day[aria-pressed="true"] { background: var(--hole); }
@@ -215,6 +227,7 @@
           <g transform="translate(200 385)"><g id="hopper"><g id="plant"></g></g></g>
           <ellipse cx="200" cy="412" rx="165" ry="36" style="fill: var(--soil)"/>
         </svg>
+        <canvas id="art" aria-hidden="true" hidden></canvas>
       </button>
     </div>
   </section>
@@ -259,9 +272,11 @@
       <section aria-labelledby="mistakesH">
         <h2 id="mistakesH">Mistake list</h2>
         <form class="add" id="mistakeForm">
-          <input class="field" id="newMistake" maxlength="300" placeholder="Like: a/the before job titles" aria-label="New mistake" autocomplete="off">
+          <input class="field" id="newMistake" maxlength="300" placeholder="The mistake" aria-label="New mistake" autocomplete="off">
+          <input class="field" id="newFix" maxlength="300" placeholder="Right version" aria-label="Right version (optional)" autocomplete="off">
           <button class="btn">Add mistake</button>
         </form>
+        <div id="cards" aria-live="polite"></div>
         <p class="quiet" id="mistakeHint" style="margin: .75rem 0"></p>
         <ul class="entries" id="mistakes"></ul>
         <h2 id="notesH" style="margin-top: 2rem">Notes</h2>
@@ -285,7 +300,11 @@
   <div class="kinds" id="kinds"></div>
   <h3 id="colorH"></h3>
   <div class="swatches" id="swatches"></div>
+  <p id="artSays" role="status"></p>
+  <input type="file" id="artFile" accept="image/*" multiple hidden>
 </dialog>
+
+<script src="pet-art.js"></script>
 
 <script>
 "use strict";
@@ -386,7 +405,7 @@ function clean(s) {
     name: String(s.name || "Raddy").slice(0, 14), start: s.start, exam: old ? EXAM : isDay(s.exam) ? s.exam : "", log, plan,
     habits: cleanTasks(s.habits), look: cleanLook(s.look),
     scores: (Array.isArray(s.scores) ? s.scores : []).map(cleanScore).filter(Boolean),
-    mistakes: (Array.isArray(s.mistakes) ? s.mistakes : []).filter(m => m && m.id && m.text).map(m => ({ id: String(m.id), text: String(m.text).slice(0, 300), done: !!m.done })),
+    mistakes: (Array.isArray(s.mistakes) ? s.mistakes : []).filter(m => m && m.id && m.text).map(m => ({ id: String(m.id), text: String(m.text).slice(0, 300), done: !!m.done, fix: String(m.fix || "").slice(0, 300), box: Number.isInteger(m.box) ? Math.max(0, Math.min(5, m.box)) : 0, due: isDay(m.due) ? m.due : "" })),
     notes: String(s.notes || "").slice(0, 20000)
   };
 }
@@ -449,7 +468,14 @@ const KINDS = {
       okay: ["Ready for practice when you are.", "One habit and we'll do a little dance.", "More studying, more members. That's the deal."],
       droopy: ["Our ears are down. Notice the ears.", "Rehearsal was so quiet yesterday.", "One habit and the ears go back up."],
       wilted: ["The comeback is delayed.", "Even superheroes need you to show up.", "Any habit. Even a tiny one. Please."],
-      full: ["Encore finished. Go rest.", "Perfect day. Group hug.", "World saved. Bedtime."] } }
+      full: ["Encore finished. Go rest.", "Perfect day. Group hug.", "World saved. Bedtime."] } },
+  custom: { label: "Your pictures", pet: "The squad", noun: "study squad", color: "#f2619c", stages: ["Rookies", "Trainees", "Rising stars", "Headliners", "Heroes", "Always flying"],
+    says: {
+      thriving: ["Full power today.", "Did someone say Band 9?", "Saving the world, one essay at a time."],
+      okay: ["Ready when you are.", "Finish today's list and we fly.", "One passage and we'll do a flip."],
+      droopy: ["Low power. Needs one habit.", "It was so quiet here yesterday.", "One habit and we're back."],
+      wilted: ["Out of power. Send a habit.", "Even superheroes need you to show up.", "Any habit. Even a tiny one. Please."],
+      full: ["We're flying! Go rest.", "Perfect day. Look at us up here.", "World saved. Bedtime."] } }
 };
 /* The five squad members. The leader stands in front and the others join in this order. */
 const SQUAD = [
@@ -490,6 +516,7 @@ const SPOTS = [[0, 1], [-98, .68], [98, .68], [-152, .56], [152, .56]];
 const petal = a => `<ellipse cy="-13" rx="8" ry="12" transform="rotate(${a})"/>`;
 /* SVG for a pet. The ground is y = 0 and it grows upward. uid keeps ids unique between the page and the picker. */
 function petSvg(look, uid) {
+  if (look.kind === "custom") return ""; // drawn by pet-art.js
   if (look.kind === "squad") {
     const order = SQUAD.map((_, i) => SQUAD[(look.lead + i) % SQUAD.length]);
     return `<g class="fly">${[4, 3, 2, 1, 0].map(i => `<g transform="translate(${SPOTS[i][0]} -14)"><g class="girl" data-i="${i}">${girl(order[i], Math.round(84 / SPOTS[i][1]))}</g></g>`).join("")}</g>`;
@@ -509,6 +536,7 @@ function petSvg(look, uid) {
 }
 /* Puts a drawn pet into the right pose for how healthy and grown it is. */
 function pose(root, kind, v) {
+  if (kind === "custom") return;
   const sad = 1 - v.health / 100, grown = Math.pow(Math.min(v.growth / 12, 1), .7);
   if (kind === "squad") {
     root.style.transform = `scale(${(.72 + .26 * grown).toFixed(3)})`;
@@ -531,15 +559,72 @@ function pose(root, kind, v) {
 }
 /* The small pet used for ticked habits and calendar days, centred on 0,0. */
 function mini(r) {
+  if (state.look.kind === "custom") return `<path class="mini" transform="scale(${r / 11})" d="M0 12C-15 2-14-10-6-11Q-1-11 0-6Q1-11 6-11C14-10 15 2 0 12Z"/>`;
   if (state.look.kind === "squad") return `<g fill="#fff"><ellipse cx="${-r * .45}" cy="${-r * 1.35}" rx="${r * .27 + .6}" ry="${r * .7}" transform="rotate(-8)"/><ellipse cx="${r * .45}" cy="${-r * 1.35}" rx="${r * .27 + .6}" ry="${r * .7}" transform="rotate(8)"/></g><circle class="mini" r="${r}"/><circle cx="${-r * .36}" cy="0" r="${r * .15}" fill="#2b1420"/><circle cx="${r * .36}" cy="0" r="${r * .15}" fill="#2b1420"/>`;
   return `<path d="M0 ${-r}C-2 ${-r - 9} -9 ${-r - 11} -12 ${-r - 9}C-11 ${-r - 2} -6 ${-r} 0 ${-r}ZM0 ${-r}C2 ${-r - 9} 9 ${-r - 11} 12 ${-r - 9}C11 ${-r - 2} 6 ${-r} 0 ${-r}Z" fill="#5cb673"/><circle class="mini" r="${r}"/>`;
 }
-const mainColor = look => look.kind === "squad" ? SQUAD[look.lead].c : look.color;
+const mainColor = look => look.kind === "custom" ? art.parts[0]?.c || look.color : look.kind === "squad" ? SQUAD[look.lead].c : look.color;
 function drawPet() {
   document.body.dataset.kind = state.look.kind;
   document.body.style.setProperty("--radish", mainColor(state.look));
   $("plant").innerHTML = petSvg(state.look, "petClip");
+  drawArt();
 }
+
+/* ---------- Your own pictures ----------
+   Kept apart from the rest of the save, because they're big and rarely change. */
+const ART = KEY + "-art", onDashboard = location.pathname.startsWith("/fun/"), small = onDashboard && location.search === "?today" && !!window.frameElement;
+let art = { version: 0, parts: [] }, artStage = null, tellArt = () => {};
+try { const a = JSON.parse(localStorage.getItem(ART)); if (Array.isArray(a?.parts)) art = a; } catch {}
+const flying = v => v.r === 1 || (v.stage === 5 && v.health > 50);
+function drawArt() {
+  const on = state.look.kind === "custom";
+  $("pet").toggleAttribute("hidden", on); $("art").hidden = !on;
+  if (small) return tellArt();
+  if (on && window.PetArt) { artStage ??= PetArt.stage($("art")); artStage.show(art.parts); }
+}
+function useArt(next) {
+  art = next;
+  try { localStorage.setItem(ART, JSON.stringify(art)); } catch {} // too big for this browser: it still loads from the dashboard
+  if (state.look.kind === "custom") { drawPet(); renderPet(); renderHabits(); renderDays(); }
+  if ($("picker").open) renderPicker();
+}
+async function artCall(method, body) {
+  const r = await fetch("/api/fun/pet-art" + (body ? "" : "?since=" + art.version), { method, cache: "no-store", redirect: "manual", ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
+  if (!r.ok && r.status !== 409) throw Error(r.type === "opaqueredirect" ? "login" : String(r.status));
+  return { conflict: r.status === 409, ...(await r.json()) };
+}
+async function loadArt() {
+  if (!onDashboard) return;
+  try { const r = await artCall("GET"); if (r.version !== art.version) useArt({ version: r.version, parts: r.value?.parts ?? [] }); } catch {}
+}
+async function saveArt(parts) {
+  let version = art.version;
+  if (onDashboard) {
+    let r = await artCall("PUT", { base: version, value: { parts } });
+    if (r.conflict) r = await artCall("PUT", { base: r.version, value: { parts } });
+    if (r.conflict) throw Error("busy");
+    version = r.version;
+  }
+  useArt({ version, parts });
+}
+const artSay = text => { $("artSays").textContent = text; };
+async function changeArt(parts, text = "") {
+  try { await saveArt(parts); artSay(text); return true; }
+  catch (e) { artSay(e.message === "login" ? "You're logged out. Log in again, then try once more." : "Couldn't save that. Check your internet and try again."); return false; }
+}
+$("artFile").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length) return;
+  artSay("Cutting out the characters...");
+  const found = []; let busy = false;
+  try { for (const f of files) { const r = await PetArt.cut(f); found.push(...r.parts); busy ||= !r.plain; } }
+  catch { return artSay("Couldn't open that picture. Try a PNG or JPG."); }
+  if (!found.length) return artSay("I couldn't find anyone in that picture. Try one with a plain or see-through background.");
+  const max = PetArt.MAX_CHARACTERS, all = [...art.parts, ...found], n = found.length;
+  const said = busy ? "That background isn't plain, so I kept the whole picture. One with a plain or see-through background gets cut out." : n === 1 ? "Found 1 character." : `Found ${n} characters.`;
+  if (await changeArt(all.slice(0, max), all.length > max ? `${said} ${max} fit, so the rest were left out.` : said) && state.look.kind !== "custom") setLook({ kind: "custom" });
+};
 
 /* ---------- Pet picker ---------- */
 function setLook(change) {
@@ -554,9 +639,10 @@ function setLook(change) {
 function renderPicker() {
   const { kind, color, lead } = state.look, k = KINDS[kind];
   const focus = document.activeElement && document.activeElement.dataset.key;
-  $("kinds").replaceChildren(...Object.entries(KINDS).map(([id, x]) => {
-    const b = el("button", { className: "kind", onclick: () => setLook({ kind: id }) });
+  $("kinds").replaceChildren(...Object.entries(KINDS).filter(([id]) => id !== "custom" || window.PetArt).map(([id, x]) => {
+    const b = el("button", { className: "kind", onclick: () => id === "custom" && !art.parts.length ? $("artFile").click() : setLook({ kind: id }) });
     b.setAttribute("aria-pressed", id === kind); b.dataset.key = id;
+    if (id === "custom") { b.append(el("span", { className: "thumbs" }, ...(art.parts.length ? art.parts.slice(0, 6).map(p => el("img", { src: p.src, alt: "" })) : [el("b", { textContent: "+" })])), x.label); return b; }
     b.innerHTML = `<svg class="thumb" viewBox="-205 -345 410 360" aria-hidden="true"><g></g></svg>`;
     const g = b.querySelector("g");
     g.innerHTML = petSvg(id === kind ? state.look : { kind: id, color: x.color, lead: 0 }, `clip-${id}`);
@@ -564,9 +650,17 @@ function renderPicker() {
     b.append(x.label);
     return b;
   }));
-  $("colorH").textContent = kind === "squad" ? "Who leads" : "Color";
+  $("colorH").textContent = kind === "custom" ? "Who's here" : kind === "squad" ? "Who leads" : "Color";
   const swatch = (label, c, on, change) => { const b = el("button", { className: "swatch", title: label, onclick: () => setLook(change) }); b.style.background = c; b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", on); b.dataset.key = label; return b; };
-  if (kind === "squad") $("swatches").replaceChildren(...SQUAD.map((m, i) => swatch(m.label, m.c, i === lead, { lead: i })));
+  if (kind === "custom") $("swatches").replaceChildren(...art.parts.map((p, i) => {
+    const on = !p.off, b = el("button", { className: "who", title: on ? "Tap to hide" : "Tap to show", onclick: () => {
+      if (on && art.parts.filter(q => !q.off).length === 1) return artSay("Someone has to stay.");
+      changeArt(art.parts.map(q => (q === p ? { ...p, off: on } : q)));
+    } }, el("img", { src: p.src, alt: "" }));
+    b.setAttribute("aria-label", `Character ${i + 1}`); b.setAttribute("aria-pressed", on); b.dataset.key = p.id; return b;
+  }), el("button", { className: "btn main", textContent: "Add pictures", onclick: () => $("artFile").click() }),
+    el("button", { className: "text-btn", textContent: "Remove all", onclick: async () => { if (confirm("Remove all your pictures from here?") && await changeArt([])) setLook({ kind: "radish" }); } }));
+  else if (kind === "squad") $("swatches").replaceChildren(...SQUAD.map((m, i) => swatch(m.label, m.c, i === lead, { lead: i })));
   else {
     const any = el("input", { type: "color", value: color, onchange: () => setLook({ color: any.value }) });
     $("swatches").replaceChildren(...k.colors.map((c, i) => swatch(`Color ${i + 1}`, c, c === color, { color: c })), el("label", {}, any, "Any color"));
@@ -582,6 +676,7 @@ function renderPet(newLine) {
   const v = vitals(), k = KINDS[state.look.kind];
   document.body.dataset.mood = v.mood;
   pose($("plant"), state.look.kind, v);
+  artStage?.set({ mood: v.mood, flying: flying(v) });
   if (newLine || !line) {
     const pool = k.says[v.r === 1 ? "full" : v.mood].filter(s => s !== line);
     line = pool[Math.floor(Math.random() * pool.length)];
@@ -597,6 +692,7 @@ function renderPet(newLine) {
 function hop() {
   const h = $("hopper");
   h.classList.remove("hop"); h.getBoundingClientRect(); h.classList.add("hop");
+  artStage?.cheer();
 }
 
 /* ---------- Habits ---------- */
@@ -653,6 +749,7 @@ function renderHabits() {
     label.insertAdjacentHTML("beforeend", plot());
     label.append(el("span", {}, el("span", { className: "t", textContent: h.name }), ...(h.topic ? [el("span", { className: "topic-line", textContent: h.topic })] : [])));
     const li = el("li", { className: "habit" }, label);
+    if (h.id === "list" && at === today && state.mistakes.some(m => !m.done)) li.append(el("button", { className: "text-btn", textContent: "Cards", onclick: () => { startCards(); $("mistakesH").scrollIntoView({ block: "start" }); } }));
     if (h.timer) {
       const b = el("button", { className: "text-btn", textContent: "Timer", onclick: () => openTimer(h) });
       b.setAttribute("aria-label", `Open timer for ${h.name}`);
@@ -829,15 +926,64 @@ function renderScores() {
   $("moreScores").hidden = list.length <= 5;
   $("moreScores").textContent = allScores ? "Show fewer scores" : `Show all ${list.length} scores`;
 }
+/* Mistakes as flashcards. Each time you know one it waits longer before coming back; a miss brings it
+   back today and then tomorrow. After five in a row it counts as fixed. */
+const WAITS = [1, 2, 4, 7, 12];
+let deck = null;
+const isDue = m => !m.done && (!m.due || m.due <= today);
+function startCards() {
+  const open = state.mistakes.filter(m => !m.done), due = open.filter(isDue), list = (due.length ? due : open).map(m => [Math.random() + m.box, m.id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  deck = { ids: list, total: list.length, missed: [], shown: false }; renderCards(); $("cards").querySelector("button")?.focus({ preventScroll: true });
+}
+function grade(m, knew) {
+  const again = deck.missed.includes(m.id), first = !again && isDue(m);
+  deck.ids.shift(); deck.shown = false;
+  if (!knew) { if (!again) deck.missed.push(m.id); deck.ids.push(m.id); m.box = 0; m.due = addDays(today, 1); }
+  else if (first) { m.due = addDays(today, WAITS[Math.min(m.box, 4)]); m.box++; if (m.box >= 5) m.done = true; }
+  persist();
+  if (!deck.ids.length) {
+    deck.over = true; hop();
+    if (tasksOn(today).some(h => h.id === "list") && !doneToday().includes("list")) { deck.ticked = true; toggle("list", true); if (!editing) renderHabits(); }
+  }
+  renderMistakes(); $("cards").querySelector("button")?.focus({ preventScroll: true });
+}
+function renderCards() {
+  const box = $("cards"), open = state.mistakes.filter(m => !m.done), due = open.filter(isDue).length, btn = (text, main, onclick) => el("button", { type: "button", className: main ? "btn main" : "btn", textContent: text, onclick });
+  if (deck) deck.ids = deck.ids.filter(id => state.mistakes.some(m => m.id === id));
+  if (deck?.over) {
+    const right = deck.total - deck.missed.length;
+    box.replaceChildren(el("div", { className: "card" }, el("p", { className: "say", textContent: right === deck.total ? "You knew every card!" : `You knew ${right} of ${deck.total} right away.` }),
+      el("p", { className: "quiet", textContent: (deck.missed.length ? "The ones you missed come back tomorrow." : "They come back in a few days, so they stick.") + (deck.ticked ? " I ticked your mistake list for today." : "") }),
+      el("div", { className: "row" }, btn("Close", false, () => { deck = null; renderCards(); }))));
+    return;
+  }
+  if (deck?.ids.length) {
+    const m = state.mistakes.find(x => x.id === deck.ids[0]), left = new Set(deck.ids).size;
+    const card = el("div", { className: "card" }, el("p", { className: "quiet", textContent: left === 1 ? "Last card" : `${left} cards left` }), el("p", { className: "say", textContent: m.text }));
+    if (!deck.shown) card.append(el("p", { className: "quiet", textContent: "Say the right version out loud first." }), el("div", { className: "row" }, btn("Show the answer", true, () => { deck.shown = true; renderCards(); $("cards").querySelector("input, button").focus({ preventScroll: true }); })));
+    else {
+      if (m.fix) card.append(el("p", { className: "say right", textContent: m.fix }));
+      else { const add = el("input", { className: "field", maxLength: 300, placeholder: "Write the right version for next time", onchange: () => { m.fix = add.value.trim(); persist(); } }); add.setAttribute("aria-label", "Right version"); add.style.width = "100%"; card.append(add); }
+      card.append(el("div", { className: "row" }, btn("Missed it", false, () => grade(m, false)), btn("Knew it", true, () => grade(m, true))));
+    }
+    box.replaceChildren(card); return;
+  }
+  deck = null;
+  if (!open.length) return box.replaceChildren();
+  if (due) return box.replaceChildren(el("div", { className: "row" }, btn(due === 1 ? "Practice 1 card" : `Practice ${due} cards`, true, startCards)));
+  const next = open.map(m => m.due).sort()[0], days = gap(today, next);
+  box.replaceChildren(el("div", { className: "row" }, el("span", { textContent: `All caught up. Next cards ${days === 1 ? "tomorrow" : `in ${days} days`}.` }), el("button", { type: "button", className: "text-btn", textContent: "Practice anyway", onclick: startCards })));
+}
 function renderMistakes() {
+  renderCards();
   const open = state.mistakes.filter(m => !m.done), fixed = state.mistakes.filter(m => m.done);
-  $("mistakeHint").textContent = !state.mistakes.length ? "Add what you got wrong, then read the list before each session." : open.length ? `${open.length} to watch out for. Tick one when you stop making it.` : "All fixed. Nice.";
+  $("mistakeHint").textContent = !state.mistakes.length ? "Add what you got wrong and the right version. They turn into flashcards." : open.length ? `${open.length} to watch out for. Tick one when you stop making it.` : "All fixed. Nice.";
   $("mistakes").replaceChildren(...[...open.reverse(), ...fixed].map(m => {
     const box = el("input", { type: "checkbox", checked: m.done, onchange: () => { m.done = box.checked; persist(); renderMistakes(); const again = $("mistakes").querySelector(`[data-id="${CSS.escape(m.id)}"]`); if (again) again.focus(); } });
     box.dataset.id = m.id;
     const b = el("button", { className: "text-btn", textContent: "Remove", onclick: () => { state.mistakes = state.mistakes.filter(y => y !== m); persist(); renderMistakes(); $("newMistake").focus(); } });
     b.setAttribute("aria-label", `Remove mistake: ${m.text}`);
-    return el("li", {}, el("label", {}, box, el("span", { textContent: m.text })), b);
+    return el("li", {}, el("label", {}, box, el("span", {}, m.text, ...(m.fix ? [el("span", { className: "fix", textContent: m.fix })] : []))), b);
   }));
 }
 function renderLog() { renderScores(); renderMistakes(); if ($("notes").value !== state.notes) $("notes").value = state.notes; }
@@ -856,8 +1002,8 @@ $("mistakeForm").onsubmit = e => {
   e.preventDefault();
   const text = $("newMistake").value.trim();
   if (!text) return;
-  state.mistakes.push({ id: "m" + Date.now().toString(36), text, done: false });
-  $("newMistake").value = ""; persist(); renderMistakes();
+  state.mistakes.push({ id: "m" + Date.now().toString(36), text, done: false, fix: $("newFix").value.trim(), box: 0, due: "" });
+  $("newMistake").value = $("newFix").value = ""; persist(); renderMistakes(); renderHabits(); $("newMistake").focus();
 };
 $("notes").oninput = () => { state.notes = $("notes").value; persist(); };
 
@@ -866,9 +1012,9 @@ function renderAll() { $("name").value = state.name; $("exam").value = state.exa
 $("name").onchange = e => { state.name = e.target.value.trim() || KINDS[state.look.kind].pet; e.target.value = state.name; persist(); renderPet(); };
 $("name").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 $("exam").onchange = e => { state.exam = isDay(e.target.value) ? e.target.value : ""; persist(); renderPet(); renderDays(); };
-$("change").onclick = () => { renderPicker(); $("picker").showModal(); };
+$("change").onclick = () => { artSay(""); renderPicker(); $("picker").showModal(); loadArt(); };
 $("pickDone").onclick = () => $("picker").close();
-$("petBtn").onclick = () => { renderPet(true); hop(); };
+$("petBtn").onclick = e => { renderPet(true); if (state.look.kind === "custom" && e.clientX) artStage?.poke(e.clientX, e.clientY); else hop(); };
 $("edit").onclick = () => { if (editing) { editing = null; renderHabits(); } else editOn(today); };
 $("reset").onclick = () => { state.plan[editing] = structuredClone(PLAN[editing]); afterEdit(); renderHabits(); $("edit").focus(); };
 $("add").onsubmit = e => {
@@ -913,6 +1059,8 @@ $("scoreDate").value = $("scoreDate").max = today; renderScoreForm(); renderLog(
 
 /* ---------- Syncing, only on the dashboard ---------- */
 function startSync() {
+  if (state.look.kind === "custom" || art.version) loadArt();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.look.kind === "custom") loadArt(); });
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY + "-sync")); } catch {}
   /* What a pet nobody has touched looks like. A new device starts from this, so it never overwrites real progress. */
@@ -931,6 +1079,7 @@ function startSync() {
       state = ok; agreed = { version, base }; setToday(doneToday());
       if (timer?.habit && !tasksOn(today).some(h => h.id === timer.habit)) closeTimer();
       persist(); line = ""; drawPet(); renderAll(); renderLog();
+      if (state.look.kind === "custom") loadArt();
       if (notes) $("notes").setSelectionRange(...notes);
       if (id && list) $(list).querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
     }
@@ -949,9 +1098,10 @@ if (location.pathname.startsWith("/fun/")) {
       const what = state.exam === EXAM ? "IELTS" : "your exam", left = state.exam ? gap(today, state.exam) : -1;
       const facts = [left > 1 ? `${left} days until ${what}` : left === 1 ? `${what[0].toUpperCase() + what.slice(1)} is tomorrow!` : left === 0 ? "It's today. Good luck!" : "", $("streak").textContent].filter(Boolean).join(", ");
       return { name: state.name, kind, mood: v.mood, drawing: plant.innerHTML, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
-        top: k.top ?? 0, face: k.face ?? 0, line: $("says").textContent, facts, title: day ? day.title : "", done: doneToday().length, total: ids.length };
+        top: k.top ?? 0, face: k.face ?? 0, line: $("says").textContent, facts, title: day ? day.title : "", done: doneToday().length, total: ids.length, flying: flying(v) };
     };
-    let queued = false, ate = [];
+    let queued = false, ate = [], sent = null;
+    tellArt = again => { if (state.look.kind === "custom" && (again || sent !== art)) { sent = art; parent.postMessage({ type: "art", parts: art.parts }, location.origin); } };
     tell = id => {
       if (id) ate.push(id);
       if (queued) return; queued = true;
@@ -965,15 +1115,16 @@ if (location.pathname.startsWith("/fun/")) {
     };
     addEventListener("message", e => {
       if (e.source !== parent || e.origin !== location.origin) return;
-      if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tell(); }
+      if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tellArt(true); tell(); }
     });
-    takeColors(); tell();
+    takeColors(); tellArt(); tell();
     new ResizeObserver(() => { frameElement.style.height = document.body.offsetHeight + "px"; }).observe(document.body);
   } else {
   const link = document.createElement("a"), look = document.createElement("style");
   link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
   look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none; background: var(--sky); transition: background 1s; } #toFun:hover { text-decoration: underline; } ";
   document.head.append(look); document.body.prepend(link);
+  if (location.hash === "#change") $("change").click();
   }
 }
 </script>

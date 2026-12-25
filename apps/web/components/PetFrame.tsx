@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useDash } from "@/components/Dash";
-import { feed, petStore, type Pet } from "@/lib/stage";
+import { artStore, feed, petStore, type Character, type Pet } from "@/lib/stage";
 
 // Today's habits: the real pet page in its small view, so ticks here and there
 // are the same save. It also says what the pet looks like, which is why pages
@@ -15,6 +15,7 @@ export function PetFrame({ hidden }: { hidden?: boolean }) {
     const listen = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow || e.origin !== window.location.origin) return;
       if (e.data?.type === "pet") petStore.set(e.data.pet as Pet);
+      if (e.data?.type === "art") artStore.set(e.data.parts as Character[]);
       if (e.data?.type === "ate") {
         const at = frame.current.getBoundingClientRect();
         const pet = petStore.get();
