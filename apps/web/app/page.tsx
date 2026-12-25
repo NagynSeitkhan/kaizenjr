@@ -12,6 +12,8 @@ import {
 } from "@/lib/ui";
 import { DeadlineDateFields } from "@/components/DeadlineDateFields";
 import { TaskDueDateToggle } from "@/components/TaskDueDateToggle";
+import { MoodleRefresh } from "@/components/MoodleRefresh";
+import { moodleStatus } from "@/lib/moodle";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ export default async function DashboardPage({
     ? { deletedAt: null, title: { contains: query, mode: "insensitive" as const } }
     : { status: { state: { not: "DONE" as const } }, deletedAt: null };
 
-  const [googleCred, deadlines, courseList, openTasks, doneCount, weekCount, noteCount, backgroundSetting] =
+  const [googleCred, deadlines, courseList, openTasks, doneCount, weekCount, noteCount, backgroundSetting, moodle] =
     await Promise.all([
       prisma.integrationCredential.findUnique({ where: { provider: "google" } }),
       prisma.deadline.findMany({
@@ -65,6 +67,7 @@ export default async function DashboardPage({
       // query can't reject the whole Promise.all and take the real content
       // (deadlines/tasks/notes) down with it.
       prisma.setting.findUnique({ where: { key: "backgroundUrl" } }).catch(() => null),
+      moodleStatus(),
     ]);
 
   const googleConnected = Boolean(googleCred?.refreshTokenEnc);
@@ -112,6 +115,7 @@ export default async function DashboardPage({
           <div style={{ ...cardStyle, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
             <span>
               <strong>Next deadline: </strong>
+              {deadlines[0]?.course && `[${deadlines[0].course.name}] `}
               {deadlines[0] ? deadlines[0].title : "nothing coming up"}
             </span>
             {deadlines[0] && <span style={{ color: "#8b93a7", fontSize: 14 }}>{formatDate(deadlines[0].dueAt)}</span>}
@@ -159,6 +163,21 @@ export default async function DashboardPage({
       {params.added === "course" && <Banner tone="success">Course added.</Banner>}
       {params.quickAdded && <Banner tone="success">{params.quickAdded}</Banner>}
       {params.formError && <Banner tone="error">{params.formError}</Banner>}
+
+      <section style={cardStyle}>
+        <strong>Moodle</strong>
+        <p style={{ margin: "4px 0 0", fontSize: 13, color: "#8b93a7" }}>
+          {!moodle.connected
+            ? "Not connected yet. Add your Moodle calendar link in Vercel as MOODLE_ICS_URL."
+            : moodle.okAt
+              ? `Connected · ${moodle.count} upcoming · last checked ${formatDate(moodle.okAt)}`
+              : moodle.error
+                ? "Not working yet"
+                : "Checking for the first time..."}
+          {moodle.error && <span style={{ color: "#f28b82" }}> · {moodle.error}</span>}
+        </p>
+        {moodle.stale && <MoodleRefresh />}
+      </section>
 
       <section style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

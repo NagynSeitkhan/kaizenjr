@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, isValidSessionToken } from "./lib/session";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/telegram/webhook"];
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/telegram/webhook", "/api/moodle/cron"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

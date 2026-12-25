@@ -1,5 +1,6 @@
 export * from "./crypto";
 export * from "./google";
+export * from "./moodle";
 export * from "./quickCapture";
 export * from "./recurrence";
 export * from "./telegram";

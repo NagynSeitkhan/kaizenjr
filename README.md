@@ -7,7 +7,11 @@ Google-Sheets-tracked tasks, and (in later phases) Moodle deadlines, Slack
 
 **Phase 1 scope** (this is what's built right now): Google Calendar sync,
 Tasks-tab Google Sheet sync, a dashboard listing both, and a daily Telegram
-digest. Moodle, Slack, Scorebuddy, and Gmail are not wired up yet.
+digest. Slack, Scorebuddy, and Gmail are not wired up yet.
+
+**Moodle** deadlines come from Moodle's calendar link in `MOODLE_ICS_URL`, read by `apps/web`
+(not the worker, because Moodle doesn't answer GitHub's servers): when you open the dashboard,
+at most every 30 minutes, and once every morning through the cron job in `apps/web/vercel.json`.
 
 ## Project layout
 
