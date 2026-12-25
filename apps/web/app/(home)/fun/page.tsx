@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Scene } from "@/components/Scene";
+import { Sprite } from "@/components/Sprite";
 
 export const dynamic = "force-dynamic";
 
@@ -126,13 +127,19 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
   },
 ];
 
+const NEW: typeof PAGES = [
+  { file: "room", href: "/room", name: "Pixel room", about: "Full days turn into furniture for the squad", icon: <Sprite item="arcade" /> },
+  { file: "mail", href: "/mail", name: "Mailbox", about: "The squad writes when something good happens", icon: <Sprite art="letter" /> },
+  { file: "words", href: "/words", name: "Words", about: "A useful IELTS word a day, and your sentences", icon: <Sprite item="dictionary" /> },
+];
+
 export default function FunPage() {
   return (
     <>
       <Scene title="Fun" sub="Breaks count too." />
       <main className="wrap">
         <div className="games">
-          {PAGES.map((p) => (
+          {[...NEW, ...PAGES].map((p) => (
             <a key={p.file} className="panel" href={p.href ?? `/fun/${p.file}.html`}>
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 {p.icon}
@@ -145,7 +152,7 @@ export default function FunPage() {
           ))}
         </div>
         <p className="aside">
-          The pet, your essays, the albums, your goals and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals, words, letters, the room and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

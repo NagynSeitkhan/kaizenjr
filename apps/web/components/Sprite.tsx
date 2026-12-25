@@ -1,0 +1,19 @@
+"use client";
+
+// Drawn in the browser even on pages from the server (Fun): as part of the page the
+// drawings are sent as long texts, and React sometimes started before they arrived.
+import { draw, type Picture } from "@/lib/pixels";
+import { itemOf, pictureOf } from "@/lib/room";
+
+const ART = {
+  letter: draw(26, 18, "w0,0,26,18 e0,1,2,1 e2,3,2,1 e4,5,2,1 e6,7,2,1 e8,9,2,1 e24,1,2,1 e22,3,2,1 e20,5,2,1 e18,7,2,1 e16,9,2,1 P@12.5,9.5,3 l11,8,2,1"),
+  read: draw(26, 24, "l0,8,26,16 l3,6,20,3 l7,4,12,3 l10,2,6,3 w4,5,18,12 e7,8,12,1 e7,10,12,1 e7,12,8,1 p0,10,3,3 p23,10,3,3 p2,13,4,3 p20,13,4,3 p5,16,16,2 p0,18,26,6"),
+};
+export const Pixels = ({ picture }: { picture: Picture }) => (
+  <svg className="pixels" viewBox={`-1 -1 ${picture.w + 2} ${picture.h + 2}`} shapeRendering="crispEdges" aria-hidden="true">
+    {picture.paths.map(({ color, d }) => (
+      <path key={color} fill={color} d={d} />
+    ))}
+  </svg>
+);
+export const Sprite = ({ art, item }: { art?: keyof typeof ART; item?: string }) => <Pixels picture={item ? pictureOf(itemOf(item)!) : ART[art!]} />;

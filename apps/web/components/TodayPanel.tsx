@@ -6,7 +6,7 @@ import { Bedtime } from "@/components/Bedtime";
 import { PetFrame } from "@/components/PetFrame";
 import { petStore } from "@/lib/stage";
 
-export function TodayPanel({ slept }: { slept: string | null }) {
+export function TodayPanel({ slept, picks }: { slept: string | null; picks: number }) {
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const full = !!pet && pet.total > 0 && pet.done >= pet.total;
   return (
@@ -34,6 +34,11 @@ export function TodayPanel({ slept }: { slept: string | null }) {
               ? `All done. ${pet.name} ${pet.kind === "squad" ? "are" : "is"} full!`
               : `${pet.done} of ${pet.total} eaten`}
       </p>
+      {picks > 0 && (
+        <p className="slept">
+          <Link href="/room">{picks === 1 ? "Pick something for the pixel room" : `Pick ${picks} things for the pixel room`}</Link>
+        </p>
+      )}
       <PetFrame />
     </section>
   );

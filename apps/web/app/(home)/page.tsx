@@ -10,13 +10,18 @@ import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
 import { SpeakToday } from "@/components/SpeakToday";
 import { TodayPanel } from "@/components/TodayPanel";
+import { WordToday } from "@/components/WordToday";
 import { getBoard } from "@/lib/board";
 import { askMonth, unanswered } from "@/lib/goals";
 import { DAY, dayKey, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
+import { getPost, unopened } from "@/lib/mailbox";
 import { moodleStatus } from "@/lib/moodle";
 import { getPlan } from "@/lib/pet";
+import { readRoom, ROOM } from "@/lib/room";
+import { getSave } from "@/lib/saves";
 import { getSleep, hoursText, lastNight } from "@/lib/sleep";
 import { getSpeaking, speakingToday } from "@/lib/speaking";
+import { readWords, WORDS_KEY } from "@/lib/words";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +39,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -52,6 +57,9 @@ export default async function DashboardPage({
     getPlan(),
     getSleep(),
     getSpeaking(),
+    getPost(now),
+    getSave(WORDS_KEY, readWords),
+    getSave(ROOM, readRoom),
   ]);
   const today = dayKey(now);
   const night = lastNight(sleep, now);
@@ -77,7 +85,7 @@ export default async function DashboardPage({
 
   return (
     <ExamGate exam={query ? null : plan.exam} preview={params.preview}>
-      <Scene nextUp={nextUp} />
+      <Scene nextUp={nextUp} mail={unopened(post)} />
       <main className="wrap">
         {news && <Notice text={news} />}
         {params.formError && (
@@ -100,19 +108,22 @@ export default async function DashboardPage({
             <AddBar courses={courses} />
             <div className="lists">
               <div className="column">
-                <TodayPanel slept={night && hoursText(night.minutes)} />
+                <TodayPanel slept={night && hoursText(night.minutes)} picks={Math.max(0, post.fullDays - room.value.own.length)} />
                 {plan.exam && today < plan.exam.day && <SpeakToday {...speakingToday(speaking, today, plan.speaking(today))} />}
-                {month && goals && unanswered(goals.board, month).length > 0 && <GoalAsk first={goals} month={month} />}
+                {month && goals && unanswered(goals.value, month).length > 0 && <GoalAsk first={goals} month={month} />}
               </div>
-              <section className="panel" aria-labelledby="nextH">
-                <div className="panel-head">
-                  <h2 id="nextH">Coming up</h2>
-                  <Link href="/week">See the week</Link>
-                </div>
-                <p className="sub">{moodle.connected ? "Moodle and your own tasks, together" : "Your deadlines and tasks"}</p>
-                {moodle.error && <p className="sub">Moodle isn’t updating right now. See Settings.</p>}
-                <ComingUp groups={groups} />
-              </section>
+              <div className="column">
+                <section className="panel next" aria-labelledby="nextH">
+                  <div className="panel-head">
+                    <h2 id="nextH">Coming up</h2>
+                    <Link href="/week">See the week</Link>
+                  </div>
+                  <p className="sub">{moodle.connected ? "Moodle and your own tasks, together" : "Your deadlines and tasks"}</p>
+                  {moodle.error && <p className="sub">Moodle isn’t updating right now. See Settings.</p>}
+                  <ComingUp groups={groups} />
+                </section>
+                <WordToday first={words} />
+              </div>
             </div>
           </>
         )}

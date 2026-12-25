@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { GoalMark } from "@/components/GoalMark";
 import { doneIn, HOWS, monthName, MONTHS, MOST, type Goal, type How } from "@/lib/goals";
-import { setCheck, useBoard, type Saved } from "@/lib/useBoard";
+import { setCheck, useBoard, type SavedBoard } from "@/lib/useBoard";
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const nameOf = (how?: How) => HOWS.find((h) => h.how === how)?.name;
 
-export function GoalBoard({ first, month }: { first: Saved; month: string }) {
+export function GoalBoard({ first, month }: { first: SavedBoard; month: string }) {
   const { board, change, problem } = useBoard(first);
   const [text, setText] = useState("");
   const left = MOST - board.list.length;

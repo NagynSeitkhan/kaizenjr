@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArtPet, type ArtHandle } from "@/components/ArtPet";
 import { Back, parentOf } from "@/components/Back";
 import { useDash } from "@/components/Dash";
+import { MailButton } from "@/components/Mailbox";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { SoundButton } from "@/components/Sounds";
@@ -75,6 +76,7 @@ export function Scene({
   cheer,
   kind,
   back,
+  mail,
 }: {
   title?: string;
   sub?: string;
@@ -82,6 +84,7 @@ export function Scene({
   tall?: boolean;
   cheer?: boolean;
   kind?: string;
+  mail?: number; // letters nobody opened yet, on the front page
   back?: { name: string; onClick: () => void }; // instead of the page this one belongs to
 }) {
   const { look, night, date, day, hour, picture, weather, fireworks: newYear } = useDash();
@@ -313,6 +316,7 @@ export function Scene({
                 <span> in Astana</span>
               </a>
             )}
+            {mail !== undefined && <MailButton waiting={mail} />}
             <SoundButton />
           </div>
         )}

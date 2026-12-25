@@ -40,6 +40,9 @@ export interface Pet {
   rest: "" | "short" | "well"; // how the night was, for the first hours after it
   topic: string; // today's speaking topic from the plan
   asks: { who: string; face: string } | null; // whoever has the speaking job. A picture's face is in artStore
+  crew: string[]; // everyone in the squad or your own picture
+  faces: Record<string, string>; // the squad's, by who
+  workers: Record<string, string>; // job: who has it
   bed: Bed | null; // null until there's a bedtime
 }
 export interface Bed {

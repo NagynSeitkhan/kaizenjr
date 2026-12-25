@@ -1,0 +1,139 @@
+import { draw, type Picture } from "@/lib/pixels";
+
+// The pixel room. Every full day is one pick from ITEMS, and some letters bring a
+// gift. Positions are in room pixels. New things can go anywhere in the list.
+export const ROOM = "room"; // its row in FunSave
+export const WIDTH = 160;
+export const HEIGHT = 104;
+export const WALL = 62; // where the floor starts
+
+export type Kind = "floor" | "small" | "wall" | "rug" | "paper" | "ground";
+export interface Item {
+  id: string;
+  name: string;
+  kind: Kind;
+  w: number;
+  h: number;
+  art: string; // for paper and ground: the CSS background, in --u
+  at: [number, number];
+  glow?: [color: string, x: number, y: number, wide: number, high?: number];
+  bare?: boolean;
+  gift?: string; // only from a letter: how to get it
+}
+const it = (kind: Kind, id: string, name: string, w: number, h: number, at: [number, number], art: string, more: Partial<Item> = {}): Item => ({ kind, id, name, w, h, at, art, ...more });
+
+export const ITEMS: Item[] = [
+  // On the floor
+  it("floor", "bed", "Bed", 48, 27, [4, 52], "n0,0,5,27 t1,1,3,3 n44,11,4,16 w5,14,39,8 P18,11,26,11 l18,11,4,11 p24,14,3,3 p32,16,3,3 p39,13,3,3 w6,9,12,7 e6,15,12,1 N5,22,39,3"),
+  it("floor", "sofa", "Pink sofa", 42, 22, [60, 54], "p3,0,36,12 P20,1,2,14 p0,7,6,12 p36,7,6,12 l6,10,14,5 l22,10,14,5 P6,15,30,4 P0,17,6,2 P36,17,6,2 N3,19,3,3 N36,19,3,3"),
+  it("floor", "desk", "Study desk", 38, 25, [116, 50], "t0,11,38,3 n2,14,3,11 n33,14,3,11 n22,14,11,8 y26,17,3,1 E9,1,15,9 b10,2,13,7 w11,3,5,1 w11,5,8,1 e7,10,19,1 r29,6,4,5 y30,1,1,5 G32,2,1,4"),
+  it("floor", "shelf", "Bookshelf", 25, 42, [132, 34], "n0,0,25,42 N2,2,21,8 N2,12,21,8 N2,22,21,8 N2,32,21,8 r3,3,3,7 y6,4,2,6 B8,3,3,7 g12,5,2,5 P15,3,3,7 v18,4,3,6 b3,13,3,7 o6,12,3,8 l10,17,6,3 w17,13,2,7 V19,14,3,6 g3,24,4,6 y8,23,2,7 r10,24,3,6 e15,26,6,4 P4,33,2,7 b6,34,3,6 c9,33,3,7 V13,37,8,3"),
+  it("floor", "chair", "Armchair", 22, 23, [100, 58], "V4,0,14,13 v6,2,10,8 V0,8,5,12 V17,8,5,12 v5,12,12,4 V5,16,12,4 N2,20,3,3 N17,20,3,3"),
+  it("floor", "beanbag", "Beanbag", 20, 15, [66, 74], "m@9.5,8,7 m0,8,20,6 g1,13,18,2 m2,6,16,4 w6,3,3,2"),
+  it("floor", "table", "Tea table", 26, 13, [66, 76], "c0,4,26,3 t0,6,26,1 n3,7,2,6 n21,7,2,6 w5,1,4,3 P6,1,2,1 w15,0,6,4 e21,1,1,2 B16,1,4,1"),
+  it("floor", "tv", "TV and console", 36, 29, [58, 44], "k1,0,34,18 b3,2,30,14 g3,12,30,4 y25,4,4,4 w7,5,8,2 r14,10,3,3 E16,18,4,2 n0,20,36,6 N2,22,14,3 N20,22,14,3 w5,23,4,1 k24,23,6,1 N2,26,3,3 N31,26,3,3"),
+  it("floor", "piano", "Keyboard", 38, 21, [8, 58], "k0,3,38,6 w2,6,34,4 k5,6,1,2 k8,6,1,2 k13,6,1,2 k16,6,1,2 k19,6,1,2 k24,6,1,2 k27,6,1,2 k32,6,1,2 P3,4,3,1 y8,4,2,1 b12,4,2,1 E6,10,2,11 E30,10,2,11 E6,15,26,1 w14,0,10,3"),
+  it("floor", "vending", "Vending machine", 24, 42, [106, 34], "r0,0,24,40 w2,2,20,4 r4,3,3,2 r9,3,3,2 r14,3,3,2 b2,8,14,23 P4,10,2,5 y8,10,2,5 g12,10,2,5 o4,17,2,5 V8,17,2,5 r12,17,2,5 w2,15,14,1 w2,22,14,1 B4,24,2,5 l8,24,2,5 m12,24,2,5 w18,9,4,6 k18,18,4,2 k3,34,12,4 N2,40,4,2 N18,40,4,2", { glow: ["#ff9fae", 12, 18, 34] }),
+  it("floor", "plant", "Big plant", 19, 32, [6, 44], "G9,8,2,14 g@5,8,4 g@14,6,4 g@9,3,3 G@4,14,3 G@15,13,3 g8,10,4,4 w4,21,11,3 P5,24,9,8 l6,24,2,8"),
+  it("floor", "vanity", "Mirror table", 28, 37, [28, 40], "c4,0,20,18 b6,2,16,14 w8,4,2,6 w10,3,1,4 y4,2,1,2 y4,8,1,2 y23,2,1,2 y23,8,1,2 l0,18,28,4 P0,21,28,1 l1,22,4,15 l23,22,4,15 l5,22,18,5 y13,24,2,1 r8,15,2,3 V19,15,3,3", { glow: ["#ffe7b0", 14, 9, 26] }),
+  it("floor", "fridge", "Mini fridge", 18, 28, [138, 48], "m0,0,18,26 w1,1,3,8 g0,10,18,1 E14,4,1,4 E14,13,1,5 r5,14,3,3 y9,18,2,2 P4,20,2,2 N1,26,4,2 N13,26,4,2"),
+  it("floor", "drums", "Drum kit", 36, 27, [62, 48], "r@18,18,8 w@18,18,5.6 P@18,18,1.6 y1,4,11,2 E6,6,1,21 y25,2,11,2 E30,4,1,23 b8,5,9,5 w8,5,9,1 b20,5,9,5 w20,5,9,1"),
+  it("floor", "tree", "Snowy tree", 26, 42, [128, 36], "N11,34,4,8 G2,26,22,9 G4,17,18,9 G6,9,14,8 G9,4,8,5 w2,26,6,2 w14,26,6,2 w5,17,5,2 w15,17,5,2 w8,9,4,2 r7,30,2,2 y17,31,2,2 b11,28,2,2 P9,20,2,2 y15,22,2,2 r12,12,2,2 y12,0,2,5 y10,2,6,1", { glow: ["#ffe08a", 13, 20, 30] }),
+  // Small things. They can also stand on top of the furniture
+  it("small", "bunny", "Plush bunny", 12, 17, [20, 48], "w2,0,3,7 w7,0,3,7 l3,1,1,5 l8,1,1,5 w1,6,10,6 k3,8,1,2 k8,8,1,2 p5,10,2,1 w2,12,8,5 l4,13,4,3"),
+  it("small", "boba", "Boba tea", 8, 15, [74, 66], "P5,0,1,5 w0,4,8,2 t1,6,6,8 n1,8,6,6 k2,11,1,1 k4,12,1,1 k5,10,1,1 k2,13,1,1 k5,13,1,1"),
+  it("small", "radio", "Boombox", 18, 12, [104, 44], "E4,0,10,1 E4,1,1,2 E13,1,1,2 P0,3,18,9 k@4,8,2.4 e@4,8,1 k@13,8,2.4 e@13,8,1 y7,5,4,2 w7,9,1,1 w9,9,1,1"),
+  it("small", "cactus", "Cactus", 11, 15, [40, 46], "g4,1,4,9 g0,4,2,3 g1,6,4,2 g9,2,2,3 g7,4,3,2 P5,0,2,1 w5,3,1,1 w6,6,1,1 o2,10,8,5 y2,10,8,1"),
+  it("small", "cake", "Strawberry cake", 14, 13, [70, 64], "r6,0,3,3 G7,0,1,1 w1,3,12,3 l1,6,12,2 w1,8,12,2 e0,11,14,1 E5,12,4,1 r2,4,1,1 r11,4,1,1"),
+  it("small", "books", "Pile of books", 15, 11, [44, 88], "B1,0,11,3 w10,1,2,1 r0,4,14,3 w12,5,2,1 y2,8,13,3 w13,9,2,1"),
+  it("small", "globe", "Globe", 12, 16, [120, 40], "b@5.5,5.5,5 g2,3,4,3 g6,6,3,3 g3,8,2,1 y5,11,2,2 y11,2,1,7 n2,13,8,3"),
+  it("small", "cat", "Sleepy cat", 18, 10, [90, 86], "o2,3,15,7 o0,1,7,7 o0,0,2,2 o5,0,2,2 k1,4,2,1 k4,4,2,1 p3,5,1,1 y8,3,1,3 y11,3,1,3 y14,3,1,3 o15,1,2,4 w2,8,3,2"),
+  // Lights
+  it("floor", "lamp", "Floor lamp", 15, 42, [47, 35], "y3,0,9,3 y1,3,13,8 c4,2,3,8 E7,11,1,28 E3,39,9,3", { glow: ["#ffdf8a", 7, 7, 40] }),
+  it("wall", "neon", "Neon heart", 21, 18, [16, 12], "P2,0,6,2 P13,0,6,2 P0,2,2,6 P19,2,2,6 P8,2,2,2 P11,2,2,2 P9,3,3,2 P2,8,2,2 P17,8,2,2 P4,10,2,2 P15,10,2,2 P6,12,2,2 P13,12,2,2 P8,14,5,2 l3,1,4,1 l14,1,4,1", { glow: ["#ff6fb3", 10, 8, 38], bare: true }),
+  it("wall", "strings", "String lights", 66, 12, [8, 2], "k0,0,3,1 k3,1,5,1 k8,2,6,1 k14,3,8,1 k22,2,6,1 k28,1,5,1 k33,0,3,1 k36,1,5,1 k41,2,6,1 k47,3,8,1 k55,2,5,1 k60,1,6,1 y4,2,3,4 P12,3,3,4 b20,3,3,4 y27,2,3,4 g37,2,3,4 P45,3,3,4 y53,3,3,4 b61,2,3,4", { glow: ["#ffe39a", 33, 5, 46, 20], bare: true }),
+  it("wall", "disco", "Disco ball", 17, 27, [72, 0], "E8,0,1,11 e@8,18,8 w4,12,3,3 w9,14,3,3 b5,18,3,3 P11,18,3,3 w6,22,3,2 v2,17,2,3 y10,22,3,2", { glow: ["#c9b2ff", 8, 18, 60] }),
+  it("small", "lava", "Lava lamp", 9, 19, [122, 38], "E3,0,3,2 v2,2,5,3 v1,5,7,8 P3,4,3,3 P2,8,4,4 P5,12,2,1 E2,13,5,2 E1,15,7,4", { glow: ["#ff7fd0", 4, 8, 26] }),
+  it("wall", "lantern", "Paper lantern", 17, 23, [118, 0], "E8,0,1,6 r5,5,7,1 c1,7,15,10 c3,6,11,12 o1,9,15,1 o1,12,15,1 o1,15,15,1 r5,18,7,1 r8,19,1,4", { glow: ["#ffc27a", 8, 12, 40] }),
+  // On the wall
+  it("wall", "poster-bunny", "Bunny poster", 18, 24, [14, 20], "l0,0,18,24 w5,3,3,8 w10,3,3,8 w4,10,10,8 k6,13,1,2 k11,13,1,2 P8,16,2,1 P3,20,12,2"),
+  it("wall", "poster-stage", "Concert poster", 18, 24, [36, 20], "V0,0,18,24 y4,0,2,8 y12,0,2,8 k0,14,18,10 w4,10,2,5 P8,8,2,7 b12,10,2,5 P2,17,1,3 y6,18,1,3 b10,17,1,3 P14,18,1,3 w4,22,10,1"),
+  it("wall", "poster-star", "Star poster", 18, 24, [118, 18], "B0,0,18,24 y8,3,2,14 y3,8,12,3 y5,6,8,7 y4,13,3,3 y11,13,3,3 w3,20,12,1 b2,3,1,1 b15,5,1,1"),
+  it("wall", "clock", "Round clock", 15, 15, [106, 14], "P@7,7,7 w@7,7,5 k7,3,1,5 k7,7,4,1"),
+  it("wall", "flags", "Party flags", 60, 11, [90, 4], "k0,0,60,1 P2,1,8,3 P3,4,6,2 P5,6,2,2 y14,1,8,3 y15,4,6,2 y17,6,2,2 b26,1,8,3 b27,4,6,2 b29,6,2,2 g38,1,8,3 g39,4,6,2 g41,6,2,2 v50,1,8,3 v51,4,6,2 v53,6,2,2", { bare: true }),
+  it("wall", "records", "Records on the wall", 36, 11, [104, 22], "k@5,5,5 P@5,5,1.5 k@17,5,5 y@17,5,1.5 k@29,5,5 b@29,5,1.5"),
+  it("wall", "guitar", "Guitar on the wall", 13, 36, [144, 12], "N5,0,3,4 n6,4,1,14 t2,17,9,6 t1,23,11,11 t3,21,7,4 k@6,25,2 N3,30,7,1 r1,31,2,2"),
+  it("wall", "wallshelf", "Little shelf", 28, 12, [22, 30], "g3,0,4,4 o3,4,4,4 r11,2,2,6 y13,1,3,7 B16,3,2,5 w21,3,5,5 P22,4,3,2 n0,8,28,2 N3,10,2,2 N23,10,2,2"),
+  // Rugs
+  it("rug", "rug-heart", "Heart rug", 42, 22, [58, 80], "P@11,8,8 P@30,8,8 P11,3,20,12 P5,11,32,4 P9,14,24,3 P14,16,14,3 P18,18,6,3 p@11,7,3 p10,4,6,2"),
+  it("rug", "rug-round", "Rainbow rug", 58, 20, [50, 82], "r6,0,46,20 r2,3,54,14 r0,6,58,8 y8,3,42,14 y5,6,48,8 g11,5,36,10 b14,7,30,6"),
+  it("rug", "rug-check", "Checkered rug", 48, 20, [56, 82], "w0,0,48,20 k0,0,8,5 k16,0,8,5 k32,0,8,5 k8,5,8,5 k24,5,8,5 k40,5,8,5 k0,10,8,5 k16,10,8,5 k32,10,8,5 k8,15,8,5 k24,15,8,5 k40,15,8,5"),
+  // Wallpapers and floors
+  it("paper", "paper-stripes", "Candy stripes", 0, 0, [0, 0], "repeating-linear-gradient(90deg, #ffc9e0 0 calc(var(--u) * 6), #ffe3ef 0 calc(var(--u) * 12))"),
+  it("paper", "paper-stars", "Night sky", 0, 0, [0, 0], "radial-gradient(calc(var(--u) * 1) at 25% 30%, #ffe08a 98%, transparent) 0 0 / calc(var(--u) * 20) calc(var(--u) * 20), radial-gradient(calc(var(--u) * .7) at 75% 70%, #fff 98%, transparent) 0 0 / calc(var(--u) * 20) calc(var(--u) * 20), #3a2f86"),
+  it("paper", "paper-mint", "Mint squares", 0, 0, [0, 0], "repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 calc(var(--u) * 5), transparent 0 calc(var(--u) * 10)), repeating-linear-gradient(rgba(255, 255, 255, .55) 0 calc(var(--u) * 5), transparent 0 calc(var(--u) * 10)), #9fe3c6"),
+  it("ground", "ground-check", "Pink tiles", 0, 0, [0, 0], "conic-gradient(#ff9cc8 25%, #fff 0 50%, #ff9cc8 0 75%, #fff 0) 0 0 / calc(var(--u) * 16) calc(var(--u) * 12)"),
+  it("ground", "ground-dark", "Dark wood", 0, 0, [0, 0], "repeating-linear-gradient(#4d2b2f 0 calc(var(--u) * 6), #3a1f26 0 calc(var(--u) * 7))"),
+  it("ground", "ground-grass", "Grass", 0, 0, [0, 0], "radial-gradient(calc(var(--u) * 1) at 20% 30%, #fff 98%, transparent) 0 0 / calc(var(--u) * 26) calc(var(--u) * 14), radial-gradient(calc(var(--u) * 1) at 70% 80%, #ffd45c 98%, transparent) 0 0 / calc(var(--u) * 26) calc(var(--u) * 14), #7fcf7f"),
+  // From letters
+  it("small", "mic", "Gold microphone", 9, 21, [112, 66], "y@4,4,4 c2,2,2,2 o1,6,7,1 E3,9,3,8 k1,17,7,4", { gift: "Do Part 3 of speaking" }),
+  it("small", "trophy", "Week trophy", 15, 19, [136, 20], "y3,0,9,9 y0,1,3,5 .1,2,2,3 y12,1,3,5 .12,2,2,3 c5,1,2,6 y5,9,5,2 o6,11,3,3 N3,14,9,5 y5,16,5,1", { gift: "Come back 7 days in a row" }),
+  it("small", "typewriter", "Typewriter", 20, 14, [124, 46], "w5,0,10,6 e7,2,6,1 e7,4,4,1 k1,5,18,2 b2,7,16,3 b0,10,20,4 w3,8,2,1 w6,8,2,1 w9,8,2,1 w12,8,2,1 w15,8,2,1 w4,11,2,1 w7,11,2,1 w10,11,2,1 w13,11,2,1", { gift: "Finish an essay" }),
+  it("small", "moon", "Moon lamp", 15, 18, [52, 42], "c@7,7,7 y3,4,3,3 y9,3,2,2 y8,9,4,3 y4,11,2,1 n3,14,9,4", { glow: ["#fff0b8", 7, 7, 36], gift: "Go to bed on time" }),
+  it("small", "dictionary", "Giant dictionary", 21, 16, [22, 84], "B0,0,21,16 w17,1,3,14 e18,1,1,14 b1,1,2,14 y6,4,8,2 y6,8,8,1 y6,10,5,1", { gift: "Learn 10 words" }),
+  it("floor", "arcade", "Arcade machine", 24, 43, [108, 36], "V2,0,20,41 y4,1,16,5 P6,2,3,3 P11,2,3,3 k4,8,16,13 g6,17,3,2 r12,11,2,2 y15,14,2,2 b6,10,3,2 v0,22,24,6 k5,20,1,3 r4,19,3,2 y13,24,2,2 P17,24,2,2 V2,28,20,13 y10,33,4,5 k3,41,4,2 k17,41,4,2", { glow: ["#b89aff", 12, 14, 36], gift: "Finish the exam" }),
+];
+const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
+export const itemOf = (id: string) => BY_ID.get(id);
+const drawn = new Map<string, Picture>();
+export function pictureOf(i: Item): Picture {
+  if (!drawn.has(i.id)) drawn.set(i.id, draw(i.w, i.h, i.art, { bare: i.bare }));
+  return drawn.get(i.id)!;
+}
+
+export interface Placed {
+  id: string;
+  x: number;
+  y: number;
+  flip: boolean;
+}
+export interface Room {
+  v: 1;
+  own: string[]; // picked, gifts aren't in here
+  paper: string;
+  ground: string;
+  placed: Placed[];
+}
+const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), Math.max(low, high));
+// Pictures stay on the wall and furniture stays on the floor.
+export function inside(i: Item, x: number, y: number): { x: number; y: number } {
+  const [low, high] = i.kind === "wall" ? [0, WALL - i.h] : i.kind === "small" ? [0, HEIGHT - i.h] : i.kind === "rug" ? [WALL + 1, HEIGHT - i.h] : [WALL + 4 - i.h, HEIGHT - i.h];
+  return { x: clamp(Math.round(x), 0, WIDTH - i.w), y: clamp(Math.round(y), low, high) };
+}
+export function readRoom(x: unknown): Room {
+  const r = (x ?? {}) as Partial<Room>;
+  const real = (id: unknown, ...kinds: Kind[]) => typeof id === "string" && !!itemOf(id) && (!kinds.length || kinds.includes(itemOf(id)!.kind));
+  const seen = new Set<string>();
+  return {
+    v: 1,
+    own: [...new Set((Array.isArray(r.own) ? r.own : []).filter((id) => real(id) && !itemOf(id)!.gift))],
+    paper: real(r.paper, "paper") ? r.paper! : "",
+    ground: real(r.ground, "ground") ? r.ground! : "",
+    placed: (Array.isArray(r.placed) ? r.placed : [])
+      .filter((p) => p && real(p.id, "floor", "small", "wall", "rug") && Number.isFinite(p.x) && Number.isFinite(p.y) && !seen.has(p.id) && seen.add(p.id))
+      .map((p) => ({ id: p.id, ...inside(itemOf(p.id)!, p.x, p.y), flip: !!p.flip })),
+  };
+}
+// What's in front of what. A small thing on a table is in front of the table.
+export function depth(p: Placed, all: Placed[]): number {
+  const i = itemOf(p.id)!;
+  const base = p.y + i.h;
+  if (i.kind === "wall") return 1;
+  if (i.kind === "rug") return 2;
+  if (i.kind === "floor") return base * 2 + 10;
+  const under = all.filter((q) => {
+    const f = itemOf(q.id)!;
+    return f.kind === "floor" && p.x + i.w / 2 > q.x && p.x + i.w / 2 < q.x + f.w && base > q.y && base < q.y + f.h;
+  });
+  return Math.max(base, ...under.map((q) => q.y + itemOf(q.id)!.h)) * 2 + 11;
+}
