@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
+import { Back } from "@/components/Back";
 import { DeskStatus, openEssay } from "@/components/EssayDesk";
 import { wroteEssay } from "@/components/PetFrame";
 import { countWords, editPart, finish, isEmpty, LIMIT, NAME, NEEDED, remove, ringBell, runClock, secondsLeft, stopClock, type Essay, type Part } from "@/lib/essays";
@@ -69,9 +70,7 @@ export function EssayPaper({ essay }: { essay: Essay }) {
       <h1 className="sr">{NAME[essay.kind]}</h1>
       <div className="paper-bar">
         <div className="wrap">
-          <button className="link" onClick={leave}>
-            Save and close
-          </button>
+          <Back name="Save" label="Save and close" onClick={leave} />
           <div className={`time${over ? " over" : essay.ends && left <= 300 ? " soon" : ""}`}>
             <b role="timer">{clock(left)}</b>
             <span aria-live="polite">{hint(essay, left)}</span>

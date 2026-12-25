@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArtPet, type ArtHandle } from "@/components/ArtPet";
+import { Back, parentOf } from "@/components/Back";
 import { useDash } from "@/components/Dash";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
@@ -73,6 +74,7 @@ export function Scene({
   tall,
   cheer,
   kind,
+  back,
 }: {
   title?: string;
   sub?: string;
@@ -80,6 +82,7 @@ export function Scene({
   tall?: boolean;
   cheer?: boolean;
   kind?: string;
+  back?: { name: string; onClick: () => void }; // instead of the page this one belongs to
 }) {
   const { look, night, date, day, hour, picture, weather, fireworks: newYear } = useDash();
   const path = usePathname();
@@ -301,6 +304,7 @@ export function Scene({
             </Link>
           ))}
         </nav>
+        {title && !tall && <Back {...(back ?? parentOf(path))} />}
         {!title && (
           <div className="corner">
             {weather && (

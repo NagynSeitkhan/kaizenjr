@@ -52,7 +52,7 @@
     if (!version) base = page.blank;
     const bar = document.getElementById("toFun"), label = document.createElement("a");
     label.id = "syncState";
-    label.style.cssText = "position:absolute;top:0;right:1.25rem;height:44px;display:flex;align-items:center;font-size:.95rem;font-weight:600;color:inherit";
+    label.style.cssText = "position:absolute;top:0;right:1.25rem;height:68px;display:flex;align-items:center;font-size:.95rem;font-weight:600;color:inherit";
     if (bar) bar.after(label);
     const say = page.say || ((text, login) => { label.textContent = text; if (login) label.href = "/login"; else label.removeAttribute("href"); });
 

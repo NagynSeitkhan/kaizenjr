@@ -1451,8 +1451,8 @@ if (location.pathname.startsWith("/fun/")) {
   } else {
   document.head.append(Object.assign(document.createElement("script"), { src: "/fun/sound.js" }));
   const link = document.createElement("a"), look = document.createElement("style");
-  link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
-  look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none; background: var(--sky); transition: background 1s; } #toFun:hover { text-decoration: underline; } ";
+  link.id = "toFun"; link.href = "/fun"; link.innerHTML = '<img src="/fun/back.svg" width="89" height="45" alt="Back to Fun">';
+  look.textContent = "#toFun { display: flex; align-items: center; height: 68px; padding: 0 1.25rem; background: var(--sky); transition: background 1s; } #toFun img { display: block; } #toFun:hover img { transform: translateX(-3px); } #toFun:active img { transform: translateY(3px); } ";
   document.head.append(look); document.body.prepend(link);
   if (location.hash === "#change") $("change").click();
   else if (location.hash) $(location.hash.slice(1))?.scrollIntoView();

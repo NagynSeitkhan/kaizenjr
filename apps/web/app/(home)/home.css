@@ -66,6 +66,13 @@ html:has(.dash[data-look="concert"]) { background: #0e1346; }
 .scene nav a { padding: .35rem 0; text-decoration: none; }
 .scene nav a:hover, .scene nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; }
 .corner { position: absolute; left: 0; top: 1.1rem; z-index: 2; display: flex; align-items: center; gap: .5rem; }
+/* Pixel art in every look, with pixels of 3px. */
+.back { display: inline-flex; align-items: center; gap: 9px; height: 39px; padding: 0 11px; margin: 3px; background: #fff; color: #22124d; border: 0; text-shadow: none; text-decoration: none; white-space: nowrap;
+  font: 400 27px/1 var(--f-jersey), "Courier New", monospace; box-shadow: 0 -3px 0 #22124d, 0 3px 0 #22124d, -3px 0 0 #22124d, 3px 0 0 #22124d; }
+.back svg { width: 21px; height: 21px; fill: #ff4f9e; flex: none; }
+.back:hover svg { transform: translateX(-3px); }
+.back:active { transform: translateY(3px); }
+.scene .back { position: absolute; left: 0; top: .85rem; z-index: 2; }
 .outside { font-weight: 700; text-decoration: none; }
 .speaker { background: none; border: 0; padding: .4rem; color: inherit; line-height: 0; border-radius: 6px; } .speaker svg { width: 22px; height: 22px; fill: currentColor; } .speaker:hover { background: rgba(255, 255, 255, .25); }
 .outside:hover { text-decoration: underline; }
@@ -154,7 +161,7 @@ html:has(.dash[data-look="concert"]) { background: #0e1346; }
 /* The short header on every page but the first. What's in the sky moves down with its new top edge. */
 .short { height: 230px; }
 [data-look="pixel"] .short { --big: 3.6rem; }
-.short .hello { top: 4.2rem; max-width: 55%; }
+.short .hello { top: 4.7rem; max-width: 55%; }
 .short .sky-high { transform: translateY(70px); }
 /* Lower houses, so the title never sits on them. */
 .short .houses { transform: translateY(75px); }
@@ -278,7 +285,7 @@ details.dots { position: relative; }
 [data-look="garden"] .paper { background: var(--ground); color: var(--on-ground); }
 .paper-bar { position: sticky; top: 0; z-index: 5; background: inherit; border-bottom: 2px solid var(--line); }
 .paper-bar .wrap { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; padding: .8rem 0; }
-.paper-bar .link { justify-self: start; }
+.paper-bar .back { justify-self: start; }
 .paper-bar .row { justify-self: end; margin: 0; }
 .time { text-align: center; }
 .time b { display: block; font: 700 2.6rem/1 var(--body); font-variant-numeric: tabular-nums; }
@@ -511,7 +518,7 @@ textarea.field { display: block; resize: vertical; }
   .rows a { grid-template-columns: minmax(0, 1fr) auto; }
   .rows .topic { grid-column: 1 / -1; grid-row: 2; }
   .paper-bar .wrap { grid-template-columns: auto 1fr; gap: .5rem 1rem; padding: .6rem 0; }
-  .paper-bar .link { grid-row: 2; } .paper-bar .row { grid-row: 2; } .time { grid-column: 1 / -1; display: flex; gap: .8rem; align-items: baseline; justify-content: center; text-align: left; }
+  .paper-bar .back { grid-row: 2; } .paper-bar .row { grid-row: 2; } .time { grid-column: 1 / -1; display: flex; gap: .8rem; align-items: baseline; justify-content: center; text-align: left; }
   .time b { font-size: 1.9rem; }
   .paper-bar .btn { padding: .5rem .9rem; }
   .paper-body { gap: 1rem; padding: 1rem 0 2rem; }
@@ -530,8 +537,9 @@ textarea.field { display: block; resize: vertical; }
   .bubble:has(+ .squad) { right: auto; bottom: 134px; max-width: calc(100% - 150px); }
   .scene:has(.own) { height: 430px; }
   .bubble:has(+ .own) { bottom: 172px; }
-  .short, .short:has(.own) { height: 270px; }
-  .short .hello { top: 4rem; max-width: 100%; }
+  .short, .short:has(.own) { height: 310px; }
+  .short .hello { top: 6.9rem; max-width: 100%; }
+  .scene .back { top: 3.4rem; }
   .short .sky-high { transform: translateY(100px); }
   .short .houses { transform: translateY(45px); }
   .short .houses + .houses { transform: translateY(20px); }

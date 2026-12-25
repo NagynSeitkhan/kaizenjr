@@ -645,8 +645,8 @@ setInterval(() => { const n = localDay(new Date()); if (n !== today) { today = n
 /* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */
 if (location.pathname.startsWith("/fun/")) {
   const link = document.createElement("a"), look = document.createElement("style");
-  link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
-  look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none;  } #toFun:hover { text-decoration: underline; } ";
+  link.id = "toFun"; link.href = "/fun"; link.innerHTML = '<img src="/fun/back.svg" width="89" height="45" alt="Back to Fun">';
+  look.textContent = "#toFun { display: flex; align-items: center; height: 68px; padding: 0 1.25rem;  } #toFun img { display: block; } #toFun:hover img { transform: translateX(-3px); } #toFun:active img { transform: translateY(3px); } ";
   document.head.append(look); document.body.prepend(link);
 }
 </script>

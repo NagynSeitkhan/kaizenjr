@@ -41,12 +41,9 @@ export function EssayReader({ essay, others }: { essay: Essay; others: Essay[] }
 
   return (
     <>
-      <Scene title={NAME[essay.kind]} sub={dayName(essay.day)} />
+      <Scene title={NAME[essay.kind]} sub={dayName(essay.day)} back={{ name: "Essays", onClick: () => openEssay(null) }} />
       <main className="wrap">
         <div className="reader-bar">
-          <button className="link" onClick={() => openEssay(null)}>
-            All essays
-          </button>
           {alike.length > 0 && (
             <label>
               Next to
