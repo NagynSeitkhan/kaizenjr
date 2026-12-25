@@ -65,7 +65,9 @@ html:has(.dash[data-look="concert"]) { background: #0e1346; }
 .scene nav { position: relative; z-index: 1; display: flex; gap: 1.4rem; justify-content: flex-end; padding-top: 1.1rem; font-weight: 700; }
 .scene nav a { padding: .35rem 0; text-decoration: none; }
 .scene nav a:hover, .scene nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; }
-.outside { position: absolute; left: 0; top: 1.45rem; font-weight: 700; text-decoration: none; }
+.corner { position: absolute; left: 0; top: 1.1rem; z-index: 2; display: flex; align-items: center; gap: .5rem; }
+.outside { font-weight: 700; text-decoration: none; }
+.speaker { background: none; border: 0; padding: .4rem; color: inherit; line-height: 0; border-radius: 6px; } .speaker svg { width: 22px; height: 22px; fill: currentColor; } .speaker:hover { background: rgba(255, 255, 255, .25); }
 .outside:hover { text-decoration: underline; }
 .hello { position: absolute; left: 0; top: 4.6rem; max-width: 25rem; }
 .hello h1 { font-size: var(--big); }
@@ -445,7 +447,8 @@ textarea.field { display: block; resize: vertical; }
   .week h2 b { display: inline; font-size: 1.9rem; margin-right: .2rem; }
   .exam-day { grid-template-columns: minmax(0, 1fr); }
   .hello { top: 4rem; }
-  .outside { left: auto; right: 0; top: 4.1rem; width: 6rem; text-align: right; font-size: .95rem; line-height: 1.25; } .outside span { display: none; }
+  .corner { left: auto; right: 0; top: 4.1rem; flex-direction: column; align-items: flex-end; gap: .1rem; } .speaker { padding: .6rem; margin-right: -.6rem; }
+  .outside { width: 6rem; text-align: right; font-size: .95rem; line-height: 1.25; } .outside span { display: none; }
   .hello p { font-size: 1.05rem; }
   .deco { transform: translate(175px, -40px); }
   .deco.far { transform: translate(245px, -30px); }

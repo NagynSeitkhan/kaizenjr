@@ -7,6 +7,8 @@ import { ArtPet, type ArtHandle } from "@/components/ArtPet";
 import { useDash } from "@/components/Dash";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
+import { SoundButton } from "@/components/Sounds";
+import { play } from "@/lib/sound";
 import { onFeed, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
 
@@ -158,6 +160,7 @@ export function Scene({
   // Food flies into the mouth of whoever has the job, one thing at a time, so quick clicks line up.
   const eat = useRef<(m: Meal) => Promise<void>>(async () => undefined);
   eat.current = async ({ text, left, top, last, who }) => {
+    const voice = Math.max(0, pet?.cast.findIndex((c) => c.who === who) ?? 0); // each girl sounds a bit different
     if (!calm() && mouth.current) {
       const card = Object.assign(document.createElement("div"), { className: "food", textContent: text });
       card.style.left = `${left}px`;
@@ -179,17 +182,23 @@ export function Scene({
       card.remove();
       setEating(false);
       say(pick(YUM));
+      play("nom", { voice });
       art.current?.chomp(her ? who : undefined);
       const bites: [number, number][] = [[1, 1], [1.1, 0.88], [0.96, 1.05], [1.07, 0.93], [1, 1]];
       if (own) await new Promise((r) => setTimeout(r, 750));
       else await squash(her && who ? herSpot(who) : body.current, ...bites);
       if (who) flip(who);
+      if (who && (own || her)) play("flip");
       if (last) {
         if (who) await new Promise((r) => setTimeout(r, 900));
         art.current?.cheer();
         party();
+        play("party");
       }
-    } else say(pick(YUM));
+    } else {
+      say(pick(YUM));
+      play(last ? "party" : "nom", { voice });
+    }
     if (last) say("I'm stuffed. Go rest!", 6000);
   };
   function party() {
@@ -271,11 +280,16 @@ export function Scene({
             </Link>
           ))}
         </nav>
-        {!title && weather && (
-          <a className="outside" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com">
-            {weatherWords(weather, night)}
-            <span> in Astana</span>
-          </a>
+        {!title && (
+          <div className="corner">
+            {weather && (
+              <a className="outside" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com">
+                {weatherWords(weather, night)}
+                <span> in Astana</span>
+              </a>
+            )}
+            <SoundButton />
+          </div>
         )}
         <div className="hello">
           <h1>{title ?? date}</h1>

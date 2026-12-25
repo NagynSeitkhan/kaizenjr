@@ -6,6 +6,7 @@ import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
 import { PhonePanel } from "@/components/PhonePanel";
 import { Scene } from "@/components/Scene";
+import { SoundPanel } from "@/components/Sounds";
 import { isLate, lastBackup } from "@/lib/backup";
 import { LOOKS, getLook, type Look } from "@/lib/look";
 import { moodleStatus } from "@/lib/moodle";
@@ -74,6 +75,8 @@ export default async function SettingsPage({
         </section>
 
         <div className="settings">
+          <SoundPanel />
+
           <section className="panel" aria-labelledby="picH">
             <h2 id="picH">Your picture</h2>
             <p className="sub">

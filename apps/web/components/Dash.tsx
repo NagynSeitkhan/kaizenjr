@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { Sounds } from "@/components/Sounds";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
 import type { Weather } from "@/lib/weather";
@@ -108,11 +110,13 @@ export function Dash({
   }, [timeZone]);
 
   const weather = useWeather();
+  const login = usePathname() === "/login"; // nothing to hear there, and the sounds are behind it
 
   return (
     <Info.Provider value={{ look, picture, weather, ...time }}>
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined}>
         {children}
+        {!login && <Sounds />}
         <Toast />
       </div>
     </Info.Provider>

@@ -78,7 +78,12 @@ export interface Meal {
   who?: string; // whose job it was, she does a flip
 }
 let eat: ((meal: Meal) => void) | null = null;
-export const feed = (meal: Meal) => eat?.(meal);
+let fedAt = 0;
+export const lastFed = () => fedAt;
+export const feed = (meal: Meal) => {
+  fedAt = Date.now();
+  eat?.(meal);
+};
 export function onFeed(f: (meal: Meal) => void) {
   eat = f;
   return () => {

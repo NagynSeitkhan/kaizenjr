@@ -32,11 +32,12 @@ export function readWeather(answer: any): Weather | null {
   };
 }
 
+export const WINDY = 35; // km/h
 export function weatherWords(w: Weather, night: boolean): string {
   const sky = w.falls
     ? { snow: ["light snow", "snowing", "heavy snow"], rain: ["light rain", "raining", "heavy rain"] }[w.falls][w.much - 1]
     : w.fog
       ? "foggy"
       : [night ? "clear" : "sunny", "a few clouds", "cloudy"][w.clouds];
-  return `${String(w.temp).replace("-", "−")}°, ${sky}${w.wind >= 35 ? " and windy" : ""}`;
+  return `${String(w.temp).replace("-", "−")}°, ${sky}${w.wind >= WINDY ? " and windy" : ""}`;
 }
