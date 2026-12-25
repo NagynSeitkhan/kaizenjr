@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { cardStyle, inputStyle, buttonLinkStyle } from "@/lib/ui";
+import { useRouter } from "next/navigation";
 import { DeadlineDateFields } from "@/components/DeadlineDateFields";
+import { Menu } from "@/components/Menu";
+import { act } from "@/lib/act";
+import { toast } from "@/lib/stage";
 
 const TRUNCATE_LENGTH = 220;
 
@@ -10,7 +13,7 @@ function linkify(text: string): React.ReactNode[] {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return parts.map((part, i) =>
     /^https?:\/\//.test(part) ? (
-      <a key={i} href={part} target="_blank" rel="noreferrer noopener" style={{ color: "#4f7cff" }}>
+      <a key={i} href={part} target="_blank" rel="noreferrer noopener">
         {part}
       </a>
     ) : (
@@ -24,19 +27,19 @@ export function NoteCard({
   category,
   content,
   dateLabel,
-  showCategory,
   pinned,
 }: {
   id: string;
   category: string;
   content: string;
   dateLabel: string;
-  showCategory: boolean;
   pinned: boolean;
 }) {
+  const router = useRouter();
   const [mode, setMode] = useState<"view" | "edit" | "remind">("view");
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [gone, setGone] = useState(false);
 
   const isLong = content.length > TRUNCATE_LENGTH;
   const displayText = expanded || !isLong ? content : `${content.slice(0, TRUNCATE_LENGTH)}…`;
@@ -52,91 +55,86 @@ export function NoteCard({
     }
   }
 
-  function toggleMode(target: "edit" | "remind") {
-    setMode((m) => (m === target ? "view" : target));
+  const run = (action: string) =>
+    act(`/api/notes/${id}/${action}`)
+      .catch(() => {
+        setGone(false);
+        toast("Couldn't save that. Check your internet and try again.");
+      })
+      .then(() => router.refresh());
+
+  function remove() {
+    setGone(true);
+    const removed = run("delete");
+    toast("Note moved to trash.", () => {
+      setGone(false);
+      void removed.then(() => run("restore")); // in this order, however quick the Undo was
+    });
   }
 
+  if (gone) return null;
   return (
-    <li style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#8b93a7", flexWrap: "wrap", gap: 8 }}>
+    <li className="note">
+      <div className="note-head">
         <span>
-          {pinned && "📌 "}
-          {showCategory && <strong>{category}</strong>} · {dateLabel}
+          <b>{category}</b>
+          <span className="meta">
+            {pinned && "Pinned, "}
+            {dateLabel}
+          </span>
         </span>
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <button type="button" onClick={handleCopy} style={linkButtonStyle}>
-            {copied ? "Copied!" : "Copy"}
-          </button>
-          <form method="POST" action={`/api/notes/${id}/pin`}>
-            <button type="submit" style={linkButtonStyle}>
-              {pinned ? "Unpin" : "Pin"}
-            </button>
-          </form>
-          <button type="button" onClick={() => toggleMode("remind")} style={linkButtonStyle}>
-            {mode === "remind" ? "Cancel" : "Remind"}
-          </button>
-          <button type="button" onClick={() => toggleMode("edit")} style={linkButtonStyle}>
-            {mode === "edit" ? "Cancel" : "Edit"}
-          </button>
-          <form method="POST" action={`/api/notes/${id}/delete`}>
-            <button type="submit" style={linkButtonStyle}>
-              Delete
-            </button>
-          </form>
-        </div>
+        <Menu
+          about={`the note from ${dateLabel}`}
+          items={[
+            [pinned ? "Unpin" : "Pin to the top", () => void run("pin")],
+            ["Remind me on Telegram", () => setMode("remind")],
+            ["Delete", remove],
+          ]}
+        />
       </div>
 
-      {mode === "view" && (
-        <>
-          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{linkify(displayText)}</p>
-          {isLong && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              style={{ ...linkButtonStyle, color: "#4f7cff", alignSelf: "flex-start" }}
-            >
-              {expanded ? "Show less" : "See more"}
+      {mode === "edit" ? (
+        <form method="POST" action={`/api/notes/${id}`}>
+          <input className="field" name="category" aria-label="Category" defaultValue={category} required list="category-options" />
+          <textarea className="field" name="content" aria-label="Note" defaultValue={content} required rows={6} />
+          <div className="row">
+            <button className="btn">Save changes</button>
+            <button type="button" className="btn plain" onClick={() => setMode("view")}>
+              Cancel
             </button>
-          )}
+          </div>
+        </form>
+      ) : (
+        <>
+          <p className="note-text">{linkify(displayText)}</p>
+          <div className="note-actions">
+            {isLong && (
+              <button type="button" onClick={() => setExpanded((v) => !v)}>
+                {expanded ? "Show less" : "See more"}
+              </button>
+            )}
+            <button type="button" onClick={handleCopy}>
+              {copied ? "Copied!" : "Copy"}
+            </button>
+            <button type="button" onClick={() => setMode("edit")}>
+              Edit
+            </button>
+          </div>
         </>
       )}
 
-      {mode === "edit" && (
-        <form method="POST" action={`/api/notes/${id}`} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <input name="category" defaultValue={category} required list="category-options" style={inputStyle} />
-          <textarea
-            name="content"
-            defaultValue={content}
-            required
-            rows={6}
-            style={{ ...inputStyle, resize: "vertical", fontFamily: "inherit" }}
-          />
-          <button type="submit" style={{ ...buttonLinkStyle, border: "none", cursor: "pointer", alignSelf: "flex-start" }}>
-            Save changes
-          </button>
-        </form>
-      )}
-
       {mode === "remind" && (
-        <form method="POST" action={`/api/notes/${id}/remind`} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <p style={{ margin: 0, fontSize: 13, color: "#8b93a7" }}>
-            Sends this note as a Telegram reminder ~24h and ~2h before the time you pick.
-          </p>
+        <form method="POST" action={`/api/notes/${id}/remind`}>
+          <p className="sub">Telegram reminds you about 24 hours and 2 hours before the time you pick.</p>
           <DeadlineDateFields />
-          <button type="submit" style={{ ...buttonLinkStyle, border: "none", cursor: "pointer", alignSelf: "flex-start" }}>
-            Set reminder
-          </button>
+          <div className="row">
+            <button className="btn">Set reminder</button>
+            <button type="button" className="btn plain" onClick={() => setMode("view")}>
+              Cancel
+            </button>
+          </div>
         </form>
       )}
     </li>
   );
 }
-
-const linkButtonStyle: React.CSSProperties = {
-  background: "none",
-  border: "none",
-  color: "#8b93a7",
-  cursor: "pointer",
-  fontSize: 12,
-  padding: 0,
-};

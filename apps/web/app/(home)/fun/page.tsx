@@ -1,0 +1,96 @@
+import type { ReactNode } from "react";
+import { Scene } from "@/components/Scene";
+
+export const dynamic = "force-dynamic";
+
+// Self-contained pages in public/fun, behind the login like everything else
+// (middleware.ts). The study pet and time capsule sync through /api/fun/[key];
+// the others keep their data in the browser only.
+const PAGES: { file: string; name: string; about: string; icon: ReactNode }[] = [
+  {
+    file: "habit-pet",
+    name: "Study pet",
+    about: "The IELTS plan, with a pet that grows when you do it",
+    icon: (
+      <>
+        <path d="M24 17C14 15 11 8 13 3C20 4 24 9 24 17ZM24 17C34 15 37 8 35 3C28 4 24 9 24 17Z" fill="#3a9a4f" />
+        <path d="M24 15C35 15 41 22 41 30C41 39 34 43 24 46C14 43 7 39 7 30C7 22 13 15 24 15Z" fill="#d42656" />
+        <path d="M18 28v4M30 28v4M20 36q4 4 8 0" fill="none" stroke="#2b1420" strokeWidth="3" strokeLinecap="round" />
+      </>
+    ),
+  },
+  {
+    file: "speaking-roulette",
+    name: "Speaking roulette",
+    about: "A random Part 2 card, two minutes, and a recording to listen back to",
+    icon: (
+      <>
+        <circle cx="24" cy="26" r="19" fill="#ffd45c" />
+        <path d="M24 26V7A19 19 0 0 1 40.500 16.500ZM24 26L40.500 35.500A19 19 0 0 1 24 45ZM24 26L7.500 35.500A19 19 0 0 1 7.500 16.500Z" fill="#1fa2e6" />
+        <circle cx="24" cy="26" r="5" fill="#fff" />
+        <path d="M24 12L18 2H30Z" fill="#22124d" />
+      </>
+    ),
+  },
+  {
+    file: "time-capsule",
+    name: "Time capsule",
+    about: "A letter, predictions and dares, locked until next December",
+    icon: (
+      <>
+        <rect x="13" y="3" width="22" height="42" rx="11" fill="#9a6fe0" />
+        <path d="M13 17H35V31H13Z" fill="#fff" />
+        <circle cx="24" cy="22.500" r="3" fill="#22124d" />
+        <path d="M22.500 23h3l1.500 6h-6Z" fill="#22124d" />
+      </>
+    ),
+  },
+  {
+    file: "life-in-weeks",
+    name: "Life in weeks",
+    about: "Every week of your life, with photos and notes",
+    icon: [0, 1, 2, 3].flatMap((y) =>
+      [0, 1, 2, 3].map((x) => (
+        <rect key={`${x}${y}`} x={4 + x * 10.5} y={4 + y * 10.5} width="8" height="8" rx="2" fill={y * 4 + x < 6 ? "#ff4f9e" : y * 4 + x === 6 ? "#ffd45c" : "#c9bfe8"} />
+      ))
+    ),
+  },
+  {
+    file: "youtube-wrapped",
+    name: "YouTube Wrapped",
+    about: "Drop your Google Takeout zip to see your year",
+    icon: (
+      <>
+        <rect x="2" y="9" width="44" height="31" rx="9" fill="#e5303f" />
+        <path d="M19 17L33 24.500L19 32Z" fill="#fff" />
+      </>
+    ),
+  },
+];
+
+export default function FunPage() {
+  return (
+    <>
+      <Scene title="Fun" sub="Breaks count too." />
+      <main className="wrap">
+        <div className="games">
+          {PAGES.map((p) => (
+            <a key={p.file} className="panel" href={`/fun/${p.file}.html`}>
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                {p.icon}
+              </svg>
+              <div>
+                <h2>{p.name}</h2>
+                <p className="sub">{p.about}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+        <p className="aside">
+          The pet and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          browser you used, because photos and audio are too big to sync.
+        </p>
+      </main>
+    </>
+  );
+}

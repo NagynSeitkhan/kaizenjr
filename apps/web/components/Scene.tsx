@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useDash } from "@/components/Dash";
-import { askForNewLine } from "@/components/PetFrame";
+import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti } from "@/lib/backdrop";
 import { onFeed, petStore, type Meal } from "@/lib/stage";
 
@@ -19,11 +19,19 @@ const YUM = ["Mmm. Crunchy.", "Tastes like progress.", "More please.", "Chef's k
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Scene({ nextUp, children }: { nextUp?: string | null; children?: React.ReactNode }) {
+export function Sky() {
+  const { look, night, picture } = useDash();
+  const scenery = useMemo(() => ({ __html: backdrop(look, night) }), [look, night]);
+  if (picture) return <div className="picture" style={{ backgroundImage: picture }} />;
+  return <svg className="backdrop" viewBox="0 0 1800 300" aria-hidden="true" dangerouslySetInnerHTML={scenery} />;
+}
+
+// The front page shows the date. The other pages have a title and are shorter.
+export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; nextUp?: string | null }) {
   const { look, night, date, picture } = useDash();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
-  const scenery = useMemo(() => ({ __html: backdrop(look, night) }), [look, night]);
+  const [arriving] = useState(() => !petStore.get()); // grows out of the ground once, not on every page
 
   const [eating, setEating] = useState(false);
   const [awake, setAwake] = useState(false); // poked at night
@@ -140,12 +148,9 @@ export function Scene({ nextUp, children }: { nextUp?: string | null; children?:
   const scale = pet ? (squad ? pet.scale : 0.84 + (pet.scale - 0.62) * 0.5) : 1;
 
   return (
-    <header className={`scene${picture ? " has-picture" : ""}`}>
-      {picture ? (
-        <div className="picture" style={{ backgroundImage: picture }} />
-      ) : (
-        <svg className="backdrop" viewBox="0 0 1800 300" aria-hidden="true" dangerouslySetInnerHTML={scenery} />
-      )}
+    <header className={`scene${title ? " short" : ""}${picture ? " has-picture" : ""}`}>
+      <Sky />
+      {title && <PetFrame hidden />}
       <div className="wrap">
         <nav aria-label="Pages">
           {PAGES.map(([href, name]) => (
@@ -155,17 +160,16 @@ export function Scene({ nextUp, children }: { nextUp?: string | null; children?:
           ))}
         </nav>
         <div className="hello">
-          <h1>{date}</h1>
-          <p>{pet?.facts}</p>
+          <h1>{title ?? date}</h1>
+          <p>{title ? sub : pet?.facts}</p>
         </div>
-        {children}
         {pet && (
           <>
             <p className="bubble" key={words}>
               {words}
             </p>
             <button
-              className={`pet${squad ? " squad" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
+              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
               data-mood={squad && asleep ? "droopy" : squad && eating ? "thriving" : pet.mood}
               onClick={poke}
               aria-label={`Poke ${pet.name}`}

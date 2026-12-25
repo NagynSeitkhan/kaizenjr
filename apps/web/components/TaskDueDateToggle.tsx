@@ -13,14 +13,14 @@ export function TaskDueDateToggle() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--field-size, 13px)", color: "var(--field-mute, #8b93a7)" }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--field-size)", color: "var(--field-mute)" }}>
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
         Set a due date (adds Telegram reminders)
       </label>
       {enabled && (
         <>
           <DeadlineDateFields />
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--field-size, 13px)", color: "var(--field-mute, #8b93a7)" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--field-size)", color: "var(--field-mute)" }}>
             Repeats
             <select name="recurrence" defaultValue="NONE" style={{ ...inputStyle, width: "auto" }}>
               <option value="NONE">Never</option>

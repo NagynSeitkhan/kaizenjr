@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime, USER_TIMEZONE } from "@course-dashboard/shared";
-import { Banner, cardStyle, sectionHeading, pageTitleStyle } from "@/lib/ui";
+import { Notice } from "@/components/Notice";
+import { Scene } from "@/components/Scene";
 
 export const dynamic = "force-dynamic";
 
@@ -88,80 +88,37 @@ export default async function HistoryPage({
   const orderedGroups = [...groups.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
 
   return (
-    <main style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <h1 style={pageTitleStyle}>History</h1>
-        <Link href="/" style={{ color: "#8b93a7", fontSize: 14 }}>
-          ← Dashboard
-        </Link>
-      </header>
-
-      <p style={{ margin: 0, fontSize: 13, color: "#8b93a7" }}>
-        Completed deadlines and done tasks, grouped by the week they were finished.
-      </p>
-
-      {params.restored && <Banner tone="success">Reopened.</Banner>}
-
-      {items.length === 0 ? (
-        <p style={{ color: "#8b93a7" }}>Nothing marked done yet.</p>
-      ) : (
-        orderedGroups.map(([key, group]) => (
-          <section key={key}>
-            <h2 style={sectionHeading}>
-              {group.label} ({group.items.length})
-            </h2>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+    <>
+      <Scene title="History" sub="Everything you finished." />
+      <main className="wrap stack">
+        {params.restored && <Notice text="It’s back in Coming up." />}
+        {items.length === 0 && <p className="aside">Nothing done yet. Tick something on the front page and it shows up here.</p>}
+        {orderedGroups.map(([key, group]) => (
+          <section key={key} className="panel">
+            <h2>{group.label}</h2>
+            <p className="sub">{group.items.length} done</p>
+            <ul>
               {group.items.map((item) => (
-                <li
-                  key={`${item.type}:${item.id}`}
-                  style={{ ...cardStyle, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}
-                >
+                <li key={`${item.type}:${item.id}`} className="item plain-item">
                   <div>
-                    <div>
-                      {item.type === "deadline" ? "⏰ " : "✅ "}
-                      {item.courseName && (
-                        <span
-                          style={{
-                            display: "inline-block",
-                            width: 8,
-                            height: 8,
-                            borderRadius: "50%",
-                            background: item.courseColor || "#8b93a7",
-                            marginRight: 4,
-                          }}
-                        />
-                      )}
-                      {item.courseName ? <strong>[{item.courseName}] </strong> : null}
-                      {item.title}
-                      {item.context && <span style={{ color: "#8b93a7" }}> — {item.context}</span>}
-                    </div>
-                    <div style={{ fontSize: 12, color: "#8b93a7" }}>Done {formatUserDateTime(item.doneAt)}</div>
+                    <span className="name">{item.title}</span>
+                    <span className="meta">
+                      {item.courseColor && <b className="course" style={{ background: item.courseColor }} />}
+                      {[item.type === "deadline" ? "Deadline" : "Task", item.courseName, `done ${formatUserDateTime(item.doneAt)}`].filter(Boolean).join(", ")}
+                    </span>
+                    {item.context && <span className="meta">{item.context}</span>}
                   </div>
-                  <form
-                    method="POST"
-                    action={item.type === "deadline" ? `/api/deadlines/${item.id}/uncomplete` : `/api/tasks/${item.id}/reopen`}
-                  >
-                    <button type="submit" style={undoButtonStyle}>
-                      Undo
+                  <form method="POST" action={item.type === "deadline" ? `/api/deadlines/${item.id}/uncomplete` : `/api/tasks/${item.id}/reopen`}>
+                    <button className="small" aria-label={`Not done: ${item.title}`}>
+                      Not done
                     </button>
                   </form>
                 </li>
               ))}
             </ul>
           </section>
-        ))
-      )}
-    </main>
+        ))}
+      </main>
+    </>
   );
 }
-
-const undoButtonStyle: React.CSSProperties = {
-  background: "none",
-  border: "1px solid #2a2f3a",
-  color: "#8b93a7",
-  borderRadius: 6,
-  padding: "4px 10px",
-  cursor: "pointer",
-  fontSize: 12,
-  flexShrink: 0,
-};

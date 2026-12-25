@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata = {
   title: "Course Dashboard",
@@ -12,12 +9,12 @@ export const metadata = {
   manifest: "/manifest.json",
 };
 
-// Two kinds of pages share this: (home) is the front page and Settings, in the
-// look you picked, and (plain) is everything else. The brackets aren't in the URL.
+// Every page is in (home), whose layout adds the look you picked. The brackets
+// aren't in the URL. Only the "not found" and error pages use just this.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.className}>
-      <body style={{ margin: 0, lineHeight: 1.55, WebkitFontSmoothing: "antialiased" }}>{children}</body>
+    <html lang="en">
+      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", lineHeight: 1.55, WebkitFontSmoothing: "antialiased" }}>{children}</body>
     </html>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Menu } from "@/components/Menu";
+import { act } from "@/lib/act";
 import { feed, toast } from "@/lib/stage";
 
 export interface Item {
@@ -37,14 +39,7 @@ export function ComingUp({ groups }: { groups: { name: string; items: Item[] }[]
   function send(item: Item, actions: string[], failed?: () => void) {
     queue.current = queue.current.then(async () => {
       try {
-        for (const action of actions) {
-          const r = await fetch(`/api/${item.type}/${item.id}/${action}`, { method: "POST" });
-          if (new URL(r.url).pathname === "/login") {
-            window.location.href = "/login";
-            return;
-          }
-          if (!r.ok) throw new Error(String(r.status));
-        }
+        for (const action of actions) await act(`/api/${item.type}/${item.id}/${action}`);
       } catch {
         failed?.();
         toast(`Couldn't save that: ${item.title}. Check your internet and try again.`);
@@ -86,23 +81,29 @@ export function ComingUp({ groups }: { groups: { name: string; items: Item[] }[]
     void takeAway(item, "complete", item.type === "tasks" && item.repeats ? null : [back], `Done: ${item.title}`);
   }
 
-  // Menus close when you click elsewhere or press Escape.
-  useEffect(() => {
-    const open = () => [...(box.current?.querySelectorAll<HTMLDetailsElement>("details[open]") ?? [])];
-    const click = (e: MouseEvent) => open().forEach((d) => !d.contains(e.target as Node) && (d.open = false));
-    const key = (e: KeyboardEvent) =>
-      e.key === "Escape" &&
-      open().forEach((d) => {
-        d.open = false;
-        d.querySelector("summary")?.focus();
-      });
-    document.addEventListener("click", click);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("click", click);
-      document.removeEventListener("keydown", key);
-    };
-  }, []);
+  function choices(item: Item): [string, () => void][] {
+    const now = (label: string, action: string, text: string): [string, () => void] => [
+      label,
+      () => {
+        send(item, [action]);
+        toast(`${text}: ${item.title}`);
+      },
+    ];
+    const list: [string, () => void][] = [];
+    if (item.dated) list.push(now("Move by 1 day", "snooze", "Moved by 1 day"));
+    if (item.notify !== null)
+      list.push(item.notify ? now("Turn reminders off", "toggle-notify", "Reminders off") : now("Turn reminders on", "toggle-notify", "Reminders on"));
+    if (item.dated)
+      list.push(
+        item.urgent
+          ? now("Not urgent anymore", "toggle-urgent", "Not urgent")
+          : now("Make it urgent", "toggle-urgent", "Urgent, Telegram will keep reminding you")
+      );
+    // Restoring always turns reminders on, so turn them off again if they were.
+    const back = item.notify === false ? ["restore", "toggle-notify"] : ["restore"];
+    list.push(["Delete", () => void takeAway(item, "delete", back, `Moved to trash: ${item.title}`)]);
+    return list;
+  }
 
   const shown = groups.map((g) => ({ ...g, items: g.items.filter((i) => !gone.has(i.id)) })).filter((g) => g.items.length);
   return (
@@ -129,59 +130,12 @@ export function ComingUp({ groups }: { groups: { name: string; items: Item[] }[]
                   </span>
                   {item.note && <span className="meta">{item.note}</span>}
                 </div>
-                <Menu
-                  item={item}
-                  act={(action, text) => {
-                    send(item, [action]);
-                    toast(text);
-                  }}
-                  remove={() =>
-                    takeAway(
-                      item,
-                      "delete",
-                      // Restoring always turns reminders on, so turn them off again if they were.
-                      item.notify === false ? ["restore", "toggle-notify"] : ["restore"],
-                      `Moved to trash: ${item.title}`
-                    )
-                  }
-                />
+                <Menu about={item.title} items={choices(item)} />
               </li>
             ))}
           </ul>
         </div>
       ))}
     </div>
-  );
-}
-
-function Menu({ item, act, remove }: { item: Item; act: (action: string, text: string) => void; remove: () => void }) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  const button = (label: string, run: () => void) => (
-    <button
-      type="button"
-      onClick={() => {
-        if (ref.current) ref.current.open = false;
-        run();
-      }}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <details ref={ref}>
-      <summary aria-label={`More for ${item.title}`}>•••</summary>
-      <div className="menu">
-        {item.dated && button("Move by 1 day", () => act("snooze", `Moved by 1 day: ${item.title}`))}
-        {item.notify !== null &&
-          button(item.notify ? "Turn reminders off" : "Turn reminders on", () =>
-            act("toggle-notify", `Reminders ${item.notify ? "off" : "on"}: ${item.title}`)
-          )}
-        {item.dated &&
-          button(item.urgent ? "Not urgent anymore" : "Make it urgent", () =>
-            act("toggle-urgent", item.urgent ? `Not urgent: ${item.title}` : `Urgent, Telegram will keep reminding you: ${item.title}`)
-          )}
-        {button("Delete", remove)}
-      </div>
-    </details>
   );
 }

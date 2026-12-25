@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime as formatDate } from "@course-dashboard/shared";
+import { LookThumb } from "@/components/LookThumb";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
-import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
-import { backdrop } from "@/lib/backdrop";
 import { LOOKS, getLook, type Look } from "@/lib/look";
 import { moodleStatus } from "@/lib/moodle";
 
@@ -38,7 +37,7 @@ export default async function SettingsPage({
 
   return (
     <>
-      <Scene />
+      <Scene title="Settings" sub="Looks, connections and your data." />
       <main className="wrap">
         {news && <Notice text={news} />}
         {problem && (
@@ -47,16 +46,13 @@ export default async function SettingsPage({
           </p>
         )}
         {moodle.stale && <MoodleRefresh />}
-        <PetFrame hidden />
 
         <section className="panel looks" aria-labelledby="lookH">
           <h2 id="lookH">Look</h2>
           <form method="POST" action="/api/settings/look">
             {(Object.keys(LOOKS) as Look[]).map((name) => (
               <button key={name} name="look" value={name} aria-pressed={name === look}>
-                <span className="thumb" data-look={name}>
-                  <svg viewBox="150 0 460 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: backdrop(name, false) }} />
-                </span>
+                <LookThumb look={name} />
                 {LOOKS[name]}
               </button>
             ))}
@@ -69,10 +65,10 @@ export default async function SettingsPage({
             <h2 id="picH">Your picture</h2>
             <p className="sub">
               {!backgroundUrl
-                ? "Use your own picture as the sky on the front page. It also goes behind your notes and history."
+                ? "Use your own picture as the sky, instead of the one that comes with the look."
                 : skyPicture
-                  ? "It’s the sky on the front page, and it’s behind your notes and history."
-                  : "It’s behind your notes and history. The front page shows the look you picked."}
+                  ? "It’s the sky on every page."
+                  : "It’s saved, but not showing. The pages use the sky from the look you picked."}
             </p>
             {backgroundUrl && (
               <div className="row">

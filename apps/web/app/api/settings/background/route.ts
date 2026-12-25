@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       create: { key: "backgroundUrl", value },
       update: { value },
     });
-    // You just picked a picture, so show it on the front page too.
+    // You just picked a picture, so show it.
     await prisma.setting.upsert({
       where: { key: "skyPicture" },
       create: { key: "skyPicture", value: "on" },

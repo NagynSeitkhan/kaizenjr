@@ -23,7 +23,7 @@ function houses(seed: number, low: number, high: number, wall: string, window: s
       for (let wy = 300 - h + 14; wy < 286; wy += 24) if (q() < lit) windows += box(wx, wy, 8, 10);
     x += w;
   }
-  return fill(walls, wall) + fill(windows, window);
+  return `<g class="houses">${fill(walls, wall)}${fill(windows, window)}</g>`;
 }
 
 export function backdrop(look: Look, night: boolean): string {
@@ -31,24 +31,26 @@ export function backdrop(look: Look, night: boolean): string {
   let o = "";
   if (night) {
     const s = look === "pixel" ? 6 : 3;
-    o += fill(Array.from({ length: 46 }, () => box(Math.round(r() * 224) * 8, Math.round(r() * 20) * 8, s, s)).join(""), "#fff");
+    o += `<g class="sky-high">${fill(Array.from({ length: 46 }, () => box(Math.round(r() * 224) * 8, Math.round(r() * 20) * 8, s, s)).join(""), "#fff")}</g>`;
   }
   if (look === "pixel") {
-    o += night
-      ? houses(5, 70, 150, "#2d1a70", "#ffd45c", 0.65) + houses(21, 30, 88, "#1e1050", "#ff86bd", 0.65)
-      : houses(5, 70, 150, "#c89df0", "#e3c8fa", 0.5) + houses(21, 30, 88, "#8d5fd9", "#c9a7f5", 0.5);
     if (!night)
       o +=
+        '<g class="sky-high">' +
         fill(bitmap(HEART, 250, 14, 8), "#ff4f9e") +
         `<g class="deco far">${fill(bitmap(STAR, 760, 30, 6), "#fff")}</g>` +
         fill(bitmap(HEART, 1520, 40, 6), "#4fb53c") +
         fill(bitmap(STAR, 1660, 90, 7), "#fff") +
-        fill(bitmap(HEART, 60, 80, 5), "#1fa2e6");
+        fill(bitmap(HEART, 60, 80, 5), "#1fa2e6") +
+        "</g>";
+    o += night
+      ? houses(5, 70, 150, "#2d1a70", "#ffd45c", 0.65) + houses(21, 30, 88, "#1e1050", "#ff86bd", 0.65)
+      : houses(5, 70, 150, "#c89df0", "#e3c8fa", 0.5) + houses(21, 30, 88, "#8d5fd9", "#c9a7f5", 0.5);
   }
   if (look === "bunny") {
     const cloud = (x: number, y: number, s: number) =>
       `<g transform="translate(${x} ${y}) scale(${s})" fill="${night ? "#4660b4" : "#fff"}"><ellipse cx="-20" cy="-46" rx="11" ry="34" transform="rotate(-9 -20 -46)"/><ellipse cx="20" cy="-46" rx="11" ry="34" transform="rotate(9 20 -46)"/><circle r="36"/><circle cx="-44" cy="14" r="25"/><circle cx="46" cy="14" r="27"/><rect x="-66" y="8" width="138" height="31" rx="15"/></g>`;
-    o += cloud(170, 128, 0.9) + cloud(790, 84, 0.62) + cloud(1660, 120, 1);
+    o += `<g class="sky-high">${cloud(170, 128, 0.9)}${cloud(790, 84, 0.62)}${cloud(1660, 120, 1)}</g>`;
     o += `<path d="M0 300V236Q240 160 520 226T1020 214T1480 222T1800 196V300Z" fill="${night ? "#2c4189" : "#a9c3ff"}"/><path d="M0 300V272Q300 226 640 266T1240 258T1800 262V300Z" fill="var(--ground)"/>`;
     const petals = [0, 72, 144, 216, 288].map((a) => {
       const at = (f: (x: number) => number) => (7 * f((a * Math.PI) / 180)).toFixed(1);
@@ -61,8 +63,8 @@ export function backdrop(look: Look, night: boolean): string {
   }
   if (look === "garden") {
     o += night
-      ? '<circle class="deco" cx="860" cy="70" r="30" fill="#fff2c9"/>'
-      : '<circle class="deco" cx="860" cy="72" r="36" fill="#ffd45c"/>';
+      ? '<g class="sky-high"><circle class="deco" cx="860" cy="70" r="30" fill="#fff2c9"/></g>'
+      : '<g class="sky-high"><circle class="deco" cx="860" cy="72" r="36" fill="#ffd45c"/></g>';
     o += `<path d="M0 300V230Q260 150 560 224T1160 210T1800 190V300Z" fill="${night ? "#22443f" : "#8fcf9b"}"/><path d="M0 300V262Q400 222 860 260T1800 250V300Z" fill="${night ? "#1a352f" : "#5cae70"}"/><path d="M0 300V286Q450 270 900 284T1800 282V300Z" fill="var(--ground)"/>`;
     let grass = "";
     for (let i = 0; i < 26; i++) {
