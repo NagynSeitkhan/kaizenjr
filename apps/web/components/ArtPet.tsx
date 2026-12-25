@@ -17,7 +17,8 @@ interface Stage {
   act(who: string, what: "flip"): void;
   poke(x: number, y: number): void;
   cheer(): void;
-  chomp(): void;
+  chomp(who?: string): void;
+  mouth(who: string): { x: number; y: number } | null;
   stop(): void;
 }
 declare global {
@@ -25,7 +26,7 @@ declare global {
     PetArt?: { stage(canvas: HTMLCanvasElement): Stage };
   }
 }
-export type ArtHandle = Pick<Stage, "poke" | "cheer" | "chomp" | "act">;
+export type ArtHandle = Pick<Stage, "poke" | "cheer" | "chomp" | "act" | "mouth">;
 
 let script: Promise<void> | null = null;
 const ready = () =>
@@ -73,7 +74,8 @@ export function ArtPet({ handle, wear, state }: { handle: Ref<ArtHandle>; wear: 
   useImperativeHandle(handle, () => ({
     poke: (x, y) => stage.current?.poke(x, y),
     cheer: () => stage.current?.cheer(),
-    chomp: () => stage.current?.chomp(),
+    chomp: (who) => stage.current?.chomp(who),
+    mouth: (who) => stage.current?.mouth(who) ?? null,
     act: (who, what) => stage.current?.act(who, what),
   }));
   return <canvas ref={canvas} aria-hidden="true" />;

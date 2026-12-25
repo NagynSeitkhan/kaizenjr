@@ -392,6 +392,7 @@
     const moodOf = a => moods[a.p.id] || mood;
     const act = (a, kind) => { if (a && !still.matches) { a.kind = kind; a.act = performance.now(); } };
     let nextFun = performance.now() + 4000;
+    const hush = () => { nextFun = Math.max(nextFun, performance.now() + 4000); }; // someone has her moment, so the others don't start anything
 
     function draw(now) {
       frame = 0;
@@ -447,14 +448,19 @@
     return {
       show,
       set(next) { ({ mood = mood, moods = moods, asleep = asleep, sleepy = sleepy, flying = flying, cheering = cheering } = next); wake(); },
-      act(id, kind) { act(actors.find(a => a.p.id === id), kind); wake(); },
+      act(id, kind) { hush(); act(actors.find(a => a.p.id === id), kind); wake(); },
+      /* Where on the screen her face is, for food that's about to fly there. */
+      mouth(id) {
+        const a = actors.find(q => q.p.id === id), r = canvas.getBoundingClientRect(); if (!a || !r.width) return null;
+        hush(); return { x: r.left + a.x * r.width / WIDE, y: r.top + (a.y - a.h * .6) * r.width / WIDE };
+      },
       poke(clientX, clientY) {
         const r = canvas.getBoundingClientRect(), x = (clientX - r.left) / r.width * WIDE, y = (clientY - r.top) / r.width * WIDE;
         const a = actors.length && clientX ? actors.reduce((m, q) => (Math.hypot(q.x - x, q.y - q.h / 2 - y) < Math.hypot(m.x - x, m.y - m.h / 2 - y) ? q : m)) : actors[0];
         act(a, Math.random() < .3 ? "spin" : "hop"); wake();
       },
       cheer() { actors.forEach((a, i) => setTimeout(() => act(a, "hop"), i * 90)); wake(); },
-      chomp() { actors.forEach(a => act(a, "chomp")); wake(); },
+      chomp(id) { hush(); (actors.some(a => a.p.id === id) ? actors.filter(a => a.p.id === id) : actors).forEach(a => act(a, "chomp")); wake(); },
       stop() {
         dead = true; cancelAnimationFrame(frame); eyesOn.disconnect(); sized.disconnect(); still.removeEventListener("change", wake);
         canvas.removeEventListener("webglcontextlost", lost); canvas.removeEventListener("webglcontextrestored", back); gl?.getExtension("WEBGL_lose_context")?.loseContext();

@@ -124,8 +124,8 @@ export function Scene({
       setAwake(false);
     }, ms);
   }
-  const squash = (...f: [number, number][]) =>
-    body.current?.animate(f.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), { duration: 150 * f.length, easing: "ease-in-out" }).finished;
+  const squash = (what: Element | null, ...f: [number, number][]) =>
+    what?.animate(f.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), { duration: 150 * f.length, easing: "ease-in-out" }).finished;
 
   useEffect(() => {
     if (!cheer) return;
@@ -143,12 +143,19 @@ export function Scene({
   function flip(who: string) {
     if (own) return art.current?.act(who, "flip");
     if (calm()) return;
-    document
-      .querySelector(`.pet [data-who="${CSS.escape(who)}"] .act`)
-      ?.animate([{ transform: "none" }, { transform: "translateY(-46px) rotate(180deg)" }, { transform: "rotate(360deg)" }], { duration: 950, easing: "ease-in-out" });
+    herSpot(who)?.animate([{ transform: "none" }, { transform: "translateY(-46px) rotate(180deg)" }, { transform: "rotate(360deg)" }], { duration: 950, easing: "ease-in-out" });
   }
 
-  // Food flies into the pet's mouth, one thing at a time, so quick clicks line up.
+  // Where she is, or null if she hasn't joined the squad yet. A plant and things without a girl use the middle.
+  const herSpot = (who: string) => document.querySelector(`.pet [data-who="${CSS.escape(who)}"] .act`);
+  function mouthOf(who?: string) {
+    if (!who) return null;
+    if (own) return art.current?.mouth(who) ?? null;
+    const r = herSpot(who)?.getBoundingClientRect();
+    return r && r.width > 8 ? { x: r.x + r.width / 2, y: r.y + r.height * 0.6 } : null;
+  }
+
+  // Food flies into the mouth of whoever has the job, one thing at a time, so quick clicks line up.
   const eat = useRef<(m: Meal) => Promise<void>>(async () => undefined);
   eat.current = async ({ text, left, top, last, who }) => {
     if (!calm() && mouth.current) {
@@ -157,7 +164,8 @@ export function Scene({
       card.style.top = `${top}px`;
       document.querySelector(".dash")?.append(card);
       setEating(true);
-      const m = mouth.current.getBoundingClientRect();
+      const her = mouthOf(who);
+      const m = her ?? mouth.current.getBoundingClientRect();
       const dx = m.x - left - card.offsetWidth / 2;
       const dy = (m.y > 0 ? m.y : -80) - top - card.offsetHeight / 2;
       await card.animate(
@@ -171,8 +179,10 @@ export function Scene({
       card.remove();
       setEating(false);
       say(pick(YUM));
-      art.current?.chomp();
-      await squash([1, 1], [1.1, 0.88], [0.96, 1.05], [1.07, 0.93], [1, 1]);
+      art.current?.chomp(her ? who : undefined);
+      const bites: [number, number][] = [[1, 1], [1.1, 0.88], [0.96, 1.05], [1.07, 0.93], [1, 1]];
+      if (own) await new Promise((r) => setTimeout(r, 750));
+      else await squash(her && who ? herSpot(who) : body.current, ...bites);
       if (who) flip(who);
       if (last) {
         if (who) await new Promise((r) => setTimeout(r, 900));
@@ -231,7 +241,7 @@ export function Scene({
 
   function poke(e: MouseEvent) {
     art.current?.poke(e.clientX, e.clientY);
-    if (!calm()) void squash([1, 1], [1.12, 0.85], [0.94, 1.08], [1, 1]);
+    if (!calm()) void squash(body.current, [1, 1], [1.12, 0.85], [0.94, 1.08], [1, 1]);
     if (sleeping) {
       setAwake(true);
       say("It's late. The essay can wait. Sleep can't.");

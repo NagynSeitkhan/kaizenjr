@@ -33,9 +33,10 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
             <summary>Set up Sleep Focus</summary>
             <ol className="steps">
               <li>Open this page on your iPhone and copy the first link.</li>
-              <li>In the Shortcuts app, open Automation, tap the plus and choose Sleep. On an older iPhone it can be under Focus.</li>
-              <li>Pick “Is Turned On” only, and “Run Immediately”. Tap Next.</li>
-              <li>Make a new blank automation, add “Get Contents of URL” and paste the link. Tap Done.</li>
+              <li>In the Shortcuts app, open Automation, tap the plus and choose Sleep, “Is Turned On” only.</li>
+              <li>If it asks what you want your shortcut to do, you don’t have to describe anything. Add an action yourself (“Add Action” or “Edit”), search for “Get Contents of URL” and pick it.</li>
+              <li>Tap the grey “URL” in it, paste the link and save.</li>
+              <li>Let it run by itself: turn off “Confirm Before Run”, or pick “Run Immediately” on an older iPhone. If you see “Allow Running When Locked” under Privacy, turn that on too.</li>
               <li>Do it all again with the second link and “Is Turned Off”.</li>
             </ol>
             <div className="row">
