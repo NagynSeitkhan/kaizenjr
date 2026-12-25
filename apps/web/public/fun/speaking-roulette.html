@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Recordings can't leave this page: every outside connection except the fonts is blocked. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Speaking roulette</title>
+<!-- Every outside connection except the fonts is blocked. Recordings stay in this browser. On the dashboard the list
+     of what you practised (question, length, what to fix) is saved there, never the sound. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' file:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; img-src data:; connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Speaking practice</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
 <style>
   :root { --wall: #9edccb; --desk: #f4795b; --edge: #d9583a; --ink: #15323a; --paper: #fff; --sun: #ffe27a; --soft: #e6f5f0; --mid: #4d686f; --head: "Bricolage Grotesque", "Segoe UI", sans-serif; }
@@ -54,6 +55,28 @@
   textarea { width: 100%; border: 2px solid var(--ink); border-radius: 10px; padding: .6rem .8rem; background: #fff; resize: vertical; margin-top: .35rem; font-weight: 400; }
   select { border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: .65rem .8rem; }
 
+  .where { font-weight: 700; color: var(--mid); margin-bottom: .5rem; }
+  #question { outline: 0; }
+  .parts { list-style: none; margin: 1.1rem 0 0; padding: 0; }
+  .parts li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; border-top: 2px solid #dcebe6; }
+  .parts li:last-child { border-bottom: 2px solid #dcebe6; }
+  .parts b { display: block; font-family: var(--head); font-size: 1.2rem; }
+  .parts .btn { flex: none; padding: .5rem .95rem; font-size: 1rem; }
+  .tick { font: 700 .95rem/1 "Atkinson Hyperlegible", sans-serif; background: var(--wall); border-radius: 6px; padding: .2rem .5rem; margin-left: .6rem; }
+  .switch { display: flex; align-items: center; gap: .6rem; margin-top: 1.2rem; font-weight: 700; } .switch input { width: 20px; height: 20px; accent-color: var(--ink); }
+  .spin { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.4rem; } .spin select, .spin .btn { padding: .5rem .8rem; font-size: 1rem; }
+  .tabs { display: flex; gap: .5rem; margin-bottom: 1.1rem; } .tabs button { background: var(--soft); border: 0; border-radius: 10px; padding: .5rem 1rem; font-weight: 700; } .tabs [aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .asked { margin: .5rem 0 0; padding: 0; list-style: none; display: grid; gap: .45rem; } .asked li { display: flex; gap: .7rem; align-items: baseline; }
+  .asked button { flex: none; background: var(--soft); border: 0; border-radius: 8px; padding: .25rem .6rem; font-weight: 700; font-variant-numeric: tabular-nums; } .asked button:hover { background: var(--sun); }
+  .band select { display: block; margin-top: .35rem; }
+
+  /* Whoever has the speaking job asks the questions */
+  #girl { width: min(270px, 66%); transform-origin: 50% 100%; transform: scale(calc(1 - var(--v, 0) * .03), calc(1 + var(--v, 0) * .07)); transition: transform .12s linear; }
+  #girl :is(img, svg) { display: block; width: 100%; max-height: 330px; object-fit: contain; overflow: visible; }
+  #girl .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; } #girl .trail, #girl .face { display: none; }
+  #girl .f-okay { display: block; } #girl[data-mood="done"] .f-okay { display: none; } #girl[data-mood="done"] .f-thriving { display: block; }
+  #girl.flip > * { animation: flip 1s ease-in-out; } @keyframes flip { 45% { transform: translateY(-46px) rotate(180deg); } 100% { transform: rotate(360deg); } }
+
   /* Wall clock */
   .clock { position: relative; width: 168px; height: 168px; }
   .clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -90,9 +113,9 @@
     header { flex-wrap: nowrap; } header h1 { font-size: 1.3rem; } select { padding: .45rem .6rem; min-width: 0; font-size: 1rem; }
     .stage { grid-template-columns: minmax(0, 1fr); margin: 0; }
     .left { grid-template-columns: 116px minmax(0, 1fr); gap: 1rem; align-items: center; height: 170px; justify-items: start; }
-    #bunny { width: 116px; order: -1; align-self: end; }
+    #bunny, #girl { width: 116px; order: -1; align-self: end; } #girl :is(img, svg) { max-height: 150px; }
     .bubble { font-size: 1.05rem; padding: .7rem .9rem; } .bubble::after { left: -12px; bottom: 50%; margin: 0 0 -10px; border: 10px solid transparent; border-right: 14px solid #fff; border-left: 0; }
-    .left.timed { grid-template-columns: 84px minmax(0, 1fr) 92px; gap: .8rem; } .left.timed #bunny { width: 84px; } .left.timed .bubble { font-size: 1rem; padding: .6rem .7rem; }
+    .left.timed { grid-template-columns: 84px minmax(0, 1fr) 92px; gap: .8rem; } .left.timed :is(#bunny, #girl) { width: 84px; } .left.timed .bubble { font-size: 1rem; padding: .6rem .7rem; }
     .clock { width: 92px; height: 92px; order: 1; } .clock b { font-size: 1.6rem; } .clock .half { display: none; }
     .paper { padding: 1.25rem 1.1rem; } .points, .last { font-size: 1.1rem; }
     .shelf { padding: 2rem 1rem 3rem; } .take { grid-template-columns: minmax(0, 1fr); }
@@ -102,11 +125,12 @@
 </head>
 <body>
 <section class="room">
-  <header><h1>Speaking roulette</h1><select id="topic" aria-label="Kind of card"></select></header>
+  <header><h1>Speaking practice</h1><select id="topic" aria-label="Kind of card"></select></header>
   <div class="stage">
     <div class="left" id="left">
       <div class="clock" id="clock" hidden role="timer"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff" stroke="#15323a" stroke-width="3"/><circle id="arc" cx="50" cy="50" r="39" fill="none" stroke="#f4795b" stroke-width="7" pathLength="100" stroke-dasharray="0 100"/><path id="halfTick" d="M4 50h12" stroke="#15323a" stroke-width="3"/></svg><b id="time">1:00</b><span class="half" id="half"></span></div>
       <p class="bubble" id="bubble" role="status"></p>
+      <div id="girl" data-mood="idle" hidden></div>
       <svg id="bunny" viewBox="0 0 220 230" data-mood="idle" role="img" aria-label="The bunny examiner">
         <g class="ear earL"><path d="M66 92C40 60 38 8 60 4s40 44 38 84z" fill="#fff" stroke="#15323a" stroke-width="4"/><path d="M71 78C58 52 55 24 62 20s20 26 22 56z" fill="#ffb9b0"/></g>
         <g class="ear earR"><path d="M154 92c26-32 28-84 6-88s-40 44-38 84z" fill="#fff" stroke="#15323a" stroke-width="4"/><path d="M149 78c13-26 16-54 9-58s-20 26-22 56z" fill="#ffb9b0"/></g>
@@ -124,64 +148,56 @@
     <div class="paper" id="paper"></div>
   </div>
 </section>
-<section class="shelf" id="shelf" hidden><h2 id="shelfTitle"></h2><div id="takes"></div></section>
+<section class="shelf" id="shelf" hidden><h2 id="shelfTitle"></h2><p id="total"></p><div id="takes"></div></section>
 <audio id="audio" hidden></audio>
+<script src="speaking-cards.js"></script>
 <script>
 "use strict";
-/* kind | question | point | point | point | last line | follow-up questions... */
-const CARDS = `
-People|Describe a person who taught you something useful|who this person is|what they taught you|how they taught it|and explain why it is still useful to you|What makes someone a good teacher?|Do people learn better from teachers or from friends?|Will technology ever replace teachers?
-People|Describe someone in your family you enjoy spending time with|who this person is|how often you see each other|what you do together|and explain why you enjoy their company|How has family life changed in your country?|Is it better to live with parents or alone as a young adult?|What can older people teach younger people?
-People|Describe a person you know who works very hard|who this person is|what kind of work they do|how you know them|and explain how you feel about the way they work|Is hard work more important than talent?|Why do some people work too much?|How can companies help workers rest?
-People|Describe a friend who is very different from you|who this friend is|how you met|how you are different|and explain why you are still good friends|What makes a friendship last?|Is it easy to make friends as an adult?|Are online friendships as real as others?
-People|Describe a famous person you would like to have dinner with|who this person is|what they are known for|what you would ask them|and explain why you chose this person|Why are people so interested in celebrities?|Should famous people be role models?|How has social media changed fame?
-People|Describe a person who gave you good advice|who this person is|what the advice was|what you did after hearing it|and explain how the advice helped you|Who do young people ask for advice?|When is it better not to follow advice?|Should professionals or friends help with career choices?
-Places|Describe a place where you can relax|where it is|how often you go there|what you do there|and explain why it helps you relax|Why is it hard for people to relax today?|Do cities have enough quiet places?|Is watching a screen a good way to rest?
-Places|Describe a city you would like to live in for a year|where the city is|what you know about it|what you would do there|and explain why you want to live there|What makes a city good to live in?|Why do young people move to big cities?|What problems do growing cities have?
-Places|Describe a place you know that is very noisy|where it is|when you go there|what makes it so noisy|and explain how you feel when you are there|Is noise a real problem in cities?|Who should control noise levels?|Why do some people like noisy places?
-Places|Describe a building you find interesting|where it is|what it looks like|what it is used for|and explain why it interests you|Should old buildings be protected?|How are modern homes different from older ones?|Does the design of a building affect how people feel?
-Places|Describe a cafe or restaurant you like|where it is|what you usually order|who you go with|and explain why you like it|Why do people enjoy eating out?|Are traditional dishes becoming less popular?|What makes a small business succeed?
-Places|Describe a natural place in your country that visitors should see|where it is|how to get there|what people can do there|and explain why it is worth visiting|How can tourism damage nature?|Should people pay to enter natural parks?|Why do city people like going to nature?
-Things|Describe something you own that you use every day|what it is|how you got it|what you use it for|and explain how life would be without it|Do people own too many things?|Why do people want the newest products?|Is it better to repair things or replace them?
-Things|Describe a gift you enjoyed giving|what it was|who you gave it to|how you chose it|and explain why you enjoyed giving it|When do people give gifts in your country?|Is an expensive gift a better gift?|Do children receive too many presents?
-Things|Describe an app or website that helps you|what it is|how you found it|how you use it|and explain why it is helpful|How have apps changed daily life?|Should children have limits on screen time?|What risks come with sharing data online?
-Things|Describe something you saved money to buy|what it was|how long you saved|how you felt when you bought it|and explain if it was worth the wait|Should children learn about money at school?|Why do some people find it hard to save?|Does buying things make people happy?
-Things|Describe a piece of clothing you like wearing|what it looks like|where you got it|when you wear it|and explain why you like it so much|Do clothes show who we are?|Should schools have uniforms?|What are the problems with fast fashion?
-Things|Describe a meal you can cook well|what it is|how you learned to make it|who you cook it for|and explain why you like making it|Should everyone learn to cook?|Why do people cook less than before?|How do eating habits differ between generations?
-Experiences|Describe a time when you had to wait for something|what you were waiting for|how long you waited|what you did while waiting|and explain how you felt about it|Are people less patient than before?|How can businesses make waiting easier?|Can waiting be good for us?
-Experiences|Describe a time you helped someone|who you helped|what the problem was|how you helped|and explain how you felt afterwards|Why do some people like to volunteer?|Do people in cities help each other less?|Should schools teach children to help others?
-Experiences|Describe a time you made a mistake and learned from it|what the mistake was|when it happened|what you did about it|and explain what you learned|Why are people afraid of mistakes?|Do we learn more from success or failure?|How should managers react to mistakes?
-Experiences|Describe a journey that did not go as planned|where you were going|who you were with|what went wrong|and explain how you felt at the end|What makes a trip stressful?|Do people prefer planned or free trips?|How will travel change in the future?
-Experiences|Describe a time you were very busy|when it was|what you had to do|how you organized your time|and explain how you felt when it was over|Why are people so busy today?|How can people manage time better?|Is being busy a sign of success?
-Experiences|Describe an important decision you made|what the decision was|what your other options were|who helped you decide|and explain if you think it was the right one|Which decisions are hardest for young people?|Is it better to decide fast or slowly?|Should parents make decisions for teenagers?
-Experiences|Describe a time you tried something for the first time|what you tried|where and when it happened|who was with you|and explain if you would do it again|Why do some people avoid new things?|Are young people more open to change?|How can people become more confident?
-Experiences|Describe a celebration you remember well|what the celebration was for|who was there|what people did|and explain why you remember it so well|Why are celebrations important?|Have traditional celebrations changed?|Do people spend too much on them?
-Experiences|Describe a time you received good service|where you were|what you needed|what the person did|and explain why you were happy with it|What does good customer service mean?|Will machines replace people in service jobs?|Why do some companies give poor service?
-Experiences|Describe a time you worked in a team|what the team had to do|who was in it|what your part was|and explain how well the team worked together|What makes a good team leader?|Is it better to work alone or in a group?|How does remote work change teams?
-Ideas|Describe a skill you would like to learn|what the skill is|how you would learn it|how long it would take|and explain why you want to learn it|Which skills will matter most in the future?|Is it harder to learn as an adult?|Can people learn everything online?
-Ideas|Describe a goal you want to reach in the next few years|what the goal is|when you decided on it|what you need to do|and explain why it matters to you|Why do people set goals?|Is it bad to change your goals?|How do goals change with age?
-Ideas|Describe a habit you would like to change|what the habit is|when it started|what you have tried so far|and explain why you want to change it|Why are bad habits hard to break?|How do children learn good habits?|Can technology help with healthy habits?
-Ideas|Describe a job you think is important for society|what the job is|what people in it do|what skills it needs|and explain why it is so important|Why are some important jobs badly paid?|Which jobs may disappear?|What matters more, salary or interest?
-Ideas|Describe an invention that changed how people live|what it is|who uses it|what people did before it|and explain why it was such a big change|Do inventions always improve life?|Who should pay for scientific research?|What problem should inventors solve next?
-Ideas|Describe a rule you agree or disagree with|what the rule is|where it applies|what happens if people break it|and explain why you agree or disagree with it|Why do we need rules?|Should children help make rules at home?|Are there too many rules at work?
-Media|Describe a film or series you could watch again|what it is|what it is about|when you first saw it|and explain why you would watch it again|Why do people rewatch the same things?|Are films better at home or in a cinema?|Do films influence how people behave?
-Media|Describe a song that means a lot to you|what the song is|when you first heard it|when you listen to it|and explain why it is special|How does music affect our mood?|Is traditional music still popular?|Why does some music become popular all over the world?
-Media|Describe a book or article that taught you something|what it was|why you read it|what it was about|and explain what you learned from it|Do people read less than before?|Will paper books disappear?|How can parents help children enjoy reading?
-Media|Describe a video you watched online that you liked|what it was about|how you found it|who you shared it with|and explain why you liked it|Why are short videos so popular?|Can people learn well from videos?|How do we know if something online is true?
-Media|Describe an interesting piece of news you heard|what the news was|where you heard it|who you talked about it with|and explain why it was interesting|Where do people get their news today?|Is there too much bad news?|How can we spot fake news?
-Media|Describe a sport or game you enjoy|what it is|how you play or watch it|who you do it with|and explain why you enjoy it|Why are sports important for children?|Are professional players paid too much?|Are video games a kind of sport?
-`.trim().split("\n").map(l => { const [kind, q, a, b, c, last, ...more] = l.split("|"); return { kind, q, points: [a, b, c], last, more }; });
-const PREP = 60, TALK = 120;
+const CARDS = SPEAKING.cards, PREP = 60, LIMIT = { 1: 300, 2: 120, 3: 300 };
+const NAMES = { 1: "Part 1", 2: "Part 2", 3: "Part 3" }, ABOUT = { 1: "Short questions about you", 2: "One card, two minutes", 3: "Bigger questions about the same subject" };
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const say = t => { $("bubble").textContent = t; }, mood = m => { $("bunny").dataset.mood = m; }, ears = v => $("bunny").style.setProperty("--v", v);
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const say = t => { $("bubble").textContent = t; }, mood = m => { $("bunny").dataset.mood = $("girl").dataset.mood = m; }, ears = v => { for (const id of ["bunny", "girl"]) $(id).style.setProperty("--v", v); };
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), onDashboard = location.pathname.startsWith("/fun/");
+const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const and = l => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`;
 
-/* ---------- Saved takes (in this browser) ---------- */
-let db = null, takes = [];
+/* ---------- What's saved ----------
+   Recordings stay in this browser, in "takes". "log" is the list of what you practised, without sound.
+   On the dashboard that list is the same on all your devices. */
+let db = null, takes = [], log = [], agreed = null, sync = null;
 const open = () => new Promise((ok, no) => { const r = indexedDB.open("speaking-roulette", 1); r.onupgradeneeded = () => r.result.createObjectStore("takes", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const tx = (mode, fn) => new Promise((ok, no) => { const t = db.transaction("takes", mode), r = fn(t.objectStore("takes")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); });
 async function store(t) { if (db) try { await tx("readwrite", s => s.put(t)); return true; } catch {} return false; }
+const LOG = "speaking-log-v1", text = (x, max) => (typeof x === "string" ? x.slice(0, max) : ""), number = x => (Number.isFinite(x) ? x : 0);
+const cleanLog = x => (Array.isArray(x?.list) ? x.list : []).filter(e => e && typeof e.id === "string" && [1, 2, 3].includes(e.part) && /^\d{4}-\d\d-\d\d$/.test(e.day)).map(e => ({
+  id: e.id, at: number(e.at), day: e.day, part: e.part, set: text(e.set, 40) || e.id, daily: !!e.daily, q: text(e.q, 300), secs: Math.max(0, number(e.secs)), count: number(e.count),
+  pauses: Number.isInteger(e.pauses) ? e.pauses : -1, fix: text(e.fix, 1000), band: e.band >= 1 && e.band <= 9 && Number.isInteger(e.band * 2) ? e.band : 0 }));
+const doc = () => ({ v: 1, list: log });
+function persist() { try { localStorage.setItem(LOG, JSON.stringify(doc())); if (agreed) localStorage.setItem(LOG + "-sync", JSON.stringify(agreed)); } catch {} }
+function changed() { persist(); sync?.changed(); }
+const entry = t => log.find(e => e.id === String(t.id));
+const entryOf = t => ({ id: String(t.id), at: t.id, day: dayOf(new Date(t.id)), part: t.part || 2, set: String(t.set || t.id), daily: !!t.daily, q: t.q, secs: Math.round(t.secs * 10) / 10, count: t.qs?.length ?? 0, pauses: t.clear ? t.pauses.length : -1, fix: t.fix || "", band: 0 });
+
+/* ---------- Who's asking ----------
+   On the dashboard it's whoever has the speaking job, and she hears when you're done. */
+let pet = null, art = [], frame = null; const waiting = [];
+const tellPet = m => { if (!onDashboard) return; if (pet) frame.contentWindow.postMessage(m, location.origin); else waiting.push(m); };
+function drawGirl() {
+  const who = pet?.asks?.who, face = pet?.asks?.face, src = art.find(p => p.id === who)?.src, on = !!(face || src);
+  $("bunny").toggleAttribute("hidden", on); $("girl").hidden = !on;
+  if (src) $("girl").replaceChildren(Object.assign(new Image(), { src, alt: "" }));
+  else if (face) $("girl").innerHTML = `<svg viewBox="-120 -248 240 262" aria-hidden="true">${face}</svg>`;
+}
+function meetPet() {
+  frame = Object.assign(document.createElement("iframe"), { src: "/fun/habit-pet.html?today", hidden: true, title: "Study pet" });
+  addEventListener("message", e => {
+    if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
+    if (e.data?.type === "art") { art = e.data.parts; drawGirl(); }
+    if (e.data?.type === "pet") { const topic = pet?.topic; pet = e.data.pet; waiting.splice(0).forEach(tellPet); drawGirl(); if (state === "home" && topic !== pet.topic) home(); }
+  });
+  document.body.append(frame);
+}
 
 /* ---------- Sound ---------- */
 let ctx, stream, recorder, chunks = [], meter;
@@ -192,25 +208,60 @@ async function mic() {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); return true; } catch { stream = null; return false; }
 }
 function micOff() { stream?.getTracks().forEach(t => t.stop()); stream = null; meter = null; ears(0); }
+/* Off until you turn it on. Then the questions are also read out. */
+let aloud = false; try { aloud = localStorage.getItem("speaking-aloud") === "on"; } catch {}
+function readOut(q) {
+  if (!window.speechSynthesis) return; speechSynthesis.cancel(); if (!aloud) return;
+  const u = new SpeechSynthesisUtterance(q), all = speechSynthesis.getVoices(), v = all.find(v => /en-GB/i.test(v.lang)) || all.find(v => /^en/i.test(v.lang));
+  u.lang = v?.lang || "en-GB"; if (v) u.voice = v; u.rate = .95; speechSynthesis.speak(u);
+}
 /* Loudness every tenth of a second, then pauses: 2 seconds or more of quiet between words. */
-async function listen(blob) {
+async function listen(blob, marks = []) {
   const buf = await audioCtx().decodeAudioData(await blob.arrayBuffer()), d = buf.getChannelData(0), n = Math.floor(buf.sampleRate / 10), lv = [];
   for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += d[k] * d[k]; lv.push(Math.sqrt(s / n)); }
   const sorted = [...lv].sort((a, b) => a - b), low = sorted[Math.floor(lv.length * .1)] || 0, high = sorted[Math.floor(lv.length * .9)] || 0;
   const clear = high > .004 && high > low * 1.6, cut = low + (high - low) * .15, first = lv.findIndex(v => v > cut), last = lv.findLastIndex(v => v > cut), pauses = [];
   if (clear) for (let i = first, from = -1; i <= last; i++) { if (lv[i] <= cut) { if (from < 0) from = i; } else { if (from >= 0 && i - from >= 20) pauses.push([from / 10, i / 10]); from = -1; } }
-  return { levels: lv.map(v => +(v / (sorted.at(-1) || 1)).toFixed(3)), secs: buf.duration, pauses, clear, start: first < 0 ? 0 : first / 10 };
+  return { levels: lv.map(v => +(v / (sorted.at(-1) || 1)).toFixed(3)), secs: buf.duration, pauses: withoutReading(pauses, marks), clear, start: first < 0 ? 0 : first / 10 };
 }
+/* Quiet while a new question comes up is you reading it. It only counts when it takes longer than 5 seconds. */
+const withoutReading = (pauses, marks) => pauses.flatMap(([a, b]) => { const m = marks.findLast(m => m >= a - .3 && m <= b); return m === undefined ? [[a, b]] : b - m > 5 ? [[Math.max(a, m), b]] : []; });
 
-/* ---------- The round ---------- */
-let card = null, state = "home", timer = 0, t0 = 0, notes = "", canRecord = true, seen = new Set(), current = null;
+/* ---------- The practice ---------- */
+let card = null, state = "home", timer = 0, t0 = 0, notes = "", canRecord = true, seen = new Set(), current = null, run_ = null;
 $("topic").innerHTML = ["Any card", ...new Set(CARDS.map(c => c.kind))].map(k => `<option>${k}</option>`).join("");
 const face = c => `<h2 class="q">${esc(c.q)}</h2><p class="lead">You should say:</p><ul class="points">${c.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul><p class="last">${esc(c.last)}.</p>`;
-function screen(s, html, focus) { state = s; $("paper").innerHTML = html; $("clock").hidden = s !== "prep" && s !== "talk"; $("left").classList.toggle("timed", !$("clock").hidden); $("topic").hidden = s !== "home" && s !== "review"; $("shelf").hidden = !takes.length || s === "prep" || s === "talk" || s === "spin"; if (focus) $(focus)?.focus({ preventScroll: true }); }
+const BUSY = ["prep", "talk", "ask", "saving", "between", "spin"];
+function screen(s, html, focus) { keepTopic(); state = s; $("paper").innerHTML = html; $("clock").hidden = !["prep", "talk", "ask"].includes(s); $("left").classList.toggle("timed", !$("clock").hidden); $("shelf").hidden = !log.length || BUSY.includes(s); if (focus) $(focus)?.focus({ preventScroll: true }); }
+const todays = () => SPEAKING.today(dayOf(), pet?.topic);
+const doneToday = () => [1, 2, 3].filter(p => log.some(e => e.day === dayOf() && e.daily && e.part === p));
 function home() {
-  stopAudio(); mood("idle"); say(takes.length ? "Back again? I like that." : "Hello! Ready when you are.");
-  screen("home", `<h2>One card. One minute to think. Two minutes to talk.</h2><p class="lead">Just like Part 2 of the real IELTS speaking test. I record you, so you can listen back afterwards.</p><div class="acts"><button class="btn big" id="spin">Spin a card</button></div><p class="small">Your browser will ask to use your microphone. Recordings stay in this browser and are never sent anywhere. These are practice cards in the IELTS style, not official ones.</p>`);
-  $("spin").onclick = () => spin();
+  stopAudio(); mood("idle"); const t = todays(), done = doneToday(), left = [1, 2, 3].filter(p => !done.includes(p));
+  say(!left.length ? "All three parts! See you tomorrow." : done.length ? "Good start. Shall we do the rest?" : log.length ? "Ready? I have new questions." : "Hello! Ready when you are.");
+  const about = { 1: and(t.part1.map(p => p.topic.toLowerCase().replace(/^your/, "your"))), 2: t.card.q, 3: ABOUT[3] };
+  screen("home", `<h2>Today’s speaking</h2>
+    <ol class="parts">${[1, 2, 3].map(p => `<li class="${done.includes(p) ? "did" : ""}"><div><b>${NAMES[p]}${done.includes(p) ? '<span class="tick">done</span>' : ""}</b><span>${esc(about[p][0].toUpperCase() + about[p].slice(1))}</span></div><button class="btn plain" data-part="${p}">${done.includes(p) ? "Again" : "Only this"}</button></li>`).join("")}</ol>
+    <div class="acts"><button class="btn big" id="all">${!left.length ? "Do all three again" : done.length ? `Do ${and(left.map(p => NAMES[p]))}` : "Start all three parts"}</button><span class="small" style="margin:0">${!done.length || !left.length ? "11 to 14 minutes, like the test" : ""}</span></div>
+    <label class="switch"><input type="checkbox" id="aloud"${aloud ? " checked" : ""}> Read the questions out loud</label>
+    <div class="spin"><b>Or try a random Part 2 card</b></div>
+    <p class="small">Your browser will ask to use your microphone. Recordings stay in this browser and are never sent anywhere. I wrote these questions in the style of the test, they’re not official ones.</p>`);
+  $("paper").querySelector(".spin").append($("topic"), Object.assign(document.createElement("button"), { className: "btn plain", id: "spin", textContent: "Spin", onclick: () => spin() }));
+  $("all").onclick = () => begin(left.length ? left : [1, 2, 3], { daily: true });
+  $("paper").querySelectorAll("[data-part]").forEach(b => { b.onclick = () => begin([+b.dataset.part], { daily: true }); });
+  $("aloud").onchange = e => { aloud = e.target.checked; try { localStorage.setItem("speaking-aloud", aloud ? "on" : "off"); } catch {} };
+}
+/* The dropdown lives in the page, and home() moves it onto the paper. Keep it when the paper changes. */
+const keepTopic = () => { if ($("paper").contains($("topic"))) { document.querySelector("header").append($("topic")); $("topic").hidden = true; } };
+new MutationObserver(() => { $("topic").hidden = !$("paper").contains($("topic")); }).observe($("paper"), { childList: true });
+
+async function begin(parts, { daily = false, own = null } = {}) {
+  keepTopic(); stopAudio(); state = "spin"; audioCtx(); say("Checking your microphone..."); canRecord = await mic();
+  const t = todays(); run_ = { set: String(Date.now()), parts, i: 0, daily, card: own || t.card, part1: t.part1, did: [] }; card = run_.card; notes = ""; step();
+}
+function step() {
+  const part = run_.parts[run_.i];
+  if (part === 2) return prep();
+  ask(part, part === 1 ? run_.part1.flatMap(p => p.qs.map(q => ({ q, topic: p.topic }))) : run_.card.more.map(q => ({ q, topic: "" })));
 }
 function draw() {
   const k = $("topic").value, pool = CARDS.filter(c => k === "Any card" || c.kind === k);
@@ -219,47 +270,78 @@ function draw() {
 }
 async function spin(again) {
   if (state === "spin") return;
-  stopAudio(); state = "spin"; audioCtx(); say("Checking your microphone..."); canRecord = await mic();
-  const pick = again || draw(); mood("idle");
+  keepTopic(); const pick = again || draw(); mood("idle"); audioCtx(); stopAudio();
   if (!again && !calm.matches) {
     say("Let's see what you get..."); screen("spin", `<h2 class="q" id="reel"></h2>`); $("paper").classList.add("spinning");
     for (let i = 0; i < 16; i++) { $("reel").textContent = CARDS[Math.floor(Math.random() * CARDS.length)].q; await new Promise(r => setTimeout(r, 45 + i * i * .9)); }
     $("paper").classList.remove("spinning");
   }
-  card = pick; seen.add(card.q); notes = ""; prep();
+  seen.add(pick.q); state = "home"; begin([2], { own: pick });
 }
 function run(limit, tick, end) { clearInterval(timer); t0 = performance.now(); const f = () => { const s = (performance.now() - t0) / 1000; if (s >= limit) { clearInterval(timer); end(); } else tick(s); }; f(); timer = setInterval(f, 100); }
+const arc = share => $("arc").setAttribute("stroke-dasharray", `${share * 100} 100`);
 function prep() {
   say(canRecord ? "You have one minute. Write some notes!" : "No microphone, so I can't record you. We can still practice!");
   screen("prep", `${face(card)}<label class="f">Your notes<textarea id="notes" rows="3" placeholder="Keywords only, no full sentences"></textarea></label><div class="acts"><button class="btn" id="go">I'm ready, start now</button><button class="btn plain" id="quit">Stop</button></div>`, "notes");
   $("halfTick").setAttribute("visibility", "hidden"); $("half").textContent = "to prepare"; $("go").onclick = talk; $("quit").onclick = quit;
-  run(PREP, s => { $("time").textContent = clock(Math.ceil(PREP - s)); $("arc").setAttribute("stroke-dasharray", `${(1 - s / PREP) * 100} 100`); }, talk);
+  run(PREP, s => { $("time").textContent = clock(Math.ceil(PREP - s)); arc(1 - s / PREP); }, talk);
 }
-function quit() { clearInterval(timer); if (recorder?.state === "recording") { recorder.onstop = null; recorder.stop(); } micOff(); home(); }
+function quit() { clearInterval(timer); window.speechSynthesis?.cancel(); if (recorder?.state === "recording") { recorder.onstop = null; recorder.stop(); } micOff(); if (run_?.did.length) review(run_.did.at(-1)); else home(); }
+function record() {
+  if (!canRecord) return;
+  chunks = []; recorder = new MediaRecorder(stream); recorder.ondataavailable = e => e.data.size && chunks.push(e.data); recorder.start(1000);
+  const a = audioCtx().createAnalyser(); a.fftSize = 1024; audioCtx().createMediaStreamSource(stream).connect(a); const b = new Float32Array(1024);
+  meter = () => { a.getFloatTimeDomainData(b); return Math.min(1, Math.sqrt(b.reduce((s, v) => s + v * v, 0) / b.length) * 9); };
+}
 function talk() {
   if (state !== "prep") return; clearInterval(timer); notes = $("notes").value; ding();
   say("Go ahead, I'm listening."); mood("listen");
   screen("talk", `${face(card)}${notes.trim() ? `<label class="f">Your notes</label><p style="white-space:pre-wrap">${esc(notes)}</p>` : ""}<div class="acts">${canRecord ? '<span class="rec">Recording</span>' : ""}<button class="btn" id="done">I'm finished</button><button class="btn plain" id="quit">Stop and delete</button></div>`, "done");
-  $("halfTick").setAttribute("visibility", "visible"); $("half").textContent = "of 2:00"; $("done").onclick = finish; $("quit").onclick = quit;
-  if (canRecord) {
-    chunks = []; recorder = new MediaRecorder(stream); recorder.ondataavailable = e => e.data.size && chunks.push(e.data); recorder.start(1000);
-    const a = audioCtx().createAnalyser(); a.fftSize = 1024; audioCtx().createMediaStreamSource(stream).connect(a); const b = new Float32Array(1024);
-    meter = () => { a.getFloatTimeDomainData(b); return Math.min(1, Math.sqrt(b.reduce((s, v) => s + v * v, 0) / b.length) * 9); };
-  }
-  let nudged = 0;
-  run(TALK, s => {
-    $("time").textContent = clock(s); $("arc").setAttribute("stroke-dasharray", `${s / TALK * 100} 100`); if (meter) ears(meter().toFixed(2));
+  $("halfTick").setAttribute("visibility", "visible"); $("half").textContent = "of 2:00"; $("done").onclick = () => finish(); $("quit").onclick = quit;
+  record(); let nudged = 0;
+  run(LIMIT[2], s => {
+    $("time").textContent = clock(s); arc(s / LIMIT[2]); if (meter) ears(meter().toFixed(2));
     if (s > 60 && nudged < 1) { nudged = 1; say("One minute! Keep going."); } if (s > 105 && nudged < 2) { nudged = 2; say("15 seconds left. Wrap it up."); }
-  }, finish);
+  }, () => finish());
 }
-async function finish() {
-  if (state !== "talk") return; state = "saving"; clearInterval(timer);
-  const secs = Math.min(TALK, (performance.now() - t0) / 1000), rec = recorder, had = canRecord; let blob = null;
-  if (had && rec) { await new Promise(r => { rec.onstop = r; if (rec.state === "inactive") r(); else rec.stop(); }); blob = new Blob(chunks, { type: rec.mimeType }); }
-  micOff(); ding(2); mood("done"); say("Thank you! That's the end of Part 2.");
-  const t = { id: Date.now(), q: card.q, notes, secs, blob, levels: null, pauses: [], clear: false, ticks: [], fix: "" };
-  if (blob?.size) try { Object.assign(t, await listen(blob)); } catch {}
-  takes.unshift(t); const ok = await store(t); review(t, !ok);
+/* Parts 1 and 3: one question after another. "at" is when each one came up, so you can jump there later. */
+const NODS = ["Mm-hm.", "I see.", "Interesting.", "Okay, next one.", "Nice."];
+function ask(part, list) {
+  const qs = list.map(x => ({ ...x, at: 0 })), long = part === 1 ? 25 : 45; let i = 0, since = 0, nudged = false;
+  if (part === 3 && run_.did.some(t => t.part === 2)) say("Now let's talk about that a bit more."); else say(canRecord ? (part === 1 ? "Let's start with some questions about you." : "Tell me what you think, and why.") : "No microphone, so I can't record you. We can still practice!");
+  mood("listen");
+  screen("ask", `<p class="where" id="where"></p><h2 class="q" id="question" tabindex="-1"></h2><p class="lead" id="hint">${part === 1 ? "Two or three sentences are enough." : "Give your opinion, a reason and an example."}</p><div class="acts">${canRecord ? '<span class="rec">Recording</span>' : ""}<button class="btn" id="next"></button><button class="btn plain" id="quit">Stop and delete</button></div>`);
+  $("halfTick").setAttribute("visibility", "hidden"); $("half").textContent = "of 5:00"; record();
+  const show = () => {
+    const x = qs[i]; $("where").textContent = `${NAMES[part]}, question ${i + 1} of ${qs.length}${x.topic ? `: ${x.topic}` : ""}`; $("question").textContent = x.q; $("next").textContent = i === qs.length - 1 ? "I'm finished" : "Next question"; readOut(x.q);
+  };
+  run(LIMIT[part], s => {
+    since = s; $("time").textContent = clock(s); arc(s / LIMIT[part]); if (meter) ears(meter().toFixed(2));
+    if (!nudged && s - qs[i].at > long) { nudged = true; say(part === 1 ? "Good. You can take the next one." : "Good point. Finish it and take the next one."); }
+  }, () => end());
+  const end = () => { window.speechSynthesis?.cancel(); finish(qs.slice(0, i + 1)); };
+  $("next").onclick = () => { if (i === qs.length - 1) return end(); i++; nudged = false; qs[i].at = since; say(NODS[i % NODS.length]); show(); };
+  $("quit").onclick = quit; show(); $("next").focus({ preventScroll: true });
+}
+async function finish(qs) {
+  if (state !== "talk" && state !== "ask") return; const part = run_.parts[run_.i], r = run_; state = "saving"; clearInterval(timer);
+  const secs = Math.min(LIMIT[part], (performance.now() - t0) / 1000), rec = recorder; let blob = null;
+  if (canRecord && rec) { await new Promise(ok => { rec.onstop = ok; if (rec.state === "inactive") ok(); else rec.stop(); }); blob = new Blob(chunks, { type: rec.mimeType }); }
+  recorder = null; ears(0); ding(2);
+  const t = { id: Date.now(), part, set: r.set, daily: r.daily, q: part === 1 ? and([...new Set(qs.map(x => x.topic))].map((x, i) => (i ? x.toLowerCase() : x))) : r.card.q, qs, notes: part === 2 ? notes : "", secs, blob, levels: null, pauses: [], clear: false, ticks: [], fix: "" };
+  if (blob?.size) try { Object.assign(t, await listen(blob, qs?.map(x => x.at))); } catch {}
+  takes.unshift(t); log.unshift(entryOf(t)); r.did.push(t); changed(); const ok = await store(t); t.unsaved = !ok;
+  tellPet({ type: "spoke", parts: [1, 2, 3].filter(p => log.some(e => e.day === dayOf() && e.part === p)).join(""), day: dayOf() });
+  if (++r.i < r.parts.length) return between(part, r.parts[r.i], t);
+  micOff(); mood("done"); const all = r.did.length;
+  say(all === 3 ? "That's the end of the speaking test. Well done!" : `Thank you! That's the end of ${NAMES[part]}.`);
+  if (!calm.matches) { $("girl").classList.remove("flip"); void $("girl").offsetWidth; $("girl").classList.add("flip"); }
+  review(r.did[0]);
+}
+function between(was, next, t) {
+  mood("idle"); say(`Thank you. That was ${clock(t.secs)}.`);
+  screen("between", `<h2>${NAMES[next]} is next</h2><p class="lead">${next === 2 ? "You get a card and one minute to write notes. Then you talk for up to two minutes." : "I ask bigger questions about the same subject. Take your time and explain your ideas."}</p><div class="acts"><button class="btn big" id="on">Start ${NAMES[next]}</button><button class="btn plain" id="quit">Stop here</button></div><p class="small">${NAMES[was]} is saved.</p>`, "on");
+  $("on").onclick = step; $("quit").onclick = quit;
 }
 
 /* ---------- Listening back ---------- */
@@ -271,51 +353,80 @@ function wave(t) {
   return `<svg viewBox="0 0 600 72" preserveAspectRatio="none" aria-hidden="true">${bars.join("")}</svg>`;
 }
 function advice(t) {
+  if (t.pauses.length > 3) return "Lots of long pauses. If you get stuck, say something about the next point instead of staying quiet.";
+  if (t.qs) {
+    const each = t.secs / t.qs.length;
+    if (t.part === 1) return each < 8 ? "Short answers. Add a reason or a small example to each one." : each > 28 ? "Long answers for Part 1. Two or three sentences are enough, the examiner wants to ask more." : "Good length for Part 1. Listen back and pick one thing to fix.";
+    return each < 20 ? "Short for Part 3. Say what you think, then why, then give an example." : "Good, you explained your ideas. Listen back and pick one thing to fix.";
+  }
   if (t.secs < 60) return "That was short. In the test, try to keep going until the examiner stops you. An example or a small story helps.";
-  if (t.pauses.length > 3) return "Lots of long pauses. If you get stuck, say something about the next point on the card instead of staying quiet.";
   if (t.secs < 100) return "Good length. With one more example you could fill the whole two minutes.";
   return t.clear && !t.pauses.length ? "Full time and no long pauses. That's what you want on test day!" : "You used the time well. Listen back and pick one thing to fix.";
 }
-function review(t, unsaved) {
-  current = t; stopAudio(); const c = CARDS.find(x => x.q === t.q) || card;
+const BANDS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+function review(t) {
+  keepTopic(); current = t; stopAudio(); const part = t.part || 2, c = CARDS.find(x => x.q === t.q) || card || CARDS[0], e = entry(t), set = takes.filter(x => String(x.set || x.id) === String(t.set || t.id)).sort((a, b) => a.id - b.id);
   const long = t.pauses.reduce((m, [a, b]) => Math.max(m, b - a), 0), all = [...c.points, c.last.replace(/^and /, "")];
-  screen("review", `<h2>${esc(t.q)}</h2>
+  screen("review", `${set.length > 1 ? `<div class="tabs">${set.map(x => `<button data-take="${x.id}" aria-pressed="${x === t}">${NAMES[x.part || 2]}</button>`).join("")}</div>` : ""}<h2>${esc(part === 1 ? `Part 1: ${t.q}` : part === 3 ? `Part 3 after “${t.q}”` : t.q)}</h2>
     ${t.levels ? `<div class="player"><button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M7 4v16l13-8z"/></svg></button><div class="wave">${wave(t)}<input type="range" id="seek" min="0" max="${t.secs}" step="0.1" value="0" aria-label="Position in the recording"></div></div>` : t.blob?.size ? "<p class=\"lead\">I couldn't read this recording, sorry.</p>" : "<p class=\"lead\">No recording this time.</p>"}
     <div class="facts"><span><b>${clock(t.secs)}</b> long</span>${t.levels ? t.clear ? `<span><b>${t.pauses.length}</b> long ${t.pauses.length === 1 ? "pause" : "pauses"}</span>${long ? `<span>longest <b>${long.toFixed(1)}</b> seconds</span>` : ""}` : "<span>Too quiet to count pauses. Move closer to the mic.</span>" : ""}</div>
     <p style="margin-top:.6rem">${advice(t)}</p>
-    <p class="f" style="font-weight:700;margin-top:1.2rem">Listen back. Did you talk about:</p><div class="ticks">${all.map((p, i) => `<label><input type="checkbox" data-i="${i}"${t.ticks.includes(i) ? " checked" : ""}>${esc(p)}</label>`).join("")}</div>
-    <label class="f">One thing to fix next time<textarea id="fix" rows="2" placeholder="Like: I said &quot;very good&quot; five times">${esc(t.fix)}</textarea></label>
-    <details><summary>Part 3 questions about this topic</summary><ul>${c.more.map(q => `<li>${esc(q)}</li>`).join("")}</ul></details>
-    <div class="acts"><button class="btn" id="spin">Spin another card</button><button class="btn plain" id="same">Same card again</button></div>
-    ${unsaved ? '<p class="small">This browser won\'t let me save the recording, so it disappears when you close the page. Open this page in Edge or Chrome to keep your takes.</p>' : t.pauses.length ? '<p class="small">Yellow parts are pauses of 2 seconds or more.</p>' : ""}`);
-  $("spin").onclick = () => spin(); $("same").onclick = () => spin(c); list();
+    ${t.qs ? `<p class="f" style="font-weight:700;margin-top:1.2rem">The questions</p><ol class="asked">${t.qs.map((x, i) => `<li>${t.levels ? `<button data-at="${x.at}" aria-label="Play from question ${i + 1}">${clock(x.at)}</button>` : ""}<span>${esc(x.q)}</span></li>`).join("")}</ol>`
+      : `<p class="f" style="font-weight:700;margin-top:1.2rem">Listen back. Did you talk about:</p><div class="ticks">${all.map((p, i) => `<label><input type="checkbox" data-i="${i}"${t.ticks.includes(i) ? " checked" : ""}>${esc(p)}</label>`).join("")}</div>`}
+    <label class="f">One thing to fix next time<textarea id="fix" rows="2" placeholder="Like: I said &quot;very good&quot; five times">${esc(e?.fix ?? t.fix)}</textarea></label>
+    <label class="f band">How did it feel?<select id="band"><option value="0">No band</option>${BANDS.map(b => `<option value="${b}"${e?.band === b ? " selected" : ""}>About band ${b}</option>`).join("")}</select></label>
+    <div class="acts"><button class="btn" id="home">Back to the start</button>${part === 2 ? '<button class="btn plain" id="same">Same card again</button>' : ""}</div>
+    ${t.unsaved ? '<p class="small">This browser won\'t let me save the recording, so it disappears when you close the page. Open this page in Edge or Chrome to keep your takes.</p>' : t.pauses.length ? '<p class="small">Yellow parts are pauses of 2 seconds or more.</p>' : ""}`);
+  $("home").onclick = () => home(); if ($("same")) $("same").onclick = () => spin(c); list();
+  $("paper").querySelectorAll("[data-take]").forEach(b => { b.onclick = () => review(takes.find(x => x.id === +b.dataset.take)); });
   $("paper").querySelectorAll(".ticks input").forEach(x => x.onchange = () => { t.ticks = [...$("paper").querySelectorAll(".ticks input:checked")].map(i => +i.dataset.i); store(t); });
-  $("fix").oninput = e => { t.fix = e.target.value; clearTimeout(t0fix); t0fix = setTimeout(() => { store(t); list(); }, 400); };
+  $("fix").oninput = ev => { const v = ev.target.value; t.fix = v; clearTimeout(t0fix); t0fix = setTimeout(() => { store(t); const x = entry(t); if (x) { x.fix = v.trim(); changed(); } list(); }, 400); };
+  $("band").onchange = ev => { const band = +ev.target.value, id = String(t.set || t.id), mine = log.filter(x => x.set === id); for (const x of mine) x.band = band; changed(); list(); tellPet({ type: "band", id: `speak-${id}`, day: mine[0]?.day ?? dayOf(), band, note: "Speaking practice" }); };
   if (!t.levels) return;
   const a = $("audio"), icon = on => { $("pi")?.setAttribute("d", on ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M7 4v16l13-8z"); $("play")?.setAttribute("aria-label", on ? "Pause" : "Play"); };
   const bars = [...$("paper").querySelectorAll(".bar")], paint = s => bars.forEach(b => b.setAttribute("fill", +b.getAttribute("x") / 600 <= s / t.secs && s > 0 ? "#f4795b" : "#93aab0"));
   a.src = url = URL.createObjectURL(t.blob);
-  $("play").onclick = () => a.paused ? a.play() : a.pause();
-  $("seek").oninput = e => { a.currentTime = +e.target.value; paint(a.currentTime); };
+  $("play").onclick = () => (a.paused ? a.play().catch(() => {}) : a.pause());
+  $("seek").oninput = ev => { a.currentTime = +ev.target.value; paint(a.currentTime); };
+  $("paper").querySelectorAll("[data-at]").forEach(b => { b.onclick = () => { a.currentTime = +b.dataset.at; a.play().catch(() => {}); }; });
   a.onplay = () => icon(true); a.onpause = () => icon(false); a.onended = () => { icon(false); a.currentTime = 0; };
   a.ontimeupdate = () => { if (current === t && $("seek")) { $("seek").value = a.currentTime; paint(a.currentTime); } };
 }
 let t0fix = 0;
 function list() {
-  $("shelf").hidden = !takes.length; $("shelfTitle").textContent = `Your takes (${takes.length})`;
-  $("takes").innerHTML = takes.map(t => `<div class="take" data-id="${t.id}"><div><h3>${esc(t.q)}</h3><p>${new Date(t.id).toLocaleString("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}, ${clock(t.secs)} long${t.clear ? `, ${t.pauses.length} long ${t.pauses.length === 1 ? "pause" : "pauses"}` : ""}</p>${t.fix ? `<p>To fix: ${esc(t.fix)}</p>` : ""}</div><div class="acts"><button class="btn plain" data-a="open">Open</button>${t.blob?.size ? '<button class="btn plain" data-a="save">Download</button>' : ""}<button class="btn plain" data-a="del">Delete</button></div></div>`).join("");
+  const all = [...log].sort((a, b) => b.at - a.at), time = all.reduce((s, e) => s + e.secs, 0), here = id => takes.find(t => String(t.id) === id);
+  $("shelf").hidden = !log.length || BUSY.includes(state); $("shelfTitle").textContent = `Your practice (${all.length})`; $("total").textContent = `${Math.max(1, Math.round(time / 60))} ${Math.round(time / 60) <= 1 ? "minute" : "minutes"} of speaking so far`;
+  $("takes").innerHTML = all.map(e => { const t = here(e.id); return `<div class="take" data-id="${e.id}"><div><h3>${NAMES[e.part]}: ${esc(e.q)}</h3><p>${new Date(e.at).toLocaleString("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}, ${clock(e.secs)} long${e.pauses >= 0 ? `, ${e.pauses} long ${e.pauses === 1 ? "pause" : "pauses"}` : ""}${e.band ? `, about band ${e.band}` : ""}${t ? "" : ". The recording is on another device"}</p>${e.fix ? `<p>To fix: ${esc(e.fix)}</p>` : ""}</div><div class="acts">${t ? '<button class="btn plain" data-a="open">Open</button>' : ""}${t?.blob?.size ? '<button class="btn plain" data-a="save">Download</button>' : ""}<button class="btn plain" data-a="del">Delete</button></div></div>`; }).join("");
 }
 $("takes").onclick = async e => {
-  const b = e.target.closest("button"); if (!b) return; const t = takes.find(x => x.id === +b.closest(".take").dataset.id);
-  if (b.dataset.a === "open") { mood("idle"); say("Let's hear this one again."); review(t, !db); scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
-  if (b.dataset.a === "save") { const a = document.createElement("a"), u = URL.createObjectURL(t.blob); a.href = u; a.download = `speaking-${new Date(t.id).toISOString().slice(0, 10)}-${t.id % 1e5}.${t.blob.type.includes("mp4") ? "m4a" : "webm"}`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
-  if (b.dataset.a === "del") { if (b.textContent !== "Really delete?") { b.textContent = "Really delete?"; return; } takes = takes.filter(x => x !== t); if (db) await tx("readwrite", s => s.delete(t.id)); list(); if (current === t && state === "review") home(); }
+  const b = e.target.closest("button"); if (!b) return; const { id } = b.closest(".take").dataset, t = takes.find(x => String(x.id) === id);
+  if (b.dataset.a === "open") { mood("idle"); say("Let's hear this one again."); review(t); scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
+  if (b.dataset.a === "save") { const a = document.createElement("a"), u = URL.createObjectURL(t.blob); a.href = u; a.download = `speaking-${new Date(t.id).toISOString().slice(0, 10)}-part${t.part || 2}-${t.id % 1e5}.${t.blob.type.includes("mp4") ? "m4a" : "webm"}`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+  if (b.dataset.a === "del") {
+    if (b.textContent !== "Really delete?") { b.textContent = "Really delete?"; return; }
+    const gone = log.find(x => x.id === id); log = log.filter(x => x.id !== id); changed(); if (gone?.band && !log.some(x => x.set === gone.set)) tellPet({ type: "band", id: `speak-${gone.set}`, day: gone.day, band: 0, note: "" });
+    if (t) { takes = takes.filter(x => x !== t); if (db) await tx("readwrite", s => s.delete(t.id)); }
+    list(); if (current === t && state === "review") home();
+  }
 };
-addEventListener("beforeunload", e => { if (state === "talk") e.preventDefault(); });
-(async () => {
+addEventListener("beforeunload", e => { if (state === "talk" || state === "ask") e.preventDefault(); });
+const started = (async () => {
+  try { const saved = JSON.parse(localStorage.getItem(LOG)); log = cleanLog(saved); agreed = JSON.parse(localStorage.getItem(LOG + "-sync")); } catch {}
+  const first = localStorage.getItem(LOG) === null;
   try { db = await open(); takes = (await tx("readonly", s => s.getAll())).sort((a, b) => b.id - a.id); takes.forEach(t => seen.add(t.q)); } catch { db = null; }
+  if (first) { log = takes.map(entryOf); persist(); } // recordings from before there was a list
   home(); list();
 })();
+function startSync() {
+  const ok = agreed?.version && agreed.base;
+  sync = FunSync.start({
+    key: "speaking", blank: { v: 1, list: [] }, version: ok ? agreed.version : 0, base: ok ? agreed.base : undefined,
+    rules: { fix: FunSync.bothTexts("\n") }, read: () => JSON.parse(JSON.stringify(doc())),
+    busy: () => BUSY.includes(state) || document.activeElement?.id === "fix",
+    keep: (version, base) => { agreed = { version, base }; persist(); },
+    adopt: (next, version, base) => { log = cleanLog(next); agreed = { version, base }; persist(); if (state === "home") home(); list(); }
+  });
+}
 </script>
 <script>
 /* On the dashboard, show a way back to the Fun page. The copy on your PC doesn't need one. */
@@ -324,6 +435,8 @@ if (location.pathname.startsWith("/fun/")) {
   link.id = "toFun"; link.href = "/fun"; link.textContent = "← Fun";
   look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none; background: var(--wall); } #toFun:hover { text-decoration: underline; } .room { min-height: calc(100vh - 44px); min-height: calc(100dvh - 44px); }";
   document.head.append(look); document.body.prepend(link);
+  meetPet();
+  started.then(() => document.head.append(Object.assign(document.createElement("script"), { src: "/fun/sync.js", onload: startSync })));
 }
 </script>
 </body>

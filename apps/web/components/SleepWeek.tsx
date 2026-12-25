@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { hoursText } from "@/lib/sleep";
 
 const DAY = { timeZone: "UTC" } as const;
@@ -9,7 +10,10 @@ export function SleepWeek({ nights }: { nights: { day: string; minutes: number |
   const average = Math.round(known.reduce((a, b) => a + b, 0) / known.length);
   return (
     <section className="panel week-extra" aria-labelledby="sleepH">
-      <h2 id="sleepH">Sleep</h2>
+      <div className="panel-head">
+        <h2 id="sleepH">Sleep</h2>
+        <Link href="/numbers">Sleep and scores</Link>
+      </div>
       <p className="sub">
         {hoursText(average)} a night on average{known.length < nights.length ? `, from ${known.length} ${known.length === 1 ? "night" : "nights"}` : ""}
       </p>

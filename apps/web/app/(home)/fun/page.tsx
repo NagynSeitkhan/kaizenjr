@@ -35,14 +35,42 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
   },
   {
     file: "speaking-roulette",
-    name: "Speaking roulette",
-    about: "A random Part 2 card, two minutes, and a recording to listen back to",
+    name: "Speaking practice",
+    about: "All three parts with new questions every day, and a recording to listen back to",
     icon: (
       <>
         <circle cx="24" cy="26" r="19" fill="#ffd45c" />
         <path d="M24 26V7A19 19 0 0 1 40.500 16.500ZM24 26L40.500 35.500A19 19 0 0 1 24 45ZM24 26L7.500 35.500A19 19 0 0 1 7.500 16.500Z" fill="#1fa2e6" />
         <circle cx="24" cy="26" r="5" fill="#fff" />
         <path d="M24 12L18 2H30Z" fill="#22124d" />
+      </>
+    ),
+  },
+  {
+    file: "numbers",
+    href: "/numbers",
+    name: "Numbers",
+    about: "Do you do better after good sleep? One chart, and everything we counted",
+    icon: (
+      <>
+        <path d="M5 3V43H46" fill="none" stroke="#1fa2e6" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="14" cy="32" r="4.500" fill="#ff4f9e" />
+        <circle cx="22" cy="23" r="4.500" fill="#ff4f9e" />
+        <circle cx="32" cy="26" r="4.500" fill="#ff4f9e" />
+        <circle cx="39" cy="10" r="4.500" fill="#ffd45c" />
+      </>
+    ),
+  },
+  {
+    file: "goals",
+    href: "/goals",
+    name: "2027 board",
+    about: "3 to 5 goals, and the squad asks about them once a month",
+    icon: (
+      <>
+        <rect x="3" y="6" width="42" height="38" rx="4" fill="#fff" stroke="#22124d" strokeWidth="2.500" />
+        <path d="M3 16V10a4 4 0 0 1 4-4H41a4 4 0 0 1 4 4V16Z" fill="#1fa2e6" stroke="#22124d" strokeWidth="2.500" />
+        <path d="M24 39C15 33 13 29 13 26C13 23 15 21 18 21C21 21 23 23 24 25C25 23 27 21 30 21C33 21 35 23 35 26C35 29 33 33 24 39Z" fill="#ff4f9e" />
       </>
     ),
   },
@@ -117,7 +145,7 @@ export default function FunPage() {
           ))}
         </div>
         <p className="aside">
-          The pet, your essays, the albums and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

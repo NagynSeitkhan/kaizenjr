@@ -3,15 +3,20 @@ import { prisma } from "@course-dashboard/db";
 import { AddBar } from "@/components/AddBar";
 import { ComingUp } from "@/components/ComingUp";
 import { ExamGate } from "@/components/ExamGate";
+import { GoalAsk } from "@/components/GoalAsk";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
+import { SpeakToday } from "@/components/SpeakToday";
 import { TodayPanel } from "@/components/TodayPanel";
-import { DAY, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
+import { getBoard } from "@/lib/board";
+import { askMonth, unanswered } from "@/lib/goals";
+import { DAY, dayKey, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
 import { moodleStatus } from "@/lib/moodle";
 import { getPlan } from "@/lib/pet";
 import { getSleep, hoursText, lastNight } from "@/lib/sleep";
+import { getSpeaking, speakingToday } from "@/lib/speaking";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +34,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -46,8 +51,12 @@ export default async function DashboardPage({
     moodleStatus(),
     getPlan(),
     getSleep(),
+    getSpeaking(),
   ]);
+  const today = dayKey(now);
   const night = lastNight(sleep, now);
+  const month = askMonth(today);
+  const goals = month && !query ? await getBoard() : null;
 
   const all = [
     ...deadlines.map((d) => ({ due: d.dueAt as Date | null, item: deadlineItem(d, when(d.dueAt, now)) })),
@@ -90,7 +99,11 @@ export default async function DashboardPage({
           <>
             <AddBar courses={courses} />
             <div className="lists">
-              <TodayPanel slept={night && hoursText(night.minutes)} />
+              <div className="column">
+                <TodayPanel slept={night && hoursText(night.minutes)} />
+                {plan.exam && today < plan.exam.day && <SpeakToday {...speakingToday(speaking, today, plan.speaking(today))} />}
+                {month && goals && unanswered(goals.board, month).length > 0 && <GoalAsk first={goals} month={month} />}
+              </div>
               <section className="panel" aria-labelledby="nextH">
                 <div className="panel-head">
                   <h2 id="nextH">Coming up</h2>

@@ -85,6 +85,17 @@ export async function sendTelegramFile(name: string, content: string, caption: s
   if (!data.ok) throw new Error(`Telegram sendDocument failed: ${data.description ?? "unknown error"}`);
 }
 
+export async function sendTelegramPicture(name: string, png: Uint8Array<ArrayBuffer>, caption: string): Promise<void> {
+  const { token, chatId } = telegramCredentials();
+  const form = new FormData();
+  form.set("chat_id", chatId);
+  form.set("caption", caption);
+  form.set("photo", new Blob([png], { type: "image/png" }), name);
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: form });
+  const data = (await res.json()) as { ok: boolean; description?: string };
+  if (!data.ok) throw new Error(`Telegram sendPhoto failed: ${data.description ?? "unknown error"}`);
+}
+
 export async function answerCallbackQuery(callbackQueryId: string, text?: string): Promise<void> {
   await callTelegram("answerCallbackQuery", { callback_query_id: callbackQueryId, text });
 }

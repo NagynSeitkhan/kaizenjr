@@ -57,7 +57,20 @@ export async function wokeUp(now: number): Promise<string> {
     log.nights[night] = { from: old?.from ?? since, to: now, minutes: (old?.minutes ?? 0) + minutes };
   }
   await keep(log);
+  if (counts) await tellPet(now, log.nights[nightOf(since)].minutes).catch(() => undefined); // the hours are saved either way
   return counts ? `Good morning! You slept ${hoursText(log.nights[nightOf(since)].minutes)}.` : minutes < 20 ? "That was too short to count as sleep." : "That was too long to be one night, so it isn't counted.";
+}
+
+// So the squad knows if it's a sleepy morning. The pet page reads "slept".
+async function tellPet(now: number, minutes: number) {
+  for (let i = 0; i < 5; i++) {
+    const row = await prisma.funSave.findUnique({ where: { key: "habit-pet" } });
+    if (!row) return;
+    const save = JSON.parse(row.value);
+    const value = JSON.stringify({ ...save, v: Math.max(3, save.v ?? 0), slept: { day: dayKey(new Date(now)), minutes, at: now } });
+    const { count } = await prisma.funSave.updateMany({ where: { key: "habit-pet", version: row.version }, data: { value, version: { increment: 1 } } });
+    if (count) return petChanged();
+  }
 }
 
 // The last night, if you woke up from it today.

@@ -76,6 +76,8 @@
   /* Each bunny has her own mood, because each has her own job. */
   body:not([data-mood="asleep"]) .girl[data-mood] .face { display: none; }
   body:not([data-mood="asleep"]) .girl[data-mood="thriving"] .f-thriving, body:not([data-mood="asleep"]) .girl[data-mood="okay"] .f-okay,
+  body[data-rest="short"]:not([data-mood="asleep"]) .girl:is([data-mood="thriving"], [data-mood="okay"]) .face { display: none; }
+  body[data-rest="short"]:not([data-mood="asleep"]) .girl:is([data-mood="thriving"], [data-mood="okay"]) .f-sleepy { display: block; }
   body:not([data-mood="asleep"]) .girl[data-mood="droopy"] .f-droopy, body:not([data-mood="asleep"]) .girl[data-mood="wilted"] .f-wilted { display: block; }
   .act { transform-box: fill-box; transform-origin: center; }
   .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
@@ -123,7 +125,7 @@
   }
   h2 { font: 600 1.6rem/1.2 var(--display); }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .75rem; }
-  .text-btn { background: none; border: 0; padding: .25rem 0; text-decoration: underline; text-underline-offset: 4px; }
+  .text-btn { background: none; border: 0; color: inherit; padding: .25rem 0; text-decoration: underline; text-underline-offset: 4px; }
   .text-btn:hover { color: #fff; text-decoration-thickness: 2px; }
   .btn { background: var(--pale); color: var(--ink); border: 0; border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700; }
   .btn:hover { background: #fff; }
@@ -435,8 +437,9 @@ const cleanJobs = j => Object.fromEntries(Object.keys(JOBS).filter(k => typeof j
 const cleanBed = b => ({ at: /^([01]\d|2[0-3]):[0-5]\d$/.test(b?.at) ? b.at : "", from: isDay(b?.from) ? b.from : "",
   nights: Object.fromEntries(Object.entries(b?.nights || {}).filter(([k, n]) => isDay(k) && Number.isInteger(n?.at)).map(([k, n]) => [k, { at: n.at, ok: !!n.ok }])) });
 const extras = s => ({
-  v: 2, // the dashboard uses this to protect the parts an older open page doesn't know about
-  jobs: { custom: cleanJobs(s?.jobs?.custom), squad: cleanJobs(s?.jobs?.squad) }, cards: isDay(s?.cards) ? s.cards : "", bed: cleanBed(s?.bed),
+  v: 3, // the dashboard uses this to protect the parts an older open page doesn't know about
+  jobs: { custom: cleanJobs(s?.jobs?.custom), squad: cleanJobs(s?.jobs?.squad) }, cards: isDay(s?.cards) ? s.cards : "", spoke: isDay(s?.spoke) ? s.spoke : "",
+  slept: isDay(s?.slept?.day) && s.slept.minutes > 0 && s.slept.at > 0 ? { day: s.slept.day, minutes: Math.round(s.slept.minutes), at: s.slept.at } : { day: "", minutes: 0, at: 0 }, bed: cleanBed(s?.bed),
   wear: Object.fromEntries(UNLOCKS.filter(([id]) => typeof s?.wear?.[id] === "boolean").map(([id]) => [id, s.wear[id]])),
   examDay: Object.fromEntries(Object.keys(EXAM_DAY).map(k => [k, String(s?.examDay?.[k] ?? EXAM_DAY[k]).slice(0, 500)]))
 });
@@ -509,7 +512,8 @@ function vitals() {
   health = Math.min(100, health + r * 25);
   growth += r;
   if (r) streak++;
-  const mood = health >= 75 ? "thriving" : health >= 50 ? "okay" : health >= 25 ? "droopy" : "wilted";
+  let mood = health >= 75 ? "thriving" : health >= 50 ? "okay" : health >= 25 ? "droopy" : "wilted";
+  if (health < 50 && rested() === "well") mood = "okay"; // nobody's grumpy after a good night
   let stage = 0;
   STAGES.forEach((s, i) => { if (growth >= s[0] - 1e-9) stage = i; });
   return { health, growth, streak, mood, stage, r };
@@ -568,13 +572,14 @@ const BACKS = {
   pony: ["M44-152C118-190 146-96 106-44C104-82 84-104 58-112Z", CAP],
   buns: ["M-88-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", "M36-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", CAP]
 };
+const outdoor = svg => `<g class="outdoor">${svg}</g>`;
 const wearOne = (...a) => window.PetArt ? PetArt.wearSvg(...a) : "";
 function girl(m, trail, wear = {}) {
   const c = m.c, on = (k, svg) => (wear[k] ? svg() : "");
   const eye = x => `<ellipse cx="${x}" cy="-88" rx="19" ry="23" fill="${m.c}"/><ellipse cx="${x}" cy="-87" rx="12" ry="16" fill="#2b1420"/><circle cx="${x - 6}" cy="-97" r="6.5" fill="#fff"/><circle cx="${x + 6}" cy="-79" r="3" fill="#fff"/>`;
   const eyes = eye(-32) + eye(32), lid = x => `<path d="M${x - 22}-90v-24h44v24Z" fill="${m.skin}"/><path class="ink" d="M${x - 20}-90h40" fill="none"/>`;
   const ear = (x, side) => `<g transform="translate(${x} -150)"><g class="ear" style="--side: ${side}"><path class="ink" d="M-11 4C-24-26-22-76-2-88C20-80 24-26 11 4Z" fill="#fff"/><path d="M-4-8C-11-30-10-60-1-70C9-60 11-30 4-8Z" fill="${m.c}"/></g></g>`;
-  return `${on("wings", () => wearOne("wing", 0, -34, .95, 0, c) + wearOne("wing", 0, -34, .95, 0, c, true))}<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${m.c}"/>
+  return `${on("umbrella", () => outdoor(wearOne("umbrella", 50, -22, 1.02, 4, c)))}${on("wings", () => wearOne("wing", 0, -34, .95, 0, c) + wearOne("wing", 0, -34, .95, 0, c, true))}<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${m.c}"/>
     ${BACKS[m.back].map(d => `<path class="ink" d="${d}" fill="${m.hair}"/>`).join("")}
     <path class="ink" d="M-12-10V4M12-10V4" fill="none" style="stroke-width: 13"/><path d="M-12-10V-2M12-10V-2" stroke="#fff" stroke-width="6"/>
     <path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="${m.skin}" stroke-width="8" stroke-linecap="round"/>
@@ -585,9 +590,11 @@ function girl(m, trail, wear = {}) {
     <g class="face f-okay">${eyes}<path class="ink" d="M-10-55q10 9 20 0" fill="none"/></g>
     <g class="face f-droopy">${eyes}${lid(-32)}${lid(32)}<path class="ink" d="M-9-51q9-7 18 0" fill="none"/></g>
     <g class="face f-wilted"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-12-48q12-13 24 0" fill="none"/><path d="M-32-76c9 13 9 21 0 21s-9-8 0-21ZM32-76c9 13 9 21 0 21s-9-8 0-21Z" fill="#6cc3f0"/></g>
+    <g class="face f-sleepy">${eyes}${lid(-32)}${lid(32)}<ellipse class="ink" cy="-50" rx="7" ry="8" fill="#e8506e"/></g>
     <g class="face f-asleep"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-8-52q8 6 16 0" fill="none"/></g>
     <path class="ink" d="M-79-98C-84-152-42-168 0-168C42-168 84-152 79-98C70-116 56-126 42-130C22-116-8-114-28-130C-50-126-68-116-79-98Z" fill="${m.hair}"/>
     <path d="M-62-136Q0-184 62-136" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-62-136Q0-184 62-136" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round"/>
+    ${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, c)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, c)))}
     ${ear(-31, -1)}${ear(31, 1)}
     ${on("stars", () => wearOne("star", -32, -88, .27, 0, c) + wearOne("star", 32, -88, .27, 0, c))}${on("crown", () => wearOne("crown", 0, -160, .62, 0, c))}${on("bow", () => wearOne("bow", 62, -134, .52, 26, c))}${on("stick", () => wearOne("stick", 54, -22, .62, 17, c))}`;
 }
@@ -602,7 +609,7 @@ function petSvg(look, uid, wear = {}) {
   }
   const k = KINDS[look.kind];
   const c = look.color, on = (id, svg) => (wear[id] ? svg() : "");
-  return `${on("wings", () => wearOne("wing", 0, -50, 1.5, 0, c) + wearOne("wing", 0, -50, 1.5, 0, c, true))}<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
+  return `${on("umbrella", () => outdoor(wearOne("umbrella", 88, -22, .92, 7, c)))}${on("wings", () => wearOne("wing", 0, -50, 1.5, 0, c) + wearOne("wing", 0, -50, 1.5, 0, c, true))}<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
     <path d="${k.shape}" fill="${look.color}"/><g clip-path="url(#${uid})">${k.detail}</g>
     <path d="M-72-92C-70-116-56-132-40-140" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
     <g transform="translate(0 ${k.top})">${`<g class="stalk"><path class="leaf" d="${k.leaf}"/><path class="vein" d="${k.vein}"/></g>`.repeat(7)}${`<g class="stalk"><path d="M0 0V-140" stroke="#2f8a4a" stroke-width="5"/><g transform="translate(0 -146)" fill="#fff" stroke="#e7a3b8" stroke-width="2">${[0, 90, 180, 270].map(petal).join("")}<circle r="6" fill="#ffc933" stroke="none"/></g></g>`.repeat(3)}</g>
@@ -614,7 +621,7 @@ function petSvg(look, uid, wear = {}) {
       <g class="face f-wilted"><path class="line" d="M-42-82q11 9 22 0M20-82q11 9 22 0M-46-98l22-10M46-98l-22-10M-17-48q17-18 34 0"/><path d="M-32-70c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0"/></g>
       <g class="face f-asleep"><path class="line" d="M-42-84q11 11 22 0M20-84q11 11 22 0M-9-52q9 8 18 0"/></g>
     </g>
-    <g class="over">${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, c) + wearOne("star", 33, k.face - 85, .28, 0, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, c))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, c))}</g>`;
+    <g class="over">${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, c)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, c) + wearOne("star", 33, k.face - 85, .28, 0, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, c))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, c))}</g>`;
 }
 /* Puts a drawn pet into the right pose for how healthy and grown it is. */
 function pose(root, kind, v) {
@@ -653,7 +660,7 @@ const mainColor = look => look.kind === "custom" ? art.parts[0]?.c || look.color
 function drawPet() {
   document.body.dataset.kind = state.look.kind;
   document.body.style.setProperty("--radish", mainColor(state.look));
-  const wear = wearing(); drawPet.wear = JSON.stringify(wear);
+  const wear = dressed(); drawPet.wear = JSON.stringify(wear);
   $("plant").innerHTML = petSvg(state.look, "petClip", wear);
   document.body.toggleAttribute("data-stage", !!wear.stage);
   drawArt();
@@ -669,7 +676,7 @@ function drawArt() {
   const on = state.look.kind === "custom";
   $("pet").toggleAttribute("hidden", on); $("art").hidden = !on;
   if (small) return tellArt();
-  if (on && window.PetArt) { artStage ??= PetArt.stage($("art")); artStage.show(art.parts, wearing()); }
+  if (on && window.PetArt) { artStage ??= PetArt.stage($("art")); artStage.show(art.parts, dressed()); }
 }
 function useArt(next) {
   art = next;
@@ -743,6 +750,7 @@ function jobState(job) {
     if (list.some(h => state.log[k]?.done.includes(h.id))) last = k;
   }
   for (const x of state.scores) if (x.skill === job && x.date <= today && x.date > last) last = x.date;
+  if (job === "speaking" && state.spoke > last && state.spoke <= today) last = state.spoke;
   if (job === "mistakes" && state.cards > last && state.cards <= today) last = state.cards;
   const since = last || (first && addDays(first, -1)), skipped = since ? Math.max(0, gap(since, today) - 1) : 0, over = state.exam && gap(today, state.exam) <= 1; // no nagging from the day before the exam on
   return { fresh: last === today, skipped: over ? 0 : skipped, text: last === today ? "Done today" : !over && skipped >= 3 ? `Skipped for ${skipped} days` : last ? (gap(last, today) === 1 ? "Done yesterday" : `Done ${gap(last, today)} days ago`) : first ? "Not done yet" : "Not on your list yet" };
@@ -840,11 +848,35 @@ function renderBed() {
 $("bedAt").onchange = e => { const was = state.bed.at; state.bed.at = e.target.value; if (!was || !state.bed.from) state.bed.from = nightNow().key; persist(); line = ""; renderPet(); renderBed(); renderJobs(); };
 $("tuck").onclick = () => tuckIn(true); $("untuck").onclick = () => tuckIn(false);
 let bedPhase;
-function checkBed() { const b = bedNow(), p = b && b.phase + b.text; if (p !== bedPhase) { const first = bedPhase === undefined; bedPhase = p; if (!first) { line = ""; renderPet(); renderBed(); renderJobs(); } } }
+function checkBed() { const b = bedNow(), p = (b ? b.phase + b.text : "") + rested(); if (p !== bedPhase) { const first = bedPhase === undefined; bedPhase = p; if (!first) { line = ""; renderPet(); renderBed(); renderJobs(); } } }
 
 /* ---------- Unlocks ---------- */
 const fullDays = () => Object.keys(state.log).filter(k => k <= today && share(k) === 1).length;
 const wearing = () => { const n = fullDays(); return Object.fromEntries(UNLOCKS.filter(([id, need]) => state.wear[id] && n >= need).map(([id]) => [id, true])); };
+/* What it's like outside. The dashboard keeps the last answer about the weather in this browser. */
+function outside() {
+  if (onDashboard) try { const k = JSON.parse(localStorage.getItem("dash-weather")); if (k?.weather && Date.now() - k.at < 2 * 36e5) return k.weather; } catch {}
+  return null;
+}
+/* Their own outfit, plus what the weather asks for. Not in bed and not on the concert stage. */
+function dressed() {
+  const w = wearing(), o = outside();
+  if (!o || w.stage || bedNow()?.phase === "asleep") return w;
+  if (o.temp <= 0) w.scarf = true;
+  if (o.temp <= -5 && !w.crown) w.hat = true;
+  if (o.falls === "rain") { w.umbrella = true; delete w.stick; } // she has one free hand
+  return w;
+}
+if (onDashboard) addEventListener("storage", e => { if (e.key === "dash-weather" && drawPet.wear !== JSON.stringify(dressed())) renderPet(); });
+
+/* ---------- After a short or a long night ----------
+   Sleep Focus on the iPhone says how long it was. They feel it for the first hours of the day. */
+const hoursText = m => [Math.floor(m / 60) && `${Math.floor(m / 60)} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(" ");
+function rested() {
+  const { day, minutes, at } = state.slept;
+  if (day !== today || today === state.exam || Date.now() - at > 5 * 36e5) return "";
+  return minutes < 360 ? "short" : minutes >= 420 ? "well" : "";
+}
 const ITEM_ART = { bow: c => wearOne("bow", 0, 0, 1, 0, c), stick: c => wearOne("stick", 0, 28, .95, 10, c), stars: c => wearOne("star", -34, 0, .3, 0, c) + wearOne("star", 34, 0, .3, 0, c), crown: c => wearOne("crown", 0, 28, .95, 0, c), wings: c => wearOne("wing", 0, 18, .8, 0, c) + wearOne("wing", 0, 18, .8, 0, c, true),
   stage: () => '<path d="M-70 30H70L82 48H-82Z" fill="#8f7be8"/><path d="M-50-50L-66 30H-10ZM50-50L66 30H10Z" fill="#ffd45c" fill-opacity=".75"/><path d="M-60-50H60" stroke="#fff2f5" stroke-width="8" stroke-linecap="round"/>' };
 function renderItems() {
@@ -913,15 +945,20 @@ function renderPicker() {
 let tell = () => {}, tellNews = () => {};
 let line = "";
 function renderPet(newLine) {
-  const v = vitals(), k = KINDS[state.look.kind], bed = bedNow();
-  v.cast = castNow(v.mood);
+  const v = vitals(), k = KINDS[state.look.kind], bed = bedNow(), rest = rested(), slept = hoursText(state.slept.minutes);
+  if (drawPet.wear !== JSON.stringify(dressed())) drawPet();
+  v.cast = castNow(v.mood); document.body.dataset.rest = rest;
   document.body.dataset.mood = bed?.phase === "asleep" ? "asleep" : v.mood; $("blanket").toggleAttribute("hidden", !bed?.tucked);
   pose($("plant"), state.look.kind, v);
-  artStage?.set({ mood: v.mood, moods: Object.fromEntries(v.cast.map(x => [x.who, x.mood])), flying: flying(v), asleep: bed?.phase === "asleep", sleepy: bed?.phase === "yawn" });
+  artStage?.set({ mood: v.mood, moods: Object.fromEntries(v.cast.map(x => [x.who, x.mood])), flying: flying(v), asleep: bed?.phase === "asleep", sleepy: bed?.phase === "yawn" || rest === "short" });
   if (newLine || !line) {
     const one = list => { const l = list.filter(s => s !== line); return l[Math.floor(Math.random() * l.length)]; };
     const alone = Object.keys(JOBS).filter(j => j !== "sleep").map(j => [j, jobState(j)]).filter(([, s]) => s.skipped >= 3).map(([j, s]) => `No ${JOBS[j].toLowerCase()} for ${s.skipped} days. ${v.cast.length ? "She misses it." : "I noticed."}`);
+    const cold = drawPet.wear.includes("scarf") && outside();
     line = bed?.phase === "asleep" ? "Zzz..." : bed?.phase === "yawn" ? one(["*yawn* Almost bedtime.", "So sleepy. Are you sleepy?", "Phone down soon, okay?", bed.text])
+      : rest === "short" && (!line || Math.random() < .7) ? one([`*yawn* Only ${slept}. Go easy today, okay?`, "*yawn* Small steps today.", "Five more minutes? No? Okay...", `${slept} of sleep. Early night tonight?`])
+      : rest === "well" && (!line || Math.random() < .3) ? one([`Good morning! ${slept} of sleep! We feel amazing!`, `${slept}! Give us the hard stuff!`, "So rested. Let's gooo!"])
+      : cold && Math.random() < .2 ? one([`It's ${String(cold.temp).replace("-", "−")}° out there. Take a hat!`, "Scarves on. It's freezing!"]) : outside()?.falls === "rain" && Math.random() < .2 ? one(["It's raining. Take an umbrella!", "We love our umbrellas."])
       : bed?.phase === "morning" && bed.text && !line ? `Good morning! ${bed.text}` : alone.length && v.r < 1 && Math.random() < .5 ? one(alone) || alone[0] : one(k.says[v.r === 1 ? "full" : v.mood]);
   }
   $("says").textContent = tasksOn(today).length ? line : "Add a habit so I have something to eat.";
@@ -931,6 +968,11 @@ function renderPet(newLine) {
   $("countdown").textContent = left > 1 ? `${left} days to go.` : left === 1 ? "Tomorrow!" : left === 0 ? "It's today. Good luck!" : left < 0 ? "Exam done." : "";
   document.title = `${state.name}, your ${k.noun}`;
   tell();
+}
+/* After a good night everyone jumps, once a day. The front page does its own. */
+function jump() {
+  if (small || rested() !== "well" || localStorage.getItem("dash-jumped") === today) return;
+  localStorage.setItem("dash-jumped", today); setTimeout(() => (state.look.kind === "custom" ? artStage?.cheer() : hop()), 900);
 }
 function hop() {
   const h = $("hopper");
@@ -956,7 +998,6 @@ function toggle(id, on) {
   setToday(on ? [...new Set([...doneToday(), id])] : doneToday().filter(x => x !== id));
   const before = toggle.full ?? 0, now = fullDays(), fresh = UNLOCKS.find(([item, need]) => on && need === now && now > before && !(item in state.wear));
   toggle.full = now; if (fresh) state.wear[fresh[0]] = true;
-  if (drawPet.wear !== JSON.stringify(wearing())) drawPet();
   persist(); renderPet(true); renderDays(); renderCount(); renderJobs(); renderItems();
   if (fresh) { line = `Full day number ${now}! We unlocked ${fresh[2].toLowerCase()}!`; $("says").textContent = line; }
   if (on) { const who = workerFor(id); if (share(today) === 1) sound("party"); else sound(who && crewHere(who) ? "flip" : "nom"); if (share(today) === 1) { hop(); setTimeout(() => flip(who), 750); } else flip(who); tell(id); }
@@ -1056,12 +1097,20 @@ function wrote(kind, day) {
   const h = day === today && open.find(fits);
   if (h) { toggle(h.id, true); renderHabits(); }
 }
-/* Its band is a Writing score here. Changing it there changes it here. */
-function essayBand({ id, day, band, note }) {
-  const old = state.scores.find(x => x.id === id), x = band ? cleanScore({ id, date: day, skill: "writing", band, note }) : null;
-  if (typeof id !== "string" || !id.startsWith("essay-") || (!old && !x)) return;
+/* You practised speaking. "parts" is everything you did today, like "123" for a whole test. */
+function spoke(parts, day) {
+  if (day !== today) return;
+  state.spoke = today;
+  const fits = h => /all 3|3 parts/i.test(h.name) ? parts.length === 3 : parts.includes(h.name.match(/part (\d)/i)?.[1] ?? parts[0]);
+  const h = today !== state.exam && tasksOn(today).find(h => jobOf(h) === "speaking" && !doneToday().includes(h.id) && fits(h));
+  if (h) { toggle(h.id, true); if (!editing) renderHabits(); } else { persist(); renderPet(); renderJobs(); flip(jobMap().speaking); }
+}
+/* A band from the essay desk or the speaking page is a score here. Changing it there changes it here. */
+function bandFrom({ id, day, band, note }) {
+  const skill = { essay: "writing", speak: "speaking" }[String(id).split("-")[0]], old = state.scores.find(x => x.id === id), x = band ? cleanScore({ id, date: day, skill, band, note }) : null;
+  if (!skill || (!old && !x)) return;
   state.scores = old ? state.scores.flatMap(y => y === old ? (x ? [x] : []) : [y]) : [...state.scores, x];
-  persist(); renderScores(); renderPet(); renderJobs(); if (!old) flip(jobMap().writing);
+  persist(); renderScores(); renderPet(); renderJobs(); if (!old && skill === "writing") flip(jobMap().writing);
 }
 const TIMERS = {
   reading: { title: "Reading", options: { "20 min": [["Read and answer", 1200]] } },
@@ -1321,7 +1370,7 @@ document.addEventListener("visibilitychange", () => { checkDay(); checkBed(); })
 let state = null;
 try { state = clean(JSON.parse(localStorage.getItem(KEY))); } catch {}
 if (state) setToday(doneToday()); else state = fresh();
-persist(); drawPet(); renderAll(); checkBed();
+persist(); drawPet(); renderAll(); checkBed(); jump();
 $("scoreDate").value = $("scoreDate").max = today; renderScoreForm(); renderLog();
 
 /* ---------- Syncing, only on the dashboard ---------- */
@@ -1336,7 +1385,7 @@ function startSync() {
   if (saved?.version && saved.base) agreed = saved;
   sync = FunSync.start({
     key: "habit-pet", blank, version: agreed?.version, base: agreed?.base,
-    rules: { start: (a, b) => (a < b ? a : b), cards: (a, b) => (a > b ? a : b), look: a => a, notes: FunSync.bothTexts("\n\n"), title: a => a },
+    rules: { start: (a, b) => (a < b ? a : b), cards: (a, b) => (a > b ? a : b), spoke: (a, b) => (a > b ? a : b), slept: (a, b) => (a.at > b.at ? a : b), look: a => a, notes: FunSync.bothTexts("\n\n"), title: a => a },
     read: () => clean(state),
     busy: () => !!editing || ["name", "exam", "bedAt", "exTime", "exPlace", "exBring"].includes(document.activeElement?.id),
     keep: (version, base) => { agreed = { version, base }; persist(); },
@@ -1371,7 +1420,7 @@ if (location.pathname.startsWith("/fun/")) {
       const what = state.exam === EXAM ? "IELTS" : "your exam", left = state.exam ? gap(today, state.exam) : -1;
       const facts = [left > 1 ? `${left} days until ${what}` : left === 1 ? `${what[0].toUpperCase() + what.slice(1)} is tomorrow!` : left === 0 ? "It's today. Good luck!" : "", $("streak").textContent].filter(Boolean).join(", ");
       const over = plant.querySelector(".over"), body = plant.cloneNode(true), bed = bedNow(); body.querySelector(".over")?.remove();
-      return { name: state.name, kind, mood: v.mood, drawing: body.innerHTML, over: over?.innerHTML ?? "", cast: castNow(v.mood), wear: wearing(), bed, examDone: !!state.exam && today > state.exam, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
+      return { name: state.name, kind, mood: v.mood, drawing: body.innerHTML, over: over?.innerHTML ?? "", cast: castNow(v.mood), wear: dressed(), rest: rested(), topic: tasksOn(today).find(h => jobOf(h) === "speaking" && h.topic)?.topic ?? "", asks: jobMap().speaking ? { who: jobMap().speaking, face: kind === "squad" ? girl(SQUAD[+jobMap().speaking.slice(1)], 0) : "" } : null, bed, examDone: !!state.exam && today > state.exam, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
         top: k.top ?? 0, face: k.face ?? 0, line: $("says").textContent, facts, title: day ? day.title : "", done: doneToday().length, total: ids.length, flying: flying(v) };
     };
     let queued = false, ate = [], sent = null;
@@ -1392,7 +1441,8 @@ if (location.pathname.startsWith("/fun/")) {
       if (e.data?.type === "awake") return sync?.awake?.();
       if (e.data?.type === "sleep") return tuckIn(!!e.data.on);
       if (e.data?.type === "wrote") return wrote(e.data.kind, e.data.day);
-      if (e.data?.type === "band") return essayBand(e.data);
+      if (e.data?.type === "band") return bandFrom(e.data);
+      if (e.data?.type === "spoke") return spoke(String(e.data.parts), e.data.day);
       if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tellArt(true); tell(); }
     });
     tellNews = list => parent.postMessage({ type: "news", list }, location.origin);

@@ -250,6 +250,10 @@
     crown: [["M-48 4L-58-44L-28-20L0-60L28-20L58-44L48 4Q0 16-48 4Z", "#ffd45c", 5], ["M-7-10a7 8 0 1 0 14 0a7 8 0 1 0-14 0ZM-36-8a5 6 0 1 0 10 0a5 6 0 1 0-10 0ZM26-8a5 6 0 1 0 10 0a5 6 0 1 0-10 0Z", "c", 0]],
     stick: [["M-36-52a36 36 0 1 0 72 0a36 36 0 1 0-72 0Z", "c", 0, "", .35], ["M-7 42V-26H7V42Z", "#fff", 4], ["M-25-52a25 25 0 1 0 50 0a25 25 0 1 0-50 0Z", "c", 4], ["M0-39C-17-50-14-63-6-64Q-1-64 0-59Q1-64 6-64C14-63 17-50 0-39Z", "#fff", 0]],
     star: [[STAR, "c", 13, "", .9], ["M-44-14L-14-44", "", 11, "#fff"]],
+    /* For the weather outside. The umbrella's handle starts at 0,0 and goes up behind her. */
+    scarf: [["M10 14L34 10L40 52L16 57Z", "#fff", 5], ["M14 34L37 30L38.500 41L15.500 45Z", "c", 0], ["M-50-12Q0 16 50-12L53 8Q0 36-53 8Z", "#fff", 5], ["M-31-3L-27 18L-14 22L-17 2ZM17 2L14 22L27 18L31-3Z", "c", 0]],
+    hat: [["M-56 6C-58-48 58-48 56 6Z", "c", 5], ["M-24-24V0M0-30V0M24-24V0", "", 4, "rgba(43, 20, 32, .3)"], ["M-60-4Q0-16 60-4L62 16Q0 4-62 16Z", "#fff", 5], ["M-15-42a15 14 0 1 0 30 0a15 14 0 1 0-30 0Z", "#fff", 5]],
+    umbrella: [["M0 0V-236", "", 13], ["M0 0V-236", "", 6, "#fff2f5"], ["M0-6V12Q0 26-13 26Q-24 26-24 14", "", 13], ["M0-6V12Q0 26-13 26Q-24 26-24 14", "", 6, "#ffd45c"], ["M-112-206C-106-296 106-296 112-206Q93-224 75-206Q56-224 37-206Q19-224 0-206Q-19-224-37-206Q-56-224-75-206Q-93-224-112-206Z", "c", 5], ["M-37-206C-36-250-20-268 0-273C20-268 36-250 37-206Q19-224 0-206Q-19-224-37-206Z", "#fff", 5], ["M0-274V-286", "", 9]],
     wing: [["M0 16C-24-6-20-58-74-74C-102-82-122-62-116-40C-106-44-100-42-98-36C-100-22-92-14-82-14C-80-2-70 6-58 4C-46 20-20 28 0 16Z", "#fff", 4, "#8fa3d8"], ["M-84-46C-60-44-40-26-30-6M-68-26C-54-24-42-14-34-2", "", 3, "#c4d0f2"]]
   };
   const INK = "#2b1420";
@@ -272,13 +276,20 @@
     else { let sum = 0, n = 0; for (let y = 0; y < h * .35; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 128) { sum += x; n++; } if (n) mid = sum / n; }
     const x0 = Math.max(0, mid - gap * .8 | 0), x1 = Math.min(w, mid + gap * .8 | 0); let top = 0;
     for (; top < low; top++) { let n = 0; for (let x = x0; x < x1; x++) n += px[(top * w + x) * 4 + 3] > 128; if (n > (x1 - x0) * .6) break; } // thin hairs and ears don't count
-    return { mid, gap, top };
+    /* The chin: straight down from between the eyes for as long as it's skin. A mouth on the way is fine. */
+    const skin = /^#[0-9a-f]{6}$/i.test(part.skin) && [1, 3, 5].map(q => parseInt(part.skin.slice(q, q + 2), 16)); let chin = low + gap * .8;
+    if (two && skin) for (let y = low | 0, last = y; y < Math.min(h, low + gap * 1.4); y++) {
+      const p = (y * w + (mid | 0)) * 4, near = px[p + 3] > 128 && Math.abs(px[p] - skin[0]) + Math.abs(px[p + 1] - skin[1]) + Math.abs(px[p + 2] - skin[2]) < 70;
+      if (near) chin = last = y; else if (y - last > gap * .3) break;
+    }
+    return { mid, gap, top, chin: Math.max(chin, low + gap * .5) };
   }
   /* The character with its outfit on, on a bigger canvas so a crown or wings have room. */
-  const SIDE = .32, OVER = .3;
+  const SIDE = .32, OVER = .3, roomy = wear => (wear.umbrella ? .62 : OVER);
   function dressUp(cv, part, wear, head) {
-    const { w, h } = part, big = canvasOf(Math.round(w * (1 + SIDE * 2)), Math.round(h * (1 + OVER))), cx = big.getContext("2d"), c = part.c || "#f2619c", { mid, gap, top } = head;
-    cx.translate(w * SIDE, h * OVER);
+    const { w, h } = part, over = roomy(wear), big = canvasOf(Math.round(w * (1 + SIDE * 2)), Math.round(h * (1 + over))), cx = big.getContext("2d"), c = part.c || "#f2619c", { mid, gap, top, chin } = head;
+    cx.translate(w * SIDE, h * over);
+    if (wear.umbrella) { const x = mid + gap * .5, y = Math.min(h * .82, chin + gap * .8), k = Math.min((y - top + gap * .35) / 236, (y + h * over) / 292); paint(cx, "umbrella", x, y, k * .92, 0, c); }
     if (wear.wings) for (const flip of [false, true]) paint(cx, "wing", mid, h * .74, Math.max(w * .62, gap * 1.5) / 116, 0, c, flip);
     cx.drawImage(cv, 0, 0, w, h);
     if (wear.stars && part.eyes?.length === 2) {
@@ -286,6 +297,8 @@
       cx.strokeStyle = INK; cx.lineWidth = gap * .06; cx.beginPath(); cx.moveTo(a.x * w, a.y * h); cx.lineTo(b.x * w, b.y * h); cx.stroke();
       for (const e of [a, b]) paint(cx, "star", e.x * w, e.y * h, Math.min(r(e), gap * .56) / 88, 0, c);
     }
+    if (wear.scarf) paint(cx, "scarf", mid, chin + gap * .06, gap * .0125, 0, c);
+    if (wear.hat) paint(cx, "hat", mid, top + gap * .19, gap * .0165, 0, c);
     if (wear.crown) paint(cx, "crown", mid, top + gap * .06, gap * .0105, 0, c);
     if (wear.bow) paint(cx, "bow", mid + gap * .82, top + gap * .3, gap * .0085, .45, c);
     if (wear.stick) paint(cx, "stick", w * .94, h * .74, h * .0036, .3, c);
@@ -372,14 +385,14 @@
     canvas.addEventListener("webglcontextlost", lost); canvas.addEventListener("webglcontextrestored", back);
 
     let load = 0;
-    const BARE = [0, 0, 1, 1], WORN = [SIDE / (1 + SIDE * 2), OVER / (1 + OVER), 1 / (1 + SIDE * 2), 1 / (1 + OVER)];
+    const BARE = [0, 0, 1, 1], worn = o => [SIDE / (1 + SIDE * 2), o / (1 + o), 1 / (1 + SIDE * 2), 1 / (1 + o)];
     async function show(parts, wear = {}) {
       const turn = ++load, on = parts.filter(p => !p.off).slice(0, MAX_CHARACTERS);
       const ready = await Promise.all(places(on).map(async (s, i) => {
         const img = new Image(); img.src = s.p.src; await img.decode();
         const plain = canvasOf(s.p.w, s.p.h); plain.getContext("2d").drawImage(img, 0, 0, s.p.w, s.p.h);
-        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings"].some(k => wear[k]), head = on && headOf(plain, s.p);
-        return { ...s, i, pic: on ? dressUp(plain, s.p, wear, head) : plain, shutPic: shut && on ? dressUp(shut, s.p, wear, head) : shut, fit: on ? WORN : BARE, clock: 0, sad: null, lift: 0, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
+        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings", "scarf", "hat", "umbrella"].some(k => wear[k]), head = on && headOf(plain, s.p);
+        return { ...s, i, pic: on ? dressUp(plain, s.p, wear, head) : plain, shutPic: shut && on ? dressUp(shut, s.p, wear, head) : shut, fit: on ? worn(roomy(wear)) : BARE, clock: 0, sad: null, lift: 0, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
       }));
       if (turn !== load || dead) return;
       if (gl) { actors.forEach(a => { gl.deleteTexture(a.tex); gl.deleteTexture(a.shut); }); ready.forEach(dress); }

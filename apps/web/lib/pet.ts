@@ -27,6 +27,7 @@ export interface Exam {
   bring: string[];
 }
 
+const JOB = /speak/i;
 const isTask = (x: unknown): x is PlanTask => !!x && typeof (x as PlanTask).id === "string" && typeof (x as PlanTask).name === "string";
 const tasksIn = (x: unknown) => (Array.isArray(x) ? x.filter(isTask) : []);
 const lines = (x: unknown) => (typeof x === "string" ? x.split("\n").map((l) => l.trim()).filter(Boolean) : []);
@@ -61,6 +62,8 @@ export const getPlan = cache(async () => {
       const { title, tasks } = planned(day);
       return { title, tasks: tasks.map(({ name, done }) => ({ name, done })) };
     },
+    // The Part 2 card that the plan has for this day.
+    speaking: (day: string) => planned(day).tasks.find((t) => t.topic && (t.id === "speak" || JOB.test(t.name)))?.topic ?? "",
     writing: (day: string): WritingTask[] =>
       planned(day).tasks.flatMap((t) =>
         t.timer && Object.hasOwn(WRITING, t.timer) ? [{ kind: WRITING[t.timer], name: t.name, topic: typeof t.topic === "string" ? t.topic : "", done: t.done }] : []

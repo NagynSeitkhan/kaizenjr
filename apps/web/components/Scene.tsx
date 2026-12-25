@@ -9,7 +9,7 @@ import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { SoundButton } from "@/components/Sounds";
 import { play } from "@/lib/sound";
-import { onFeed, petStore, type Meal } from "@/lib/stage";
+import { onFeed, type Pet, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
 
 const PAGES = [
@@ -104,6 +104,8 @@ export function Scene({
   const bed = pet?.bed;
   const sleeping = bed?.tucked || (!cheer && !newYear && (bed ? bed.phase === "asleep" : night));
   const asleep = sleeping && !awake && !eating;
+  const indoors = !picture && (look === "concert" || !!pet?.wear.stage);
+  const sleepy = (bed?.phase === "yawn" || pet?.rest === "short") && !cheer && !kind && !newYear;
   const each = squad && !asleep && !eating && !cheer && !kind; // everyone shows her own mood
   const mood = !pet ? "okay" : cheer || kind || eating ? "thriving" : pet.mood;
   const wish = Number(day.slice(5, 7)) === 1 ? "Happy New Year!" : `${24 - hour} ${hour === 23 ? "hour" : "hours"} until ${Number(day.slice(0, 4)) + 1}!`;
@@ -236,6 +238,25 @@ export function Scene({
     };
   }, []);
 
+  // After a good night everyone jumps, once a day.
+  const rested = pet?.rest === "well" && !sleeping;
+  useEffect(() => {
+    if (!rested || document.hidden) return;
+    const t = setTimeout(() => {
+      try {
+        if (localStorage.getItem("dash-jumped") === day) return;
+        localStorage.setItem("dash-jumped", day);
+      } catch {}
+      if (own) return art.current?.cheer();
+      if (calm()) return;
+      const girls = document.querySelectorAll(".pet .act");
+      (girls.length ? [...girls] : [body.current]).forEach((g, i) =>
+        g?.animate([{ transform: "none" }, { transform: "translateY(-52px) scale(.96, 1.06)" }, { transform: "scale(1.07, .92)" }, { transform: "none" }], { duration: 560, delay: i * 110, iterations: 3, easing: "ease-in-out" })
+      );
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [rested, own, day]);
+
   // The eyes follow the mouse.
   useEffect(() => {
     const look = (e: PointerEvent) => {
@@ -302,7 +323,7 @@ export function Scene({
               {words}
             </p>
             <button
-              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${each ? " each" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
+              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${each ? " each" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}${sleepy ? " sleepy" : ""}${sleeping || indoors ? " inside" : ""}`}
               data-mood={squad && asleep ? "asleep" : mood}
               onClick={poke}
               aria-label={`Poke ${pet.name}`}
@@ -311,12 +332,12 @@ export function Scene({
                 <>
                   <ArtPet
                     handle={art}
-                    wear={pet.wear}
+                    wear={sleeping || indoors ? indoorsOnly(pet.wear) : pet.wear}
                     state={{
                       mood,
                       moods: Object.fromEntries(pet.cast.map((c) => [c.who, cheer || kind || eating ? "thriving" : c.mood])),
                       asleep,
-                      sleepy: bed?.phase === "yawn" && !cheer && !newYear,
+                      sleepy,
                       flying: pet.flying || !!cheer,
                       cheering: !!cheer,
                     }}
@@ -347,6 +368,7 @@ export function Scene({
                               <circle cx="-33" cy="-85" r="7.5" />
                               <circle cx="33" cy="-85" r="7.5" />
                             </g>
+                            {sleepy && <path className="ink-line" d="M-47-88h28M19-88h28" />}
                           </g>
                         )}
                         <Mouth mood={eating ? "eating" : asleep ? "asleep" : mood} />
@@ -377,6 +399,11 @@ export function Scene({
       </div>
     </header>
   );
+}
+
+// Scarves, hats and umbrellas are only for outside.
+function indoorsOnly({ scarf, hat, umbrella, ...rest }: Pet["wear"]): Pet["wear"] {
+  return rest;
 }
 
 function Mouth({ mood }: { mood: string }) {
