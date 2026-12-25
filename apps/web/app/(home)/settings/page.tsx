@@ -58,8 +58,8 @@ export default async function SettingsPage({
             ))}
           </form>
           <p className="sub">
-            It turns to night by itself from 9 PM to 6 AM. You can also <a href="/fun/habit-pet.html#change">change your pet</a>, or use your own pictures as
-            one.
+            It turns to night by itself from 9 PM to 6 AM. You can also <a href="/fun/habit-pet.html#change">change your pet</a>, set <a href="/fun/habit-pet.html#bed">a bedtime</a>, or see{" "}
+            <a href="/fun/habit-pet.html#outfits">what you unlocked</a>.
           </p>
         </section>
 

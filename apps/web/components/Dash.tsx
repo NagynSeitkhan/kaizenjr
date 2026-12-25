@@ -8,6 +8,10 @@ interface DashInfo {
   look: Look;
   night: boolean;
   date: string;
+  day: string; // 2027-01-06
+  hour: number;
+  season: "snow" | "blossom" | null;
+  fireworks: boolean; // New Year's Eve, until 2 in the morning
   picture: string | null;
 }
 const Info = createContext<DashInfo | null>(null);
@@ -21,8 +25,15 @@ const NIGHT_FROM = 21;
 const NIGHT_TO = 6;
 function clock(now: number, timeZone: string) {
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(now));
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+  const [, month, date] = day.split("-").map(Number);
+  const eve = month === 12 && date === 31 && hour >= 18;
   return {
-    night: hour >= NIGHT_FROM || hour < NIGHT_TO,
+    day,
+    hour,
+    season: month === 12 || month < 3 ? ("snow" as const) : month < 6 ? ("blossom" as const) : null,
+    fireworks: eve || (month === 1 && date === 1 && hour < 2),
+    night: hour >= NIGHT_FROM || hour < NIGHT_TO || eve,
     date: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" }).format(now),
   };
 }
@@ -48,7 +59,7 @@ export function Dash({
   useEffect(() => {
     const check = () => {
       const next = clock(Date.now(), timeZone);
-      setTime((old) => (old.night === next.night && old.date === next.date ? old : next));
+      setTime((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
     check();
     const timer = setInterval(check, 30_000);

@@ -1,74 +1,23 @@
 import Link from "next/link";
-import { prisma, type Prisma } from "@course-dashboard/db";
-import { USER_TIMEZONE } from "@course-dashboard/shared";
+import { prisma } from "@course-dashboard/db";
 import { AddBar } from "@/components/AddBar";
-import { ComingUp, type Item } from "@/components/ComingUp";
+import { ComingUp } from "@/components/ComingUp";
+import { ExamGate } from "@/components/ExamGate";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
 import { TodayPanel } from "@/components/TodayPanel";
+import { DAY, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
 import { moodleStatus } from "@/lib/moodle";
+import { getPlan } from "@/lib/pet";
 
 export const dynamic = "force-dynamic";
-
-const DAY = 24 * 60 * 60 * 1000;
-const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: USER_TIMEZONE });
-const show = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-US", { timeZone: USER_TIMEZONE, ...o });
-const GROUPS = ["Overdue", "Today", "Tomorrow", "This week", "Later", "Anytime"] as const;
-
-function groupOf(due: Date | null, now: Date): (typeof GROUPS)[number] {
-  if (!due) return "Anytime";
-  if (due < now) return "Overdue";
-  if (dayKey(due) === dayKey(now)) return "Today";
-  if (dayKey(due) === dayKey(new Date(now.getTime() + DAY))) return "Tomorrow";
-  return due.getTime() - now.getTime() < 7 * DAY ? "This week" : "Later";
-}
-function when(due: Date | null, now: Date): string | null {
-  if (!due) return null;
-  const time = show(due, { hour: "numeric", minute: "2-digit" });
-  const group = groupOf(due, now);
-  if (group === "Today" || group === "Tomorrow") return time;
-  return `${show(due, group === "This week" ? { weekday: "long" } : { month: "long", day: "numeric" })}, ${time}`;
-}
-
-const deadlineItem = (d: Prisma.DeadlineGetPayload<{ include: { course: true } }>, now: Date): Item => ({
-  id: d.id,
-  type: "deadlines",
-  title: d.title,
-  about: [d.course?.name, when(d.dueAt, now), ...extras(d), !d.notifyEnabled && "reminders off"].filter(Boolean).join(", "),
-  note: null,
-  color: d.course?.color ?? null,
-  dot: d.source === "MOODLE" ? "b" : "a",
-  done: !!d.completedAt,
-  dated: true,
-  urgent: d.urgent,
-  notify: d.notifyEnabled,
-  repeats: d.recurrence !== "NONE",
-});
-const taskItem = (t: Prisma.TaskGetPayload<{ include: { status: true } }>, now: Date): Item => ({
-  id: t.id,
-  type: "tasks",
-  title: t.title,
-  about: ["Task", when(t.dueAt, now), ...extras(t)].filter(Boolean).join(", "),
-  note: t.context,
-  color: null,
-  dot: "c",
-  done: t.status?.state === "DONE",
-  dated: !!t.dueAt,
-  urgent: t.urgent,
-  notify: null,
-  repeats: t.recurrence !== "NONE",
-});
-const extras = (x: { urgent: boolean; recurrence: string }) => [
-  x.urgent && "urgent",
-  x.recurrence !== "NONE" && `repeats ${x.recurrence.toLowerCase()}`,
-];
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ added?: string; formError?: string; quickAdded?: string; q?: string }>;
+  searchParams: Promise<{ added?: string; formError?: string; quickAdded?: string; q?: string; preview?: string }>;
 }) {
   const params = await searchParams;
   const now = new Date();
@@ -79,7 +28,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -94,11 +43,12 @@ export default async function DashboardPage({
     }),
     prisma.course.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     moodleStatus(),
+    getPlan(),
   ]);
 
   const all = [
-    ...deadlines.map((d) => ({ due: d.dueAt as Date | null, item: deadlineItem(d, now) })),
-    ...tasks.map((t) => ({ due: t.dueAt, item: taskItem(t, now) })),
+    ...deadlines.map((d) => ({ due: d.dueAt as Date | null, item: deadlineItem(d, when(d.dueAt, now)) })),
+    ...tasks.map((t) => ({ due: t.dueAt, item: taskItem(t, when(t.dueAt, now)) })),
   ].sort((a, b) => (a.due?.getTime() ?? Infinity) - (b.due?.getTime() ?? Infinity) || 0);
   const groups = query
     ? [
@@ -114,7 +64,7 @@ export default async function DashboardPage({
     params.quickAdded ?? (params.added === "deadline" ? "Deadline added." : params.added === "task" ? "Task added." : null);
 
   return (
-    <>
+    <ExamGate exam={query ? null : plan.exam} preview={params.preview}>
       <Scene nextUp={nextUp} />
       <main className="wrap">
         {news && <Notice text={news} />}
@@ -139,7 +89,10 @@ export default async function DashboardPage({
             <div className="lists">
               <TodayPanel />
               <section className="panel" aria-labelledby="nextH">
-                <h2 id="nextH">Coming up</h2>
+                <div className="panel-head">
+                  <h2 id="nextH">Coming up</h2>
+                  <Link href="/week">See the week</Link>
+                </div>
                 <p className="sub">{moodle.connected ? "Moodle and your own tasks, together" : "Your deadlines and tasks"}</p>
                 {moodle.error && <p className="sub">Moodle isn’t updating right now. See Settings.</p>}
                 <ComingUp groups={groups} />
@@ -152,6 +105,6 @@ export default async function DashboardPage({
           <button className="btn plain">Search</button>
         </form>
       </main>
-    </>
+    </ExamGate>
   );
 }

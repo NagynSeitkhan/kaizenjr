@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@course-dashboard/db";
 
-export const LOOKS = { pixel: "Pixel heroes", bunny: "Bunny", garden: "Garden" } as const;
+export const LOOKS = { pixel: "Pixel heroes", bunny: "Bunny", garden: "Garden", concert: "Concert" } as const;
 export type Look = keyof typeof LOOKS;
 export const isLook = (x: unknown): x is Look => typeof x === "string" && Object.hasOwn(LOOKS, x);
 

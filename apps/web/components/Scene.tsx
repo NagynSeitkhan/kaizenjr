@@ -6,11 +6,12 @@ import { usePathname } from "next/navigation";
 import { ArtPet, type ArtHandle } from "@/components/ArtPet";
 import { useDash } from "@/components/Dash";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
-import { backdrop, confetti } from "@/lib/backdrop";
+import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { onFeed, petStore, type Meal } from "@/lib/stage";
 
 const PAGES = [
   ["/", "Today"],
+  ["/week", "Week"],
   ["/notes", "Notes"],
   ["/fun", "Fun"],
   ["/history", "History"],
@@ -20,16 +21,52 @@ const YUM = ["Mmm. Crunchy.", "Tastes like progress.", "More please.", "Chef's k
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Sky() {
-  const { look, night, picture } = useDash();
-  const scenery = useMemo(() => ({ __html: backdrop(look, night) }), [look, night]);
-  if (picture) return <div className="picture" style={{ backgroundImage: picture }} />;
-  return <svg className="backdrop" viewBox="0 0 1800 300" aria-hidden="true" dangerouslySetInnerHTML={scenery} />;
+const CHEERS = ["You've got this!", "Breathe. You know this.", "Band 9 energy!", "We're so proud of you!", "Go go go!"];
+const FLAKES = falling(44) as CSSProperties[];
+
+export function Sky({ stage }: { stage?: boolean }) {
+  const { look, night, picture, season, fireworks: bang } = useDash();
+  const scenery = useMemo(
+    () => ({ __html: backdrop(look, night, season === "snow", stage) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
+    [look, night, season, stage, bang]
+  );
+  const indoors = !picture && (stage || look === "concert"); // no weather in there
+  return (
+    <>
+      {picture ? (
+        <div className="picture" style={{ backgroundImage: picture }} />
+      ) : (
+        <svg className="backdrop" viewBox="0 0 1800 300" aria-hidden="true" dangerouslySetInnerHTML={scenery} />
+      )}
+      {season && !indoors && (
+        <div className={`weather ${season}`} aria-hidden="true">
+          {FLAKES.map((style, i) => (
+            <i key={i} style={style} />
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
-// The front page shows the date. The other pages have a title and are shorter.
-export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; nextUp?: string | null }) {
-  const { look, night, date, picture } = useDash();
+// The front page shows the date. The other pages have a title and are shorter, unless
+// they're tall. On exam day everyone cheers, and the evening before they only say something kind.
+export function Scene({
+  title,
+  sub,
+  nextUp,
+  tall,
+  cheer,
+  kind,
+}: {
+  title?: string;
+  sub?: string;
+  nextUp?: string | null;
+  tall?: boolean;
+  cheer?: boolean;
+  kind?: string;
+}) {
+  const { look, night, date, day, hour, picture, fireworks: newYear } = useDash();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const [arriving] = useState(() => !petStore.get()); // grows out of the ground once, not on every page
@@ -43,11 +80,28 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
   const eyes = useRef<SVGGElement>(null);
   const pupils = useRef<SVGGElement>(null);
   const timer = useRef(0);
+  const [round, setRound] = useState(0);
+  const [stageBefore, setStageBefore] = useState(false); // so the stage doesn't pop in after the pet loads
 
   const own = pet?.kind === "custom"; // your own pictures
   const squad = pet?.kind === "squad" || own; // several characters, so it's wider
-  const asleep = night && !awake && !eating;
-  const words = saying ?? (night ? "Zzz... go to sleep too..." : (pet?.line ?? ""));
+  // With a bedtime they follow that. Without one they sleep when it gets dark.
+  const bed = pet?.bed;
+  const sleeping = bed?.tucked || (!cheer && !newYear && (bed ? bed.phase === "asleep" : night));
+  const asleep = sleeping && !awake && !eating;
+  const each = squad && !asleep && !eating && !cheer && !kind; // everyone shows her own mood
+  const mood = !pet ? "okay" : cheer || kind || eating ? "thriving" : pet.mood;
+  const wish = Number(day.slice(5, 7)) === 1 ? "Happy New Year!" : `${24 - hour} ${hour === 23 ? "hour" : "hours"} until ${Number(day.slice(0, 4)) + 1}!`;
+  const words =
+    saying ??
+    (sleeping
+      ? bed?.tucked
+        ? "Zzz..."
+        : "Zzz... go to sleep too..."
+      : cheer
+        ? CHEERS[round % CHEERS.length]
+        : (kind ?? (newYear ? wish : (pet?.line ?? ""))));
+  const stage = !picture && look !== "concert" && (pet ? !!pet.wear.stage : stageBefore);
 
   function say(text: string | null, ms = 3200) {
     clearTimeout(timer.current);
@@ -60,9 +114,30 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
   const squash = (...f: [number, number][]) =>
     body.current?.animate(f.map(([x, y]) => ({ transform: `scale(${x}, ${y})` })), { duration: 150 * f.length, easing: "ease-in-out" }).finished;
 
+  useEffect(() => {
+    if (!cheer) return;
+    const t = setInterval(() => setRound((n) => n + 1), 5000);
+    return () => clearInterval(t);
+  }, [cheer]);
+  useEffect(() => {
+    try {
+      if (pet) localStorage.setItem("dash-stage", pet.wear.stage ? "on" : "");
+      else setStageBefore(localStorage.getItem("dash-stage") === "on");
+    } catch {} // no storage here, so it just appears a moment later
+  }, [pet]);
+
+  // Whoever has the job does a flip when it's done.
+  function flip(who: string) {
+    if (own) return art.current?.act(who, "flip");
+    if (calm()) return;
+    document
+      .querySelector(`.pet [data-who="${CSS.escape(who)}"] .act`)
+      ?.animate([{ transform: "none" }, { transform: "translateY(-46px) rotate(180deg)" }, { transform: "rotate(360deg)" }], { duration: 950, easing: "ease-in-out" });
+  }
+
   // Food flies into the pet's mouth, one thing at a time, so quick clicks line up.
   const eat = useRef<(m: Meal) => Promise<void>>(async () => undefined);
-  eat.current = async ({ text, left, top, last }) => {
+  eat.current = async ({ text, left, top, last, who }) => {
     if (!calm() && mouth.current) {
       const card = Object.assign(document.createElement("div"), { className: "food", textContent: text });
       card.style.left = `${left}px`;
@@ -85,7 +160,9 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
       say(pick(YUM));
       art.current?.chomp();
       await squash([1, 1], [1.1, 0.88], [0.96, 1.05], [1.07, 0.93], [1, 1]);
+      if (who) flip(who);
       if (last) {
+        if (who) await new Promise((r) => setTimeout(r, 900));
         art.current?.cheer();
         party();
       }
@@ -142,7 +219,7 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
   function poke(e: MouseEvent) {
     art.current?.poke(e.clientX, e.clientY);
     if (!calm()) void squash([1, 1], [1.12, 0.85], [0.94, 1.08], [1, 1]);
-    if (night) {
+    if (sleeping) {
       setAwake(true);
       say("It's late. The essay can wait. Sleep can't.");
     } else if (nextUp && Math.random() < 0.35) say(`${nextUp} smells delicious.`);
@@ -153,11 +230,15 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
   }
 
   // The pet grows a lot on its own page. Here it always stays big enough to be the star.
+  const glow = !pet ? 0 : cheer ? 1 : pet.total ? pet.done / pet.total : 0;
   const scale = pet ? (squad ? pet.scale : 0.84 + (pet.scale - 0.62) * 0.5) : 1;
 
   return (
-    <header className={`scene${title ? " short" : ""}${picture ? " has-picture" : ""}`}>
-      <Sky />
+    <header
+      className={`scene${title && !tall ? " short" : ""}${picture ? " has-picture" : ""}${stage ? " on-stage" : ""}`}
+      style={{ "--glow": glow.toFixed(2) } as CSSProperties}
+    >
+      <Sky stage={stage} />
       {title && <PetFrame hidden />}
       <div className="wrap">
         <nav aria-label="Pages">
@@ -177,14 +258,25 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
               {words}
             </p>
             <button
-              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
-              data-mood={squad && asleep ? "droopy" : squad && eating ? "thriving" : pet.mood}
+              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${each ? " each" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}`}
+              data-mood={squad && asleep ? "asleep" : mood}
               onClick={poke}
               aria-label={`Poke ${pet.name}`}
             >
               {own ? (
                 <>
-                  <ArtPet handle={art} mood={eating ? "thriving" : pet.mood} asleep={asleep} flying={pet.flying} />
+                  <ArtPet
+                    handle={art}
+                    wear={pet.wear}
+                    state={{
+                      mood,
+                      moods: Object.fromEntries(pet.cast.map((c) => [c.who, cheer || kind || eating ? "thriving" : c.mood])),
+                      asleep,
+                      sleepy: bed?.phase === "yawn" && !cheer && !newYear,
+                      flying: pet.flying || !!cheer,
+                      cheering: !!cheer,
+                    }}
+                  />
                   <i ref={mouth as React.Ref<HTMLElement>} className="middle" />
                 </>
               ) : (
@@ -213,13 +305,27 @@ export function Scene({ title, sub, nextUp }: { title?: string; sub?: string; ne
                             </g>
                           </g>
                         )}
-                        <Mouth mood={eating ? "eating" : asleep ? "asleep" : pet.mood} />
+                        <Mouth mood={eating ? "eating" : asleep ? "asleep" : mood} />
                         <circle ref={mouth as React.Ref<SVGCircleElement>} cy="-38" r="1" fill="none" />
                       </g>
                     )}
+                    {pet.over && <g dangerouslySetInnerHTML={{ __html: pet.over }} />}
                   </g>
                 </g>
               </svg>
+              )}
+              {asleep && (
+                <span className="zzz" aria-hidden="true">
+                  <i>z</i>
+                  <i>z</i>
+                  <i>z</i>
+                </span>
+              )}
+              {asleep && bed?.tucked && (
+                <svg className="blanket" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 80V22Q25 2 50 16T100 16T150 16T200 16T250 16T300 16T350 16T400 22V80Z" fill="#8f7be8" />
+                  <path d="M0 44H400M66 14V80M133 14V80M200 14V80M266 14V80M333 14V80" stroke="#fff" strokeOpacity=".45" strokeWidth="3" strokeDasharray="8 7" fill="none" />
+                </svg>
               )}
             </button>
           </>

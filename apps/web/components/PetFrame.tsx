@@ -19,7 +19,7 @@ export function PetFrame({ hidden }: { hidden?: boolean }) {
       if (e.data?.type === "ate") {
         const at = frame.current.getBoundingClientRect();
         const pet = petStore.get();
-        feed({ text: e.data.text, left: at.left + e.data.left, top: at.top + e.data.top, last: !!pet && pet.done >= pet.total });
+        feed({ text: e.data.text, left: at.left + e.data.left, top: at.top + e.data.top, last: !!pet && pet.done >= pet.total, who: e.data.who });
       }
     };
     window.addEventListener("message", listen);
@@ -34,6 +34,7 @@ export function PetFrame({ hidden }: { hidden?: boolean }) {
   return <iframe ref={frame} className="habits" src="/fun/habit-pet.html?today" title="Today's habits" hidden={hidden} />;
 }
 
-export function askForNewLine() {
-  document.querySelector<HTMLIFrameElement>("iframe.habits")?.contentWindow?.postMessage({ type: "poke" }, window.location.origin);
-}
+const tellPet = (message: object) =>
+  document.querySelector<HTMLIFrameElement>("iframe.habits")?.contentWindow?.postMessage(message, window.location.origin);
+export const askForNewLine = () => tellPet({ type: "poke" });
+export const goToSleep = (on: boolean) => tellPet({ type: "sleep", on });

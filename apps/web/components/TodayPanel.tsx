@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Bedtime } from "@/components/Bedtime";
 import { PetFrame } from "@/components/PetFrame";
 import { petStore } from "@/lib/stage";
 
@@ -13,6 +14,7 @@ export function TodayPanel() {
         <h2 id="todayH">Feed {pet?.name.replace(/^The /, "the ") ?? "your pet"} today</h2>
         <a href="/fun/habit-pet.html">Open pet</a>
       </div>
+      {pet?.bed && pet.bed.text && (pet.bed.phase !== "awake" || pet.bed.tucked) && <Bedtime bed={pet.bed} />}
       <p className="sub">{pet?.title || "Your habits for today"}</p>
       <div className="bar">
         <i style={{ width: pet && pet.total ? `${(100 * pet.done) / pet.total}%` : 0 }} />

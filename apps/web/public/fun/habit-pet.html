@@ -28,8 +28,12 @@
   }
   body[data-kind="pineapple"] { --sky: #bdeae0; --soil: #523419; --hole: #35200d; }
   body:is([data-kind="squad"], [data-kind="custom"]) { --sky: #ffd3e6; --soil: #372a61; --hole: #241a45; }
-  body[data-mood="droopy"] { --sky: #c9d8e0; --leaf: #7d8f3c; }
-  body[data-mood="wilted"] { --sky: #c5c8cd; --leaf: #a08a45; }
+  body[data-stage] { --sky: #131a5c; }
+  body[data-stage] .sky { color: #fff; background: linear-gradient(100deg, transparent 58%, rgba(255, 143, 208, .28) 59% 66%, transparent 67%), linear-gradient(80deg, transparent 64%, rgba(127, 227, 255, .26) 65% 73%, transparent 74%), linear-gradient(#0a1040, #2a2f8f); }
+  body[data-stage] :is(#toFun, #syncState) { color: #fff !important; }
+  body[data-stage] .exam input { border-color: #fff; color-scheme: dark; }
+  body[data-mood="droopy"]:not([data-stage]) { --sky: #c9d8e0; --leaf: #7d8f3c; }
+  body[data-mood="wilted"]:not([data-stage]) { --sky: #c5c8cd; --leaf: #a08a45; }
   #plant { transition: transform .8s cubic-bezier(.3, 1.5, .5, 1), filter 1s; }
   body[data-mood="droopy"] #plant { filter: saturate(.8); }
   body[data-mood="wilted"] #plant { filter: saturate(.5) brightness(.93); }
@@ -56,7 +60,9 @@
   .exam { margin-top: .5rem; }
   .exam input { background: none; border: 0; border-bottom: 2px solid var(--ink); padding: .1rem; }
 
-  #petBtn { border: 0; background: none; padding: 0; display: block; width: 100%; }
+  #petBtn { border: 0; background: none; padding: 0; display: block; width: 100%; position: relative; }
+  .blanket { position: absolute; left: 4%; bottom: -8px; width: 92%; height: 21%; pointer-events: none; animation: tuck .8s cubic-bezier(.3, 1.3, .5, 1); }
+  @keyframes tuck { from { transform: translateY(100%); } }
   #pet { display: block; width: 100%; max-height: 54vh; overflow: visible; }
   #art { display: block; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 430 / 370; }
   .stalk, .stalk > g, .ear, .girl, .fly { transition: transform .8s cubic-bezier(.3, 1.5, .5, 1); }
@@ -66,7 +72,12 @@
   .line { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
   .face { display: none; }
   body[data-mood="thriving"] .f-thriving, body[data-mood="okay"] .f-okay,
-  body[data-mood="droopy"] .f-droopy, body[data-mood="wilted"] .f-wilted { display: block; }
+  body[data-mood="droopy"] .f-droopy, body[data-mood="wilted"] .f-wilted, body[data-mood="asleep"] .f-asleep { display: block; }
+  /* Each bunny has her own mood, because each has her own job. */
+  body:not([data-mood="asleep"]) .girl[data-mood] .face { display: none; }
+  body:not([data-mood="asleep"]) .girl[data-mood="thriving"] .f-thriving, body:not([data-mood="asleep"]) .girl[data-mood="okay"] .f-okay,
+  body:not([data-mood="asleep"]) .girl[data-mood="droopy"] .f-droopy, body:not([data-mood="asleep"]) .girl[data-mood="wilted"] .f-wilted { display: block; }
+  .act { transform-box: fill-box; transform-origin: center; }
   .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
   .trail { opacity: 0; transition: opacity .6s; }
   .flying .trail { opacity: .75; }
@@ -150,6 +161,28 @@
   .card .say { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: .5rem 0; overflow-wrap: anywhere; }
   .card .right { color: #a8e6b4; }
   .fix { display: block; color: #a8e6b4; }
+  .job { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; padding: .5rem 0; border-top: 1px solid var(--hole); }
+  .job b, .job span { display: block; }
+  .face-btn { flex: none; width: 56px; height: 56px; padding: 4px; background: var(--pale); border: 0; border-radius: 14px; }
+  .face-btn:hover { background: #fff; }
+  .face-btn :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .line-up { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .35rem 0; }
+  .behind { color: #ffd45c; font-weight: 700; }
+  .nights { display: flex; gap: .5rem; margin-top: 1rem; }
+  .nights li { text-align: center; font-size: .9rem; flex: 1; max-width: 56px; }
+  .nights svg { display: block; width: 30px; margin: 0 auto .15rem; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .7rem; margin-top: 1rem; }
+  .items button { background: var(--hole); color: inherit; border: 3px solid transparent; border-radius: 18px; padding: .7rem .4rem; line-height: 1.3; }
+  .items button:not(:disabled):hover { border-color: #ffffff55; }
+  .items [aria-pressed="true"] { border-color: #ffd45c; }
+  .items :disabled { cursor: default; color: #e3c3cc; }
+  .items :disabled svg { filter: grayscale(1); opacity: .45; }
+  .items svg { display: block; height: 58px; margin: 0 auto .4rem; }
+  .items b, .items span { display: block; }
+  .items span { font-size: .95rem; }
+  .day-form { display: grid; gap: .8rem; margin-top: .75rem; }
+  .day-form label { display: grid; gap: .25rem; }
+  .day-form .field { width: 100%; resize: vertical; }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: .75rem .25rem; }
   .day { width: 100%; text-align: center; font-size: .9rem; background: none; border: 0; border-radius: 12px; padding: .2rem 0; color: inherit; }
   .day:hover, .day[aria-pressed="true"] { background: var(--hole); }
@@ -228,6 +261,7 @@
           <ellipse cx="200" cy="412" rx="165" ry="36" style="fill: var(--soil)"/>
         </svg>
         <canvas id="art" aria-hidden="true" hidden></canvas>
+        <svg class="blanket" id="blanket" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true" hidden><path d="M0 80V22Q25 2 50 16T100 16T150 16T200 16T250 16T300 16T350 16T400 22V80Z" fill="#8f7be8"/><path d="M0 44H400M66 14V80M133 14V80M200 14V80M266 14V80M333 14V80" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-dasharray="8 7" fill="none"/></svg>
       </button>
     </div>
   </section>
@@ -254,6 +288,18 @@
         <ul class="days" id="days"></ul>
         <div class="preview" id="preview" aria-live="polite" hidden></div>
       </div>
+      <section aria-labelledby="jobsH">
+        <h2 id="jobsH"></h2>
+        <p class="quiet" id="jobsHint" style="margin: .4rem 0 .6rem"></p>
+        <ul id="jobs"></ul>
+      </section>
+      <section aria-labelledby="bedH" id="bed">
+        <h2 id="bedH">Bedtime</h2>
+        <p class="quiet" style="margin: .4rem 0 .8rem">They get sleepy 30 minutes before. Tap the button when you put your phone down.</p>
+        <div class="row" style="margin-top: 0"><label>Go to sleep at <input class="field" type="time" id="bedAt"></label><button class="btn main" id="tuck">Going to sleep</button><button class="text-btn" id="untuck">I'm still up</button></div>
+        <p id="bedSays" style="margin-top: .8rem; font-weight: 700" aria-live="polite"></p>
+        <ul class="nights" id="nights"></ul>
+      </section>
       <section aria-labelledby="scoresH">
         <h2 id="scoresH">Scores</h2>
         <form class="log-form" id="scoreForm">
@@ -281,6 +327,21 @@
         <ul class="entries" id="mistakes"></ul>
         <h2 id="notesH" style="margin-top: 2rem">Notes</h2>
         <textarea class="field" id="notes" maxlength="20000" aria-labelledby="notesH" placeholder="Useful phrases, essay ideas, anything. Saves as you type."></textarea>
+      </section>
+      <section aria-labelledby="itemsH" id="outfits">
+        <h2 id="itemsH">Outfits and stage</h2>
+        <p class="quiet" id="itemsHint" style="margin-top: .4rem"></p>
+        <div class="items" id="items"></div>
+      </section>
+      <section aria-labelledby="examH" id="examDay">
+        <h2 id="examH">Exam day</h2>
+        <p class="quiet" style="margin-top: .4rem">On the day, the dashboard shows only this. The evening before, it shows what to pack.</p>
+        <div class="day-form">
+          <label>When <textarea class="field" id="exTime" rows="2" maxlength="300"></textarea></label>
+          <label>Where <input class="field" id="exPlace" maxlength="200" placeholder="Address of the test center" autocomplete="off"></label>
+          <label>What to bring, one per line <textarea class="field" id="exBring" rows="3" maxlength="500"></textarea></label>
+        </div>
+        <p style="margin-top: .8rem" id="exSee" hidden><a href="/?preview=exam" style="color: inherit">See how exam day will look</a></p>
       </section>
       <div class="foot">
         <button class="text-btn" id="save">Download backup</button>
@@ -365,7 +426,20 @@ const PLAN = {
 };
 
 /* ---------- Saved data ---------- */
-const fresh = () => ({
+/* What full days unlock: how many, and what it's called. */
+const UNLOCKS = [["bow", 1, "Bows"], ["stick", 2, "Lightsticks"], ["stars", 3, "Star glasses"], ["stage", 4, "Concert stage"], ["crown", 6, "Crowns"], ["wings", 8, "Wings"]];
+const JOBS = { reading: "Reading", listening: "Listening", writing: "Writing", speaking: "Speaking", mistakes: "Mistakes", sleep: "Sleep" };
+const EXAM_DAY = { time: "Arrive 11:20, Speaking at 11:40\nArrive 12:40, then Listening, Reading, Writing", place: "", bring: "The ID you registered with\nConfirmation email\nA snack for the break" };
+const cleanJobs = j => Object.fromEntries(Object.keys(JOBS).filter(k => typeof j?.[k] === "string").map(k => [k, j[k].slice(0, 20)]));
+const cleanBed = b => ({ at: /^([01]\d|2[0-3]):[0-5]\d$/.test(b?.at) ? b.at : "", from: isDay(b?.from) ? b.from : "",
+  nights: Object.fromEntries(Object.entries(b?.nights || {}).filter(([k, n]) => isDay(k) && Number.isInteger(n?.at)).map(([k, n]) => [k, { at: n.at, ok: !!n.ok }])) });
+const extras = s => ({
+  v: 2, // the dashboard uses this to protect the parts an older open page doesn't know about
+  jobs: { custom: cleanJobs(s?.jobs?.custom), squad: cleanJobs(s?.jobs?.squad) }, cards: isDay(s?.cards) ? s.cards : "", bed: cleanBed(s?.bed),
+  wear: Object.fromEntries(UNLOCKS.filter(([id]) => typeof s?.wear?.[id] === "boolean").map(([id]) => [id, s.wear[id]])),
+  examDay: Object.fromEntries(Object.keys(EXAM_DAY).map(k => [k, String(s?.examDay?.[k] ?? EXAM_DAY[k]).slice(0, 500)]))
+});
+const fresh = () => ({ ...extras(),
   name: "Raddy", look: { kind: "radish", color: KINDS.radish.color, lead: 0 }, start: today, exam: EXAM, log: {}, scores: [], mistakes: [], notes: "", plan: structuredClone(PLAN),
   habits: [
     { id: "read", name: "Reading: 1 passage", timer: "reading" },
@@ -406,7 +480,7 @@ function clean(s) {
     habits: cleanTasks(s.habits), look: cleanLook(s.look),
     scores: (Array.isArray(s.scores) ? s.scores : []).map(cleanScore).filter(Boolean),
     mistakes: (Array.isArray(s.mistakes) ? s.mistakes : []).filter(m => m && m.id && m.text).map(m => ({ id: String(m.id), text: String(m.text).slice(0, 300), done: !!m.done, fix: String(m.fix || "").slice(0, 300), box: Number.isInteger(m.box) ? Math.max(0, Math.min(5, m.box)) : 0, due: isDay(m.due) ? m.due : "" })),
-    notes: String(s.notes || "").slice(0, 20000)
+    notes: String(s.notes || "").slice(0, 20000), ...extras(s)
   };
 }
 /* On the dashboard, "agreed" is the last version this tab and the dashboard both had. It's always
@@ -493,11 +567,13 @@ const BACKS = {
   pony: ["M44-152C118-190 146-96 106-44C104-82 84-104 58-112Z", CAP],
   buns: ["M-88-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", "M36-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", CAP]
 };
-function girl(m, trail) {
+const wearOne = (...a) => window.PetArt ? PetArt.wearSvg(...a) : "";
+function girl(m, trail, wear = {}) {
+  const c = m.c, on = (k, svg) => (wear[k] ? svg() : "");
   const eye = x => `<ellipse cx="${x}" cy="-88" rx="19" ry="23" fill="${m.c}"/><ellipse cx="${x}" cy="-87" rx="12" ry="16" fill="#2b1420"/><circle cx="${x - 6}" cy="-97" r="6.5" fill="#fff"/><circle cx="${x + 6}" cy="-79" r="3" fill="#fff"/>`;
   const eyes = eye(-32) + eye(32), lid = x => `<path d="M${x - 22}-90v-24h44v24Z" fill="${m.skin}"/><path class="ink" d="M${x - 20}-90h40" fill="none"/>`;
   const ear = (x, side) => `<g transform="translate(${x} -150)"><g class="ear" style="--side: ${side}"><path class="ink" d="M-11 4C-24-26-22-76-2-88C20-80 24-26 11 4Z" fill="#fff"/><path d="M-4-8C-11-30-10-60-1-70C9-60 11-30 4-8Z" fill="${m.c}"/></g></g>`;
-  return `<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${m.c}"/>
+  return `${on("wings", () => wearOne("wing", 0, -34, .95, 0, c) + wearOne("wing", 0, -34, .95, 0, c, true))}<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${m.c}"/>
     ${BACKS[m.back].map(d => `<path class="ink" d="${d}" fill="${m.hair}"/>`).join("")}
     <path class="ink" d="M-12-10V4M12-10V4" fill="none" style="stroke-width: 13"/><path d="M-12-10V-2M12-10V-2" stroke="#fff" stroke-width="6"/>
     <path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="${m.skin}" stroke-width="8" stroke-linecap="round"/>
@@ -508,21 +584,24 @@ function girl(m, trail) {
     <g class="face f-okay">${eyes}<path class="ink" d="M-10-55q10 9 20 0" fill="none"/></g>
     <g class="face f-droopy">${eyes}${lid(-32)}${lid(32)}<path class="ink" d="M-9-51q9-7 18 0" fill="none"/></g>
     <g class="face f-wilted"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-12-48q12-13 24 0" fill="none"/><path d="M-32-76c9 13 9 21 0 21s-9-8 0-21ZM32-76c9 13 9 21 0 21s-9-8 0-21Z" fill="#6cc3f0"/></g>
+    <g class="face f-asleep"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-8-52q8 6 16 0" fill="none"/></g>
     <path class="ink" d="M-79-98C-84-152-42-168 0-168C42-168 84-152 79-98C70-116 56-126 42-130C22-116-8-114-28-130C-50-126-68-116-79-98Z" fill="${m.hair}"/>
     <path d="M-62-136Q0-184 62-136" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-62-136Q0-184 62-136" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round"/>
-    ${ear(-31, -1)}${ear(31, 1)}`;
+    ${ear(-31, -1)}${ear(31, 1)}
+    ${on("stars", () => wearOne("star", -32, -88, .27, 0, c) + wearOne("star", 32, -88, .27, 0, c))}${on("crown", () => wearOne("crown", 0, -160, .62, 0, c))}${on("bow", () => wearOne("bow", 62, -134, .52, 26, c))}${on("stick", () => wearOne("stick", 54, -22, .62, 17, c))}`;
 }
 const SPOTS = [[0, 1], [-98, .68], [98, .68], [-152, .56], [152, .56]];
 const petal = a => `<ellipse cy="-13" rx="8" ry="12" transform="rotate(${a})"/>`;
 /* SVG for a pet. The ground is y = 0 and it grows upward. uid keeps ids unique between the page and the picker. */
-function petSvg(look, uid) {
+function petSvg(look, uid, wear = {}) {
   if (look.kind === "custom") return ""; // drawn by pet-art.js
   if (look.kind === "squad") {
-    const order = SQUAD.map((_, i) => SQUAD[(look.lead + i) % SQUAD.length]);
-    return `<g class="fly">${[4, 3, 2, 1, 0].map(i => `<g transform="translate(${SPOTS[i][0]} -14)"><g class="girl" data-i="${i}">${girl(order[i], Math.round(84 / SPOTS[i][1]))}</g></g>`).join("")}</g>`;
+    const order = SQUAD.map((_, i) => (look.lead + i) % SQUAD.length);
+    return `<g class="fly">${[4, 3, 2, 1, 0].map(i => `<g transform="translate(${SPOTS[i][0]} -14)"><g class="girl" data-i="${i}" data-who="s${order[i]}"><g class="act">${girl(SQUAD[order[i]], Math.round(84 / SPOTS[i][1]), wear)}</g></g></g>`).join("")}</g>`;
   }
   const k = KINDS[look.kind];
-  return `<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
+  const c = look.color, on = (id, svg) => (wear[id] ? svg() : "");
+  return `${on("wings", () => wearOne("wing", 0, -50, 1.5, 0, c) + wearOne("wing", 0, -50, 1.5, 0, c, true))}<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
     <path d="${k.shape}" fill="${look.color}"/><g clip-path="url(#${uid})">${k.detail}</g>
     <path d="M-72-92C-70-116-56-132-40-140" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
     <g transform="translate(0 ${k.top})">${`<g class="stalk"><path class="leaf" d="${k.leaf}"/><path class="vein" d="${k.vein}"/></g>`.repeat(7)}${`<g class="stalk"><path d="M0 0V-140" stroke="#2f8a4a" stroke-width="5"/><g transform="translate(0 -146)" fill="#fff" stroke="#e7a3b8" stroke-width="2">${[0, 90, 180, 270].map(petal).join("")}<circle r="6" fill="#ffc933" stroke="none"/></g></g>`.repeat(3)}</g>
@@ -532,7 +611,9 @@ function petSvg(look, uid) {
       <g class="face f-okay"><circle cx="-31" cy="-84" r="7.5" fill="#2b1420"/><circle cx="31" cy="-84" r="7.5" fill="#2b1420"/><path class="line" d="M-14-62q14 13 28 0"/></g>
       <g class="face f-droopy"><circle cx="-31" cy="-80" r="7.5" fill="#2b1420"/><circle cx="31" cy="-80" r="7.5" fill="#2b1420"/><path class="line" d="M-44-96l20-7M44-96l-20-7M-12-54q12-9 24 0"/></g>
       <g class="face f-wilted"><path class="line" d="M-42-82q11 9 22 0M20-82q11 9 22 0M-46-98l22-10M46-98l-22-10M-17-48q17-18 34 0"/><path d="M-32-70c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0"/></g>
-    </g>`;
+      <g class="face f-asleep"><path class="line" d="M-42-84q11 11 22 0M20-84q11 11 22 0M-9-52q9 8 18 0"/></g>
+    </g>
+    <g class="over">${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, c) + wearOne("star", 33, k.face - 85, .28, 0, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, c))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, c))}</g>`;
 }
 /* Puts a drawn pet into the right pose for how healthy and grown it is. */
 function pose(root, kind, v) {
@@ -542,6 +623,10 @@ function pose(root, kind, v) {
     root.style.transform = `scale(${(.72 + .26 * grown).toFixed(3)})`;
     root.style.setProperty("--droop", `${(6 + Math.max(0, sad - .3) * 150).toFixed(0)}deg`);
     root.querySelectorAll(".ear").forEach(e => { e.style.transform = "rotate(calc(var(--side) * var(--droop)))"; });
+    for (const { who, mood } of v.cast || []) {
+      const g = root.querySelector(`[data-who="${who}"]`); g.dataset.mood = mood;
+      g.style.setProperty("--droop", mood === "wilted" ? "95deg" : mood === "droopy" ? "62deg" : root.style.getPropertyValue("--droop"));
+    }
     root.querySelectorAll(".girl").forEach(g => { g.style.transform = `scale(${+g.dataset.i <= v.stage ? SPOTS[g.dataset.i][1] : 0})`; });
     const up = v.stage === 5 && sad < .5, fly = root.querySelector(".fly");
     fly.classList.toggle("flying", up);
@@ -567,7 +652,9 @@ const mainColor = look => look.kind === "custom" ? art.parts[0]?.c || look.color
 function drawPet() {
   document.body.dataset.kind = state.look.kind;
   document.body.style.setProperty("--radish", mainColor(state.look));
-  $("plant").innerHTML = petSvg(state.look, "petClip");
+  const wear = wearing(); drawPet.wear = JSON.stringify(wear);
+  $("plant").innerHTML = petSvg(state.look, "petClip", wear);
+  document.body.toggleAttribute("data-stage", !!wear.stage);
   drawArt();
 }
 
@@ -581,12 +668,12 @@ function drawArt() {
   const on = state.look.kind === "custom";
   $("pet").toggleAttribute("hidden", on); $("art").hidden = !on;
   if (small) return tellArt();
-  if (on && window.PetArt) { artStage ??= PetArt.stage($("art")); artStage.show(art.parts); }
+  if (on && window.PetArt) { artStage ??= PetArt.stage($("art")); artStage.show(art.parts, wearing()); }
 }
 function useArt(next) {
   art = next;
   try { localStorage.setItem(ART, JSON.stringify(art)); } catch {} // too big for this browser: it still loads from the dashboard
-  if (state.look.kind === "custom") { drawPet(); renderPet(); renderHabits(); renderDays(); }
+  if (state.look.kind === "custom") { drawPet(); renderPet(); renderHabits(); renderDays(); renderJobs(); }
   if ($("picker").open) renderPicker();
 }
 async function artCall(method, body) {
@@ -625,6 +712,158 @@ $("artFile").onchange = async e => {
   const said = busy ? "That background isn't plain, so I kept the whole picture. One with a plain or see-through background gets cut out." : n === 1 ? "Found 1 character." : `Found ${n} characters.`;
   if (await changeArt(all.slice(0, max), all.length > max ? `${said} ${max} fit, so the rest were left out.` : said) && state.look.kind !== "custom") setLook({ kind: "custom" });
 };
+
+/* ---------- Jobs ----------
+   Every habit belongs to one of six jobs. With a group as your pet, each job has someone who does it:
+   she flips when you finish it, and only she gets sad when you skip it for three days. */
+const JOB_OF = { read: "reading", check: "reading", listen: "listening", write: "writing", speak: "speaking", list: "mistakes", fix: "mistakes", sleep: "sleep", send: null, rest: null, pack: null, route: null, id: null, words: null };
+const JOB_WORDS = [["mistakes", /mistake/i], ["speaking", /speak/i], ["listening", /listen/i], ["writing", /writ|essay/i], ["reading", /\bread/i], ["sleep", /\bsleep|\bbed/i]];
+const jobOf = h => Object.hasOwn(JOB_OF, h.id) ? JOB_OF[h.id] : JOB_WORDS.find(([, w]) => w.test(h.name))?.[0] ?? null;
+function crew() {
+  const { kind, lead } = state.look;
+  return kind === "custom" ? art.parts.filter(p => !p.off).map(p => p.id) : kind === "squad" ? SQUAD.map((_, i) => "s" + (lead + i) % SQUAD.length) : [];
+}
+/* Who does what: your own choices first, then whoever is still free. */
+function jobMap() {
+  const all = crew(), mine = state.jobs[state.look.kind] || {}, out = {};
+  if (!all.length) return out;
+  for (const j in JOBS) if (all.includes(mine[j])) out[j] = mine[j];
+  const free = all.filter(w => !Object.values(out).includes(w)); let extra = 0;
+  for (const j in JOBS) out[j] ??= free.shift() ?? all[all.length - 1 - extra++ % all.length];
+  return out;
+}
+/* How long a job has been left alone. Today never counts against you, and neither do days before it was first on the list. */
+function jobState(job) {
+  if (job === "sleep") return sleepState();
+  let first = "", last = "";
+  for (let k = state.start; k <= today; k = addDays(k, 1)) {
+    const list = tasksOn(k).filter(h => jobOf(h) === job);
+    if (list.length) first ||= k;
+    if (list.some(h => state.log[k]?.done.includes(h.id))) last = k;
+  }
+  for (const x of state.scores) if (x.skill === job && x.date <= today && x.date > last) last = x.date;
+  if (job === "mistakes" && state.cards > last && state.cards <= today) last = state.cards;
+  const since = last || (first && addDays(first, -1)), skipped = since ? Math.max(0, gap(since, today) - 1) : 0, over = state.exam && gap(today, state.exam) <= 1; // no nagging from the day before the exam on
+  return { fresh: last === today, skipped: over ? 0 : skipped, text: last === today ? "Done today" : !over && skipped >= 3 ? `Skipped for ${skipped} days` : last ? (gap(last, today) === 1 ? "Done yesterday" : `Done ${gap(last, today)} days ago`) : first ? "Not done yet" : "Not on your list yet" };
+}
+const SAD = ["thriving", "okay", "droopy", "wilted"], worse = (a, b) => (SAD.indexOf(a) > SAD.indexOf(b) ? a : b);
+const behind = s => (s.skipped >= 5 ? "wilted" : s.skipped >= 3 ? "droopy" : "");
+function castNow(mood) {
+  const map = jobMap(), states = Object.fromEntries(Object.keys(JOBS).map(j => [j, jobState(j)]));
+  return crew().map(who => {
+    const mine = Object.keys(map).filter(j => map[j] === who).map(j => states[j]), sad = mine.map(behind).filter(Boolean).reduce(worse, "thriving");
+    return { who, mood: sad !== "thriving" ? worse(sad, mood) : mine.some(s => s.fresh) && SAD.indexOf(mood) > 1 ? "okay" : mood };
+  });
+}
+const workerFor = id => { const h = tasksOn(today).find(x => x.id === id), job = h && jobOf(h); return (job && jobMap()[job]) || ""; };
+function flip(who) {
+  if (!who) return hop();
+  if (state.look.kind === "custom") return artStage?.act(who, "flip");
+  const g = $("plant").querySelector(`[data-who="${who}"] .act`);
+  if (g && !matchMedia("(prefers-reduced-motion: reduce)").matches) g.animate([{ transform: "none" }, { transform: "translateY(-46px) rotate(180deg)" }, { transform: "rotate(360deg)" }], { duration: 950, easing: "ease-in-out" });
+}
+let choosing = ""; // the job that's getting someone new
+function faceOf(who) {
+  if (state.look.kind === "custom") return el("img", { src: art.parts.find(p => p.id === who)?.src || "", alt: "" });
+  const box = el("span"); box.innerHTML = `<svg class="thumb" viewBox="-115 -245 230 250" aria-hidden="true">${girl(SQUAD[+who.slice(1)], 0)}</svg>`; return box.firstChild;
+}
+const LOOKUP = who => `Character ${crew().indexOf(who) + 1}`;
+function giveJob(job, who) {
+  const map = jobMap(), old = map[job], theirs = Object.keys(map).find(j => map[j] === who);
+  if (who !== old && theirs && Object.values(map).filter(w => w === old).length === 1) map[theirs] = old; // swap, so nobody is left without a job
+  map[job] = who; state.jobs[state.look.kind] = map; choosing = ""; persist(); renderPet(); renderJobs();
+  $("jobs").querySelector(`[data-job="${job}"]`)?.focus();
+}
+function renderJobs() {
+  const group = crew().length > 0, map = jobMap();
+  $("jobsH").textContent = group ? "Who does what" : "Your skills";
+  $("jobsHint").textContent = group ? "Finish something and its girl does a flip. Skip it for three days and she gets sad. Tap a picture to swap." : "Skip one for three days and your pet will mention it.";
+  $("jobs").replaceChildren(...Object.entries(JOBS).map(([job, name]) => {
+    const s = jobState(job), li = el("li", { className: "job" });
+    if (group) {
+      const b = el("button", { className: "face-btn", onclick: () => { choosing = choosing === job ? "" : job; renderJobs(); $("jobs").querySelector(choosing ? ".line-up button" : `[data-job="${job}"]`)?.focus(); } }, faceOf(map[job]));
+      b.dataset.job = job; b.setAttribute("aria-label", `${name}: choose who does it`); b.setAttribute("aria-expanded", choosing === job); li.append(b);
+    }
+    li.append(el("div", {}, el("b", { textContent: name }), el("span", { className: behind(s) ? "behind" : "quiet", textContent: s.text })));
+    if (choosing === job) li.append(el("div", { className: "line-up" }, ...crew().map(who => { const b = el("button", { className: "face-btn", onclick: () => giveJob(job, who) }, faceOf(who)); b.setAttribute("aria-label", `${LOOKUP(who)} does ${name}`); return b; })));
+    return li;
+  }));
+}
+
+/* ---------- Bedtime ----------
+   A night belongs to the evening it started on, so 00:30 still counts for yesterday. Times are minutes after noon. */
+const nightNow = (d = new Date()) => { const n = new Date(d - 432e5); return { key: keyOf(n), m: n.getHours() * 60 + n.getMinutes() }; };
+const bedMinutes = at => { const [h, m] = at.split(":").map(Number); return (h * 60 + m + 720) % 1440; };
+const clockText = m => new Date(2026, 0, 1, 12, m).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const nights = n => (n === 1 ? "1 night" : `${n} nights`);
+function bedNow() {
+  if (!state.bed.at) return null;
+  const { key, m } = nightNow(), bed = bedMinutes(state.bed.at), entry = state.bed.nights[key], morning = Math.max(1020, bed + 180);
+  const phase = m >= morning ? "morning" : entry || m >= bed + 120 ? "asleep" : m >= bed - 30 ? "yawn" : "awake";
+  let streak = 0;
+  for (let k = phase === "morning" || entry ? key : addDays(key, -1); state.bed.nights[k]?.ok; k = addDays(k, -1)) streak++;
+  const late = entry ? entry.at - bed : 0, going = streak > 1 ? ` That's ${nights(streak)} in a row.` : "";
+  const text = phase === "morning" ? (entry?.ok ? `You slept on time.${going}` : entry ? `Bed was ${late} minutes late. Tonight is a new try.` : key >= state.bed.from ? "Nobody tucked us in last night." : "")
+    : entry ? (entry.ok ? `Tucked in on time.${going} Sleep well!` : "Tucked in. A bit late, but still good. Sleep well!")
+    : m >= bed + 15 ? "It's past bedtime. Put the phone down?" : phase === "yawn" ? `Bedtime is at ${clockText(bed)}.${streak ? ` ${nights(streak)} in a row so far.` : ""}` : "";
+  return { phase, key, streak, text, tucked: !!entry && phase === "asleep", ready: !entry && m >= bed - 180 && phase !== "morning", soon: !entry && m >= bed - 30 && phase !== "morning" };
+}
+function sleepState() {
+  const b = bedNow();
+  if (!b) return { fresh: false, skipped: 0, text: "Set a bedtime first" };
+  const { nights: all, from } = state.bed, lastNight = b.phase === "morning" ? b.key : addDays(b.key, -1), good = Object.keys(all).filter(k => all[k].ok).sort().at(-1);
+  const skipped = Math.max(0, gap(good && good >= from ? good : addDays(from, -1), lastNight));
+  return { fresh: good >= lastNight, skipped, text: b.streak ? `On time for ${nights(b.streak)}` : skipped >= 3 ? `Missed ${nights(skipped)}` : skipped ? "Missed last night" : "Starts tonight" };
+}
+function tuckIn(on) {
+  const b = bedNow(), { key, m } = nightNow();
+  if (!b || b.phase === "morning") return;
+  if (on) state.bed.nights[key] = { at: m, ok: m <= bedMinutes(state.bed.at) + 15 }; else delete state.bed.nights[key];
+  const habit = on && key === today && state.bed.nights[key].ok && tasksOn(today).find(h => jobOf(h) === "sleep");
+  persist(); line = "";
+  if (habit && !doneToday().includes(habit.id)) { toggle(habit.id, true); if (!editing) renderHabits(); }
+  renderPet(); renderBed(); renderJobs();
+}
+function renderBed() {
+  const b = bedNow();
+  if (document.activeElement !== $("bedAt")) $("bedAt").value = state.bed.at;
+  $("tuck").hidden = !b?.ready; $("untuck").hidden = !b?.tucked;
+  $("bedSays").textContent = !b ? "Pick a time to start." : b.text || (b.streak ? `${nights(b.streak)} in a row on time.` : "See you tonight.");
+  const end = b && (b.phase === "morning" || state.bed.nights[b.key] ? b.key : addDays(b.key, -1));
+  $("nights").replaceChildren(...(b ? [6, 5, 4, 3, 2, 1, 0] : []).map(n => addDays(end, -n)).filter(k => k >= state.bed.from).map(k => {
+    const x = state.bed.nights[k], li = el("li");
+    li.innerHTML = `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M19 3A12 12 0 1 0 27 20A10 10 0 0 1 19 3Z" fill="${x?.ok ? "#ffd45c" : "none"}" stroke="${x ? "#ffd45c" : "#a58993"}" stroke-width="2"/></svg>`;
+    li.append(dateOf(k).toLocaleDateString("en", { weekday: "short" }), el("span", { className: "sr", textContent: x?.ok ? ", on time" : x ? ", late" : ", not tucked in" })); return li;
+  }));
+}
+$("bedAt").onchange = e => { const was = state.bed.at; state.bed.at = e.target.value; if (!was || !state.bed.from) state.bed.from = nightNow().key; persist(); line = ""; renderPet(); renderBed(); renderJobs(); };
+$("tuck").onclick = () => tuckIn(true); $("untuck").onclick = () => tuckIn(false);
+let bedPhase;
+function checkBed() { const b = bedNow(), p = b && b.phase + b.text; if (p !== bedPhase) { const first = bedPhase === undefined; bedPhase = p; if (!first) { line = ""; renderPet(); renderBed(); renderJobs(); } } }
+
+/* ---------- Unlocks ---------- */
+const fullDays = () => Object.keys(state.log).filter(k => k <= today && share(k) === 1).length;
+const wearing = () => { const n = fullDays(); return Object.fromEntries(UNLOCKS.filter(([id, need]) => state.wear[id] && n >= need).map(([id]) => [id, true])); };
+const ITEM_ART = { bow: c => wearOne("bow", 0, 0, 1, 0, c), stick: c => wearOne("stick", 0, 28, .95, 10, c), stars: c => wearOne("star", -34, 0, .3, 0, c) + wearOne("star", 34, 0, .3, 0, c), crown: c => wearOne("crown", 0, 28, .95, 0, c), wings: c => wearOne("wing", 0, 18, .8, 0, c) + wearOne("wing", 0, 18, .8, 0, c, true),
+  stage: () => '<path d="M-70 30H70L82 48H-82Z" fill="#8f7be8"/><path d="M-50-50L-66 30H-10ZM50-50L66 30H10Z" fill="#ffd45c" fill-opacity=".75"/><path d="M-60-50H60" stroke="#fff2f5" stroke-width="8" stroke-linecap="round"/>' };
+function renderItems() {
+  const n = fullDays(), next = UNLOCKS.find(([, need]) => need > n), c = mainColor(state.look);
+  $("itemsHint").textContent = `${n === 1 ? "1 full day" : `${n} full days`} so far. ${next ? "Finish everything on a day's list to unlock more." : "You unlocked everything!"}`;
+  const at = document.activeElement?.dataset?.item;
+  $("items").replaceChildren(...UNLOCKS.map(([id, need, name]) => {
+    const open = n >= need, on = open && !!state.wear[id], b = el("button", { disabled: !open, onclick: () => { state.wear[id] = !on; persist(); drawPet(); renderPet(); renderItems(); } });
+    b.innerHTML = `<svg viewBox="-85 -55 170 110" aria-hidden="true">${ITEM_ART[id](c)}</svg>`; b.dataset.item = id;
+    b.append(el("b", { textContent: name }), el("span", { textContent: !open ? (need - n === 1 ? "1 more full day" : `${need - n} more full days`) : on ? "On" : id === "stage" ? "Tap to turn on" : "Tap to wear" }));
+    if (open) b.setAttribute("aria-pressed", on);
+    return b;
+  }));
+  if (at) $("items").querySelector(`[data-item="${at}"]`)?.focus();
+}
+
+/* ---------- Exam day ---------- */
+const EX = { exTime: "time", exPlace: "place", exBring: "bring" };
+for (const [id, k] of Object.entries(EX)) $(id).onchange = () => { state.examDay[k] = $(id).value.trim(); persist(); };
+function renderExamDay() { for (const [id, k] of Object.entries(EX)) if (document.activeElement !== $(id)) $(id).value = state.examDay[k]; $("exSee").hidden = !onDashboard; }
 
 /* ---------- Pet picker ---------- */
 function setLook(change) {
@@ -673,13 +912,16 @@ function renderPicker() {
 let tell = () => {};
 let line = "";
 function renderPet(newLine) {
-  const v = vitals(), k = KINDS[state.look.kind];
-  document.body.dataset.mood = v.mood;
+  const v = vitals(), k = KINDS[state.look.kind], bed = bedNow();
+  v.cast = castNow(v.mood);
+  document.body.dataset.mood = bed?.phase === "asleep" ? "asleep" : v.mood; $("blanket").toggleAttribute("hidden", !bed?.tucked);
   pose($("plant"), state.look.kind, v);
-  artStage?.set({ mood: v.mood, flying: flying(v) });
+  artStage?.set({ mood: v.mood, moods: Object.fromEntries(v.cast.map(x => [x.who, x.mood])), flying: flying(v), asleep: bed?.phase === "asleep", sleepy: bed?.phase === "yawn" });
   if (newLine || !line) {
-    const pool = k.says[v.r === 1 ? "full" : v.mood].filter(s => s !== line);
-    line = pool[Math.floor(Math.random() * pool.length)];
+    const one = list => { const l = list.filter(s => s !== line); return l[Math.floor(Math.random() * l.length)]; };
+    const alone = Object.keys(JOBS).filter(j => j !== "sleep").map(j => [j, jobState(j)]).filter(([, s]) => s.skipped >= 3).map(([j, s]) => `No ${JOBS[j].toLowerCase()} for ${s.skipped} days. ${v.cast.length ? "She misses it." : "I noticed."}`);
+    line = bed?.phase === "asleep" ? "Zzz..." : bed?.phase === "yawn" ? one(["*yawn* Almost bedtime.", "So sleepy. Are you sleepy?", "Phone down soon, okay?", bed.text])
+      : bed?.phase === "morning" && bed.text && !line ? `Good morning! ${bed.text}` : alone.length && v.r < 1 && Math.random() < .5 ? one(alone) || alone[0] : one(k.says[v.r === 1 ? "full" : v.mood]);
   }
   $("says").textContent = tasksOn(today).length ? line : "Add a habit so I have something to eat.";
   $("stage").textContent = `${k.stages[v.stage]}, stage ${v.stage + 1} of ${STAGES.length}`;
@@ -707,8 +949,12 @@ function setToday(done) {
 }
 function toggle(id, on) {
   setToday(on ? [...new Set([...doneToday(), id])] : doneToday().filter(x => x !== id));
-  persist(); renderPet(true); renderDays(); renderCount();
-  if (on) { hop(); tell(id); }
+  const before = toggle.full ?? 0, now = fullDays(), fresh = UNLOCKS.find(([item, need]) => on && need === now && now > before && !(item in state.wear));
+  toggle.full = now; if (fresh) state.wear[fresh[0]] = true;
+  if (drawPet.wear !== JSON.stringify(wearing())) drawPet();
+  persist(); renderPet(true); renderDays(); renderCount(); renderJobs(); renderItems();
+  if (fresh) { line = `Full day number ${now}! We unlocked ${fresh[2].toLowerCase()}!`; $("says").textContent = line; }
+  if (on) { const who = workerFor(id); if (share(today) === 1) { hop(); setTimeout(() => flip(who), 750); } else flip(who); tell(id); }
 }
 function renderCount() {
   const n = tasksOn(today).length;
@@ -716,7 +962,7 @@ function renderCount() {
   tell();
 }
 /* Keeps today's score, the pet and the calendar right after tasks change. */
-function afterEdit() { setToday(doneToday()); persist(); renderPet(); renderDays(); renderCount(); }
+function afterEdit() { setToday(doneToday()); persist(); renderPet(); renderDays(); renderCount(); renderJobs(); renderItems(); toggle.full = fullDays(); }
 function editOn(k) { editing = k; renderHabits(); $("todayHead").scrollIntoView({ block: "nearest" }); $("newHabit").focus({ preventScroll: true }); }
 function renderHabits() {
   const at = editing || today, list = tasksOn(at), day = state.plan[at];
@@ -940,9 +1186,10 @@ function grade(m, knew) {
   deck.ids.shift(); deck.shown = false;
   if (!knew) { if (!again) deck.missed.push(m.id); deck.ids.push(m.id); m.box = 0; m.due = addDays(today, 1); }
   else if (first) { m.due = addDays(today, WAITS[Math.min(m.box, 4)]); m.box++; if (m.box >= 5) m.done = true; }
+  if (!deck.ids.length) state.cards = today;
   persist();
   if (!deck.ids.length) {
-    deck.over = true; hop();
+    deck.over = true; flip(jobMap().mistakes); renderPet(); renderJobs();
     if (tasksOn(today).some(h => h.id === "list") && !doneToday().includes("list")) { deck.ticked = true; toggle("list", true); if (!editing) renderHabits(); }
   }
   renderMistakes(); $("cards").querySelector("button")?.focus({ preventScroll: true });
@@ -994,7 +1241,7 @@ $("scoreForm").onsubmit = e => {
   const skill = $("skill").value;
   const x = cleanScore({ id: "s" + Date.now().toString(36), date: $("scoreDate").value, skill, note: $("scoreNote").value.trim(), ...(SKILLS[skill].table ? { got: +$("got").value, total: +$("total").value } : { band: +$("band").value }) });
   if (!x) return;
-  state.scores.push(x); persist(); renderScores(); hop();
+  state.scores.push(x); persist(); renderScores(); renderPet(); renderJobs(); flip(jobMap()[skill]);
   $("got").value = $("band").value = $("scoreNote").value = "";
 };
 $("moreScores").onclick = () => { allScores = !allScores; renderScores(); };
@@ -1008,7 +1255,7 @@ $("mistakeForm").onsubmit = e => {
 $("notes").oninput = () => { state.notes = $("notes").value; persist(); };
 
 /* ---------- Wiring ---------- */
-function renderAll() { $("name").value = state.name; $("exam").value = state.exam; renderPet(); renderHabits(); renderDays(); }
+function renderAll() { $("name").value = state.name; $("exam").value = state.exam; renderPet(); renderHabits(); renderDays(); renderJobs(); renderBed(); renderItems(); renderExamDay(); toggle.full = fullDays(); }
 $("name").onchange = e => { state.name = e.target.value.trim() || KINDS[state.look.kind].pet; e.target.value = state.name; persist(); renderPet(); };
 $("name").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 $("exam").onchange = e => { state.exam = isDay(e.target.value) ? e.target.value : ""; persist(); renderPet(); renderDays(); };
@@ -1048,13 +1295,13 @@ $("file").onchange = async e => {
   persist(); renderAll();
 };
 function checkDay() { const now = keyOf(new Date()); if (now !== today) { if ($("scoreDate").value === today) $("scoreDate").value = now; today = now; $("scoreDate").max = today; line = ""; editing = null; if (timer && !timer.phases) closeTimer(); renderAll(); } }
-setInterval(checkDay, 30000);
-document.addEventListener("visibilitychange", checkDay);
+setInterval(() => { checkDay(); checkBed(); }, 30000);
+document.addEventListener("visibilitychange", () => { checkDay(); checkBed(); });
 
 let state = null;
 try { state = clean(JSON.parse(localStorage.getItem(KEY))); } catch {}
 if (state) setToday(doneToday()); else state = fresh();
-persist(); drawPet(); renderAll();
+persist(); drawPet(); renderAll(); checkBed();
 $("scoreDate").value = $("scoreDate").max = today; renderScoreForm(); renderLog();
 
 /* ---------- Syncing, only on the dashboard ---------- */
@@ -1069,9 +1316,9 @@ function startSync() {
   if (saved?.version && saved.base) agreed = saved;
   sync = FunSync.start({
     key: "habit-pet", blank, version: agreed?.version, base: agreed?.base,
-    rules: { start: (a, b) => (a < b ? a : b), look: a => a, notes: FunSync.bothTexts("\n\n"), title: a => a },
+    rules: { start: (a, b) => (a < b ? a : b), cards: (a, b) => (a > b ? a : b), look: a => a, notes: FunSync.bothTexts("\n\n"), title: a => a },
     read: () => clean(state),
-    busy: () => !!editing || ["name", "exam"].includes(document.activeElement?.id),
+    busy: () => !!editing || ["name", "exam", "bedAt", "exTime", "exPlace", "exBring"].includes(document.activeElement?.id),
     keep: (version, base) => { agreed = { version, base }; persist(); },
     adopt: (next, version, base) => {
       const ok = clean(next); if (!ok) throw Error("not a pet");
@@ -1097,7 +1344,8 @@ if (location.pathname.startsWith("/fun/")) {
       const v = vitals(), { kind } = state.look, k = KINDS[kind], plant = $("plant"), ids = tasksOn(today), day = state.plan[today];
       const what = state.exam === EXAM ? "IELTS" : "your exam", left = state.exam ? gap(today, state.exam) : -1;
       const facts = [left > 1 ? `${left} days until ${what}` : left === 1 ? `${what[0].toUpperCase() + what.slice(1)} is tomorrow!` : left === 0 ? "It's today. Good luck!" : "", $("streak").textContent].filter(Boolean).join(", ");
-      return { name: state.name, kind, mood: v.mood, drawing: plant.innerHTML, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
+      const over = plant.querySelector(".over"), body = plant.cloneNode(true), bed = bedNow(); body.querySelector(".over")?.remove();
+      return { name: state.name, kind, mood: v.mood, drawing: body.innerHTML, over: over?.innerHTML ?? "", cast: castNow(v.mood), wear: wearing(), bed, examDone: !!state.exam && today > state.exam, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
         top: k.top ?? 0, face: k.face ?? 0, line: $("says").textContent, facts, title: day ? day.title : "", done: doneToday().length, total: ids.length, flying: flying(v) };
     };
     let queued = false, ate = [], sent = null;
@@ -1109,12 +1357,13 @@ if (location.pathname.startsWith("/fun/")) {
         queued = false; parent.postMessage({ type: "pet", pet: petNow() }, location.origin);
         for (const x of ate.splice(0)) {
           const t = $("habits").querySelector(`[data-id="${CSS.escape(x)}"]`)?.closest("label").querySelector(".t"); if (!t) continue;
-          const r = t.getBoundingClientRect(); parent.postMessage({ type: "ate", text: t.textContent, left: r.left, top: r.top }, location.origin);
+          const r = t.getBoundingClientRect(); parent.postMessage({ type: "ate", text: t.textContent, left: r.left, top: r.top, who: workerFor(x) }, location.origin);
         }
       });
     };
     addEventListener("message", e => {
       if (e.source !== parent || e.origin !== location.origin) return;
+      if (e.data?.type === "sleep") return tuckIn(!!e.data.on);
       if (e.data?.type === "poke") renderPet(true); else if (e.data?.type === "hello") { takeColors(); tellArt(true); tell(); }
     });
     takeColors(); tellArt(); tell();
@@ -1125,6 +1374,7 @@ if (location.pathname.startsWith("/fun/")) {
   look.textContent = "#toFun { display: flex; align-items: center; height: 44px; padding: 0 1.25rem; font-weight: 700; font-size: 1rem; color: inherit; text-decoration: none; background: var(--sky); transition: background 1s; } #toFun:hover { text-decoration: underline; } ";
   document.head.append(look); document.body.prepend(link);
   if (location.hash === "#change") $("change").click();
+  else if (location.hash) $(location.hash.slice(1))?.scrollIntoView();
   }
 }
 </script>

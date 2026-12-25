@@ -51,7 +51,13 @@ export async function PUT(req: NextRequest, { params }: Params) {
   if (!Number.isInteger(base) || (base as number) < 0 || !data || typeof data !== "object" || Array.isArray(data)) {
     return reply({ error: "Expected { base, value }" }, 400);
   }
-  const value = JSON.stringify(data);
+  // A page left open since before an update drops the parts it doesn't know when it
+  // saves. Its "v" is lower than the saved one, so put those parts back.
+  const saved = data as Record<string, unknown>;
+  const old = (await prisma.funSave.findUnique({ where: { key }, select: { value: true } }))?.value;
+  const before: Record<string, unknown> = old ? JSON.parse(old) : {};
+  if (Number(before.v ?? 0) > Number(saved.v ?? 0)) for (const k in before) if (!(k in saved)) saved[k] = before[k];
+  const value = JSON.stringify(saved);
 
   if (base === 0) {
     try {

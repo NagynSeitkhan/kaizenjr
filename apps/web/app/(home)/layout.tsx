@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Atkinson_Hyperlegible, Grandstander, Jersey_15, Mochiy_Pop_One, Nunito } from "next/font/google";
+import { Atkinson_Hyperlegible, Black_Han_Sans, Grandstander, Jersey_15, Mochiy_Pop_One, Nunito } from "next/font/google";
 import { USER_TIMEZONE } from "@course-dashboard/shared";
 import { Dash } from "@/components/Dash";
 import { cssUrl, getLook } from "@/lib/look";
@@ -11,11 +11,12 @@ const mochiy = Mochiy_Pop_One({ weight: "400", subsets: ["latin"], display: "swa
 const grandstander = Grandstander({ subsets: ["latin"], display: "swap", preload: false, variable: "--f-grandstander" });
 const atkinson = Atkinson_Hyperlegible({ weight: ["400", "700"], subsets: ["latin"], display: "swap", preload: false, variable: "--f-atkinson" });
 const nunito = Nunito({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-nunito" });
-const fonts = [jersey, mochiy, grandstander, atkinson, nunito].map((f) => f.variable).join(" ");
+const hanSans = Black_Han_Sans({ weight: "400", subsets: ["latin"], display: "swap", preload: false, variable: "--f-han" });
+const fonts = [jersey, mochiy, grandstander, hanSans, atkinson, nunito].map((f) => f.variable).join(" ");
 
 export async function generateViewport() {
   const { look } = await getLook();
-  return { themeColor: { pixel: "#8fdcff", bunny: "#cfe0ff", garden: "#bfe3f5" }[look] };
+  return { themeColor: { pixel: "#8fdcff", bunny: "#cfe0ff", garden: "#bfe3f5", concert: "#070c33" }[look] };
 }
 
 export default async function HomeLayout({ children }: { children: ReactNode }) {

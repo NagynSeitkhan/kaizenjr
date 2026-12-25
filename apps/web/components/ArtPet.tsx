@@ -1,11 +1,20 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useSyncExternalStore, type Ref } from "react";
-import { artStore, type Character } from "@/lib/stage";
+import { artStore, type Character, type Pet } from "@/lib/stage";
 
+interface State {
+  mood: string;
+  moods: Record<string, string>;
+  asleep: boolean;
+  sleepy: boolean;
+  flying: boolean;
+  cheering: boolean;
+}
 interface Stage {
-  show(parts: Character[]): Promise<void>;
-  set(state: { mood?: string; asleep?: boolean; flying?: boolean }): void;
+  show(parts: Character[], wear: Pet["wear"]): Promise<void>;
+  set(state: State): void;
+  act(who: string, what: "flip"): void;
   poke(x: number, y: number): void;
   cheer(): void;
   chomp(): void;
@@ -16,7 +25,7 @@ declare global {
     PetArt?: { stage(canvas: HTMLCanvasElement): Stage };
   }
 }
-export type ArtHandle = Pick<Stage, "poke" | "cheer" | "chomp">;
+export type ArtHandle = Pick<Stage, "poke" | "cheer" | "chomp" | "act">;
 
 let script: Promise<void> | null = null;
 const ready = () =>
@@ -33,12 +42,15 @@ const ready = () =>
 
 // Your own pictures as the pet. The study pet page uses the same script, and sends
 // the pictures here through PetFrame.
-export function ArtPet({ handle, mood, asleep, flying }: { handle: Ref<ArtHandle>; mood: string; asleep: boolean; flying: boolean }) {
+export function ArtPet({ handle, wear, state }: { handle: Ref<ArtHandle>; wear: Pet["wear"]; state: State }) {
   const parts = useSyncExternalStore(artStore.subscribe, artStore.get, artStore.server);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
-  const now = useRef({ parts, mood, asleep, flying });
-  now.current = { parts, mood, asleep, flying };
+  const now = useRef({ parts, wear, state });
+  now.current = { parts, wear, state };
+  // Both arrive as new objects with every message, so compare what's in them.
+  const worn = Object.keys(wear).join();
+  const how = JSON.stringify(state);
 
   useEffect(() => {
     let gone = false;
@@ -46,8 +58,8 @@ export function ArtPet({ handle, mood, asleep, flying }: { handle: Ref<ArtHandle
       .then(() => {
         if (gone || !canvas.current || !window.PetArt) return;
         stage.current = window.PetArt.stage(canvas.current);
-        stage.current.set(now.current);
-        return stage.current.show(now.current.parts);
+        stage.current.set(now.current.state);
+        return stage.current.show(now.current.parts, now.current.wear);
       })
       .catch(() => undefined); // no pictures this time, but the page still works
     return () => {
@@ -56,12 +68,13 @@ export function ArtPet({ handle, mood, asleep, flying }: { handle: Ref<ArtHandle
       stage.current = null;
     };
   }, []);
-  useEffect(() => void stage.current?.show(parts).catch(() => undefined), [parts]);
-  useEffect(() => stage.current?.set({ mood, asleep, flying }), [mood, asleep, flying]);
+  useEffect(() => void stage.current?.show(parts, now.current.wear).catch(() => undefined), [parts, worn]);
+  useEffect(() => stage.current?.set(now.current.state), [how]);
   useImperativeHandle(handle, () => ({
     poke: (x, y) => stage.current?.poke(x, y),
     cheer: () => stage.current?.cheer(),
     chomp: () => stage.current?.chomp(),
+    act: (who, what) => stage.current?.act(who, what),
   }));
   return <canvas ref={canvas} aria-hidden="true" />;
 }

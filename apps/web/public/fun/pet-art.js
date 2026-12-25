@@ -1,6 +1,7 @@
 /* Your own pictures as the pet. Two jobs:
    PetArt.cut(file)     finds the characters in a picture and cuts each one out
    PetArt.stage(canvas) draws them and brings them to life
+   PetArt.wearSvg(...)  the same outfits as SVG, for the pets that are drawings
    Used by habit-pet.html and by the pet on every dashboard page (components/ArtPet.tsx).
    The pictures themselves are saved with the person's data, never in this project. */
 (() => {
@@ -241,16 +242,67 @@
   /* How far down each eye goes, for the lid to slide over. */
   const lidBox = (e, part) => { const ys = e.r.map((r, k) => Math.sin(k / e.r.length * Math.PI * 2) * r * part.w / part.h), top = Math.min(...ys), low = Math.max(...ys); return [e.x, e.y + (top + low) / 2, Math.max(...e.r) + .02, (low - top) / 2 + .02]; };
 
+  /* ---------- Outfits ----------
+     Simple shapes around 0,0, about 100 wide. "c" is the character's own color. */
+  const STAR = Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 56 : 104; return (i ? "L" : "M") + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1); }).join("") + "Z";
+  const WEAR = {
+    bow: [["M-4 6L-26 46L-12 41L-5 50L4 8ZM4 6L26 46L12 41L5 50L-4 8Z", "c", 5], ["M-4 0C-20-36-58-36-56 0C-58 36-20 36-4 0ZM4 0C20-36 58-36 56 0C58 36 20 36 4 0Z", "c", 5], ["M-42-12Q-30-18-18-8M42-12Q30-18 18-8", "", 5, "#fff"], ["M-12 0a12 14 0 1 0 24 0a12 14 0 1 0-24 0Z", "c", 5]],
+    crown: [["M-48 4L-58-44L-28-20L0-60L28-20L58-44L48 4Q0 16-48 4Z", "#ffd45c", 5], ["M-7-10a7 8 0 1 0 14 0a7 8 0 1 0-14 0ZM-36-8a5 6 0 1 0 10 0a5 6 0 1 0-10 0ZM26-8a5 6 0 1 0 10 0a5 6 0 1 0-10 0Z", "c", 0]],
+    stick: [["M-36-52a36 36 0 1 0 72 0a36 36 0 1 0-72 0Z", "c", 0, "", .35], ["M-7 42V-26H7V42Z", "#fff", 4], ["M-25-52a25 25 0 1 0 50 0a25 25 0 1 0-50 0Z", "c", 4], ["M0-39C-17-50-14-63-6-64Q-1-64 0-59Q1-64 6-64C14-63 17-50 0-39Z", "#fff", 0]],
+    star: [[STAR, "c", 13, "", .9], ["M-44-14L-14-44", "", 11, "#fff"]],
+    wing: [["M0 16C-24-6-20-58-74-74C-102-82-122-62-116-40C-106-44-100-42-98-36C-100-22-92-14-82-14C-80-2-70 6-58 4C-46 20-20 28 0 16Z", "#fff", 4, "#8fa3d8"], ["M-84-46C-60-44-40-26-30-6M-68-26C-54-24-42-14-34-2", "", 3, "#c4d0f2"]]
+  };
+  const INK = "#2b1420";
+  function paint(cx, item, x, y, k, turn, color, flip) {
+    cx.save(); cx.translate(x, y); cx.rotate(turn); cx.scale(flip ? -k : k, k); cx.lineJoin = cx.lineCap = "round";
+    for (const [d, fill, line, ink, see] of WEAR[item]) {
+      const p = new Path2D(d); cx.globalAlpha = see || 1;
+      if (fill) { cx.fillStyle = fill === "c" ? color : fill; cx.fill(p); }
+      cx.globalAlpha = 1; if (line) { cx.strokeStyle = ink || INK; cx.lineWidth = line; cx.stroke(p); }
+    }
+    cx.restore();
+  }
+  const wearSvg = (item, x, y, k, turn, color, flip) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${flip ? -k : k} ${k})" stroke-linejoin="round" stroke-linecap="round">${WEAR[item].map(([d, fill, line, ink, see]) => `<path d="${d}" fill="${fill === "c" ? color : fill || "none"}"${see ? ` fill-opacity="${see}"` : ""}${line ? ` stroke="${ink || INK}" stroke-width="${line}"` : ""}/>`).join("")}</g>`;
+
+  /* Finds the top of someone's head, using the eyes when there are any. */
+  function headOf(cv, part) {
+    const { w, h } = part, px = cv.getContext("2d").getImageData(0, 0, w, h).data, two = part.eyes?.length === 2, [a, b] = part.eyes || [];
+    let mid = w / 2, gap = w * .34, low = h * .5;
+    if (two) { mid = (a.x + b.x) / 2 * w; gap = Math.hypot((b.x - a.x) * w, (b.y - a.y) * h); low = (a.y + b.y) / 2 * h; }
+    else { let sum = 0, n = 0; for (let y = 0; y < h * .35; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 128) { sum += x; n++; } if (n) mid = sum / n; }
+    const x0 = Math.max(0, mid - gap * .8 | 0), x1 = Math.min(w, mid + gap * .8 | 0); let top = 0;
+    for (; top < low; top++) { let n = 0; for (let x = x0; x < x1; x++) n += px[(top * w + x) * 4 + 3] > 128; if (n > (x1 - x0) * .6) break; } // thin hairs and ears don't count
+    return { mid, gap, top };
+  }
+  /* The character with its outfit on, on a bigger canvas so a crown or wings have room. */
+  const SIDE = .32, OVER = .3;
+  function dressUp(cv, part, wear, head) {
+    const { w, h } = part, big = canvasOf(Math.round(w * (1 + SIDE * 2)), Math.round(h * (1 + OVER))), cx = big.getContext("2d"), c = part.c || "#f2619c", { mid, gap, top } = head;
+    cx.translate(w * SIDE, h * OVER);
+    if (wear.wings) for (const flip of [false, true]) paint(cx, "wing", mid, h * .74, Math.max(w * .62, gap * 1.5) / 116, 0, c, flip);
+    cx.drawImage(cv, 0, 0, w, h);
+    if (wear.stars && part.eyes?.length === 2) {
+      const [a, b] = part.eyes, r = e => Math.max(gap * .36, e.r.reduce((p, q) => p + q, 0) / e.r.length * w * 1.05);
+      cx.strokeStyle = INK; cx.lineWidth = gap * .06; cx.beginPath(); cx.moveTo(a.x * w, a.y * h); cx.lineTo(b.x * w, b.y * h); cx.stroke();
+      for (const e of [a, b]) paint(cx, "star", e.x * w, e.y * h, Math.min(r(e), gap * .56) / 88, 0, c);
+    }
+    if (wear.crown) paint(cx, "crown", mid, top + gap * .06, gap * .0105, 0, c);
+    if (wear.bow) paint(cx, "bow", mid + gap * .82, top + gap * .3, gap * .0085, .45, c);
+    if (wear.stick) paint(cx, "stick", w * .94, h * .74, h * .0036, .3, c);
+    return big;
+  }
+
   /* ---------- Moving ---------- */
   const VERT = `
     attribute vec2 p; // 0..1 across the picture, y down
     uniform vec2 view, size, at; uniform vec4 pose; // turn, stretch x, stretch y, lean
     uniform vec3 sway; // time, strength, kick
-    varying vec2 uv;
+    uniform vec4 fit; // where the character is inside its picture, which is bigger when it wears something
+    varying vec2 uv, tuv;
     void main() {
-      uv = p;
-      float up = 1. - p.y, side = (p.x - .5) * 2.;
-      vec2 q = vec2((p.x - .5) * size.x, -up * size.y);
+      tuv = p; uv = (p - fit.xy) / fit.zw;
+      float up = 1. - uv.y, side = clamp((uv.x - .5) * 2., -1.2, 1.2);
+      vec2 q = vec2((uv.x - .5) * size.x, -up * size.y);
       float loose = up * up * .55 + abs(side) * abs(side) * .6; // hair, ears and hands move the most
       q.x += size.x * sway.y * (sin(sway.x * 1.7 - up * 1.6) * .022 * up + sin(sway.x * 2.6 + side * 1.4) * .016 * loose);
       q.y += size.y * sway.y * sin(sway.x * 2.1 + side * 2.4) * .014 * abs(side) * (.3 + up);
@@ -264,12 +316,12 @@
     }`;
   const FRAG = `
     precision mediump float;
-    varying vec2 uv; uniform sampler2D pic, shutPic; uniform vec4 eyeA, eyeB; uniform float open, trail; uniform vec4 tint;
+    varying vec2 uv, tuv; uniform sampler2D pic, shutPic; uniform vec4 eyeA, eyeB; uniform float open, trail; uniform vec4 tint;
     // A lid comes down over each eye. Below it you still see the open eye.
     float lid(vec4 e) { if (e.z <= 0. || abs(uv.x - e.x) > e.z) return 0.; float d = (uv.y - e.y) / e.w; return d < -1. || d > 1. ? 0. : 1. - smoothstep(-.04, .04, d - (1. - open * 2.2) * 1.1); }
     void main() {
       if (trail > .5) { float a = pow(sin(uv.x * 3.1416), 1.4) * pow(1. - uv.y, 1.3) * smoothstep(0., .3, uv.y) * tint.a; gl_FragColor = vec4(tint.rgb * a, a); return; }
-      vec4 c = texture2D(pic, uv); float shut = max(lid(eyeA), lid(eyeB)); if (shut > 0.) c = mix(c, texture2D(shutPic, uv), shut);
+      vec4 c = texture2D(pic, tuv); float shut = max(lid(eyeA), lid(eyeB)); if (shut > 0.) c = mix(c, texture2D(shutPic, tuv), shut);
       float grey = dot(c.rgb, vec3(.3, .59, .11)); gl_FragColor = vec4(mix(vec3(grey), c.rgb, tint.a), c.a);
     }`;
   const GRID = 14, WIDE = 430, TALL = 370; // the box everyone lives in, with room on top for jumping
@@ -292,7 +344,7 @@
   function stage(canvas) {
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    let actors = [], mood = "okay", asleep = false, flying = false, lift = 0, frame = 0, seen = true, started = performance.now(), dead = false, U = {}, quad = null;
+    let actors = [], mood = "okay", moods = {}, asleep = false, sleepy = false, flying = false, cheering = false, frame = 0, seen = true, last = 0, dead = false, U = {}, quad = null;
     const two = gl ? null : canvas.getContext("2d");
 
     function setup() {
@@ -305,7 +357,7 @@
       quad = v.length / 2;
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
       const at = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      for (const u of ["view", "size", "at", "pose", "sway", "pic", "shutPic", "eyeA", "eyeB", "open", "trail", "tint"]) U[u] = gl.getUniformLocation(prog, u);
+      for (const u of ["view", "size", "at", "pose", "sway", "pic", "shutPic", "eyeA", "eyeB", "open", "trail", "tint", "fit"]) U[u] = gl.getUniformLocation(prog, u);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
     function texture(img) {
@@ -316,23 +368,28 @@
     }
     if (gl) setup();
     const lost = e => { e.preventDefault(); }, back = () => { setup(); actors.forEach(dress); };
-    function dress(a) { a.tex = texture(a.img); a.shut = a.p.eyes?.length === 2 ? texture(shutEyes(a.img, a.p)) : null; }
+    function dress(a) { a.tex = texture(a.pic); a.shut = a.shutPic ? texture(a.shutPic) : null; }
     canvas.addEventListener("webglcontextlost", lost); canvas.addEventListener("webglcontextrestored", back);
 
     let load = 0;
-    async function show(parts) {
+    const BARE = [0, 0, 1, 1], WORN = [SIDE / (1 + SIDE * 2), OVER / (1 + OVER), 1 / (1 + SIDE * 2), 1 / (1 + OVER)];
+    async function show(parts, wear = {}) {
       const turn = ++load, on = parts.filter(p => !p.off).slice(0, MAX_CHARACTERS);
       const ready = await Promise.all(places(on).map(async (s, i) => {
         const img = new Image(); img.src = s.p.src; await img.decode();
-        return { ...s, img, i, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
+        const plain = canvasOf(s.p.w, s.p.h); plain.getContext("2d").drawImage(img, 0, 0, s.p.w, s.p.h);
+        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings"].some(k => wear[k]), head = on && headOf(plain, s.p);
+        return { ...s, i, pic: on ? dressUp(plain, s.p, wear, head) : plain, shutPic: shut && on ? dressUp(shut, s.p, wear, head) : shut, fit: on ? WORN : BARE, clock: 0, sad: null, lift: 0, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
       }));
       if (turn !== load || dead) return;
       if (gl) { actors.forEach(a => { gl.deleteTexture(a.tex); gl.deleteTexture(a.shut); }); ready.forEach(dress); }
+      for (const a of ready) { const old = actors.find(b => b.p.id === a.p.id); if (old) ({ clock: a.clock, sad: a.sad, lift: a.lift } = old); }
       actors = ready; wake();
     }
 
-    /* Something a character does once: a hop when you poke it, a spin, a wiggle, a chomp. */
-    const ACTS = { hop: 650, spin: 900, wiggle: 900, chomp: 420 };
+    /* Something a character does once: a hop when you poke it, a flip when its job is done, a yawn before bed. */
+    const ACTS = { hop: 650, spin: 900, wiggle: 900, chomp: 420, flip: 1000, yawn: 1900 };
+    const moodOf = a => moods[a.p.id] || mood;
     const act = (a, kind) => { if (a && !still.matches) { a.kind = kind; a.act = performance.now(); } };
     let nextFun = performance.now() + 4000;
 
@@ -341,13 +398,19 @@
       if (dead || !seen) return;
       const box = canvas.clientWidth, ratio = Math.min(3, devicePixelRatio || 1), W = Math.round(box * ratio), H = Math.round(W * TALL / WIDE);
       if (W && (canvas.width !== W || canvas.height !== H)) { canvas.width = W; canvas.height = H; }
-      const calm = still.matches, t = calm ? 0 : (now - started) / 1000, slow = asleep ? .45 : mood === "wilted" ? .5 : mood === "droopy" ? .7 : 1;
-      const wantLift = flying && !asleep ? 1 : 0; lift = calm ? wantLift : lift + (wantLift - lift) * .05;
-      if (!calm && !asleep && now > nextFun && actors.length) { nextFun = now + 3500 + Math.random() * 4500; const a = actors[(Math.random() * actors.length) | 0]; if (!a.act) act(a, mood === "thriving" || flying ? ["hop", "spin", "wiggle"][(Math.random() * 3) | 0] : mood === "okay" ? "wiggle" : ""); }
+      const calm = still.matches, dt = Math.min(.1, (now - last) / 1000); last = now;
+      if (!calm && !asleep && now > nextFun && actors.length) {
+        nextFun = now + (cheering ? 500 : sleepy ? 1800 : 3500) + Math.random() * (cheering ? 700 : sleepy ? 2200 : 4500);
+        const a = actors[(Math.random() * actors.length) | 0], m = moodOf(a);
+        if (!a.act) act(a, cheering ? ["hop", "hop", "flip", "spin"][(Math.random() * 4) | 0] : sleepy ? "yawn" : m === "thriving" || (flying && m === "okay") ? ["hop", "spin", "wiggle"][(Math.random() * 3) | 0] : m === "okay" ? "wiggle" : "");
+      }
       if (gl) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!quad) return; gl.uniform2f(U.view, WIDE, TALL); gl.uniform1i(U.pic, 0); gl.uniform1i(U.shutPic, 1); }
       else { two.setTransform(canvas.width / WIDE, 0, 0, canvas.width / WIDE, 0, 0); two.clearRect(0, 0, WIDE, TALL); }
       for (const a of actors) {
-        const s = t * slow + a.phase, sad = mood === "wilted" ? 1 : mood === "droopy" ? .55 : 0;
+        const m = moodOf(a), wantSad = m === "wilted" ? 1 : m === "droopy" ? .55 : 0, wantLift = flying && !asleep && !wantSad ? 1 : 0;
+        a.sad = calm || a.sad === null ? wantSad : a.sad + (wantSad - a.sad) * .06; a.lift = calm ? wantLift : a.lift + (wantLift - a.lift) * .05;
+        const { sad, lift } = a; a.clock += dt * (asleep ? .45 : sleepy ? .6 : 1 - sad * .5);
+        const s = (calm ? 0 : a.clock) + a.phase;
         let x = a.x + Math.sin(s * .9) * 2 + lift * Math.sin(s * 1.3) * 9, y = a.y - 4 + Math.sin(s * 1.9) * (asleep ? 2 : 4) * (1 - sad * .7) - lift * (12 + Math.sin(s * 1.7) * 7);
         let turn = Math.sin(s * 1.1) * .035 * (1 - sad) + lift * Math.sin(s * 1.3 + 1.2) * .1 + (asleep ? .07 * (a.i % 2 ? 1 : -1) : 0), sx = 1, sy = 1 + Math.sin(s * 1.9) * .012, shut = 0;
         const p = a.act ? (now - a.act) / (ACTS[a.kind] || 1) : 1;
@@ -356,19 +419,21 @@
           if (a.kind === "hop") { y -= arc * 30; sx = 1 - Math.sin(Math.PI * 2 * p) * .07; sy *= 1 + Math.sin(Math.PI * 2 * p) * .09; shut = arc; }
           if (a.kind === "spin") { y -= arc * 24; sx = Math.cos(Math.PI * 2 * p * p * (3 - 2 * p)); }
           if (a.kind === "wiggle") turn += Math.sin(p * Math.PI * 6) * .13 * (1 - p);
+          if (a.kind === "flip") { const e = p * p * (3 - 2 * p); y -= arc * 36; turn += Math.PI * 2 * e; sy *= 1 - Math.sin(Math.PI * 2 * p) * .06; shut = arc; }
+          if (a.kind === "yawn") { sy *= 1 + arc * .09; sx = 1 - arc * .05; turn += arc * .07 * (a.i % 2 ? 1 : -1); shut = arc; }
           if (a.kind === "chomp") { sx = 1 + arc * .09; sy *= 1 - arc * .12; shut = arc; }
         } else a.act = 0;
         if (now > a.blink + 170) a.blink = now + 1800 + Math.random() * 4200;
         const b = now > a.blink ? Math.sin(Math.PI * Math.min(1, (now - a.blink) / 170)) : 0;
-        const open = asleep || mood === "wilted" ? 0 : Math.max(0, (1 - sad * .55) * (1 - (calm ? 0 : Math.max(b, shut > .55 ? 1 : 0))));
-        if (!gl) { two.save(); two.translate(x, y - a.h / 2); two.rotate(turn); two.scale(sx, sy); two.drawImage(a.img, -a.w / 2, -a.h / 2, a.w, a.h); two.restore(); continue; }
+        const open = asleep || m === "wilted" ? 0 : Math.max(0, (sleepy ? .55 : 1 - sad * .55) * (1 - (calm ? 0 : Math.max(b, shut > .55 ? 1 : 0))));
+        if (!gl) { two.save(); two.translate(x, y - a.h / 2); two.rotate(turn); two.scale(sx, sy); const W = a.w / a.fit[2], H = a.h / a.fit[3]; two.drawImage(open < .3 && a.shutPic || a.pic, -a.w / 2 - a.fit[0] * W, -a.h / 2 - a.fit[1] * H, W, H); two.restore(); continue; }
         if (lift > .02) {
           const c = a.p.c || "#f2a7c8", rgb = [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16) / 255);
-          gl.uniform1f(U.trail, 1); gl.uniform4f(U.tint, ...rgb, .8 * lift); const long = a.h * .75 * lift; gl.uniform2f(U.size, a.w * .5, long); gl.uniform2f(U.at, x, y - a.h * .3 + long);
+          gl.uniform4f(U.fit, ...BARE); gl.uniform1f(U.trail, 1); gl.uniform4f(U.tint, ...rgb, .8 * lift); const long = a.h * .75 * lift; gl.uniform2f(U.size, a.w * .5, long); gl.uniform2f(U.at, x, y - a.h * .3 + long);
           gl.uniform4f(U.pose, 0, 1, 1, -Math.sin(s * 1.3) * .12); gl.uniform3f(U.sway, s, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, quad);
         }
         const [ea, eb] = a.shut ? a.p.eyes : [], eye = (u, e) => gl.uniform4f(u, ...(e ? lidBox(e, a.p) : [0, 0, 0, 0]));
-        gl.uniform1f(U.trail, 0); gl.uniform1f(U.open, open); eye(U.eyeA, ea); eye(U.eyeB, eb); gl.uniform4f(U.tint, 0, 0, 0, asleep ? 1 : 1 - sad * .55);
+        gl.uniform4f(U.fit, ...a.fit); gl.uniform1f(U.trail, 0); gl.uniform1f(U.open, open); eye(U.eyeA, ea); eye(U.eyeB, eb); gl.uniform4f(U.tint, 0, 0, 0, asleep ? 1 : 1 - sad * .55);
         gl.uniform2f(U.size, a.w, a.h); gl.uniform2f(U.at, x, y); gl.uniform4f(U.pose, turn, sx, sy, sad * .05 * (a.i % 2 ? 1 : -1));
         gl.uniform3f(U.sway, s, calm ? 0 : 1 + lift * .8, calm ? 0 : asleep ? .15 : .45 + lift); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, a.shut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a.tex); gl.drawArrays(gl.TRIANGLES, 0, quad);
       }
@@ -381,7 +446,8 @@
 
     return {
       show,
-      set(next) { ({ mood = mood, asleep = asleep, flying = flying } = next); wake(); },
+      set(next) { ({ mood = mood, moods = moods, asleep = asleep, sleepy = sleepy, flying = flying, cheering = cheering } = next); wake(); },
+      act(id, kind) { act(actors.find(a => a.p.id === id), kind); wake(); },
       poke(clientX, clientY) {
         const r = canvas.getBoundingClientRect(), x = (clientX - r.left) / r.width * WIDE, y = (clientY - r.top) / r.width * WIDE;
         const a = actors.length && clientX ? actors.reduce((m, q) => (Math.hypot(q.x - x, q.y - q.h / 2 - y) < Math.hypot(m.x - x, m.y - m.h / 2 - y) ? q : m)) : actors[0];
@@ -395,5 +461,5 @@
       }
     };
   }
-  window.PetArt = { cut, stage, MAX_CHARACTERS };
+  window.PetArt = { cut, stage, wearSvg, MAX_CHARACTERS };
 })();

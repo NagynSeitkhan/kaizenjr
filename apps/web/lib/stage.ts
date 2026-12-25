@@ -34,6 +34,17 @@ export interface Pet {
   done: number;
   total: number;
   flying: boolean;
+  over: string; // what a plant wears in front of its face
+  cast: { who: string; mood: string }[]; // each member of a group and how she's doing at her job
+  wear: Partial<Record<"bow" | "stick" | "stars" | "stage" | "crown" | "wings", true>>;
+  bed: Bed | null; // null until there's a bedtime
+}
+export interface Bed {
+  phase: "awake" | "yawn" | "asleep" | "morning";
+  text: string;
+  tucked: boolean;
+  ready: boolean; // can go to sleep now
+  soon: boolean; // and it's time to
 }
 // Your own pictures as the pet, cut out by public/fun/pet-art.js.
 export interface Character {
@@ -56,6 +67,7 @@ export interface Meal {
   left: number;
   top: number;
   last?: boolean; // the last thing for today, so there's a party
+  who?: string; // whose job it was, she does a flip
 }
 let eat: ((meal: Meal) => void) | null = null;
 export const feed = (meal: Meal) => eat?.(meal);

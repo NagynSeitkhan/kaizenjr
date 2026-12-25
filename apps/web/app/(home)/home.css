@@ -20,6 +20,15 @@
   --ground: #47272f; --on-ground: #fff2f5; --panel: transparent; --note: var(--line); --ink: #fff2f5; --mute: #e3c3cc; --line: #5e3841;
   --a: #f0567f; --b: #ffd45c; --c: #6cc283; --btn: #ffd45c; --on-btn: #2b1420; --radius: 18px; --edge: 0 0 0 0 transparent;
 }
+/* On a stage, looking at the crowd. It's always evening there. */
+[data-look="concert"] {
+  --display: var(--f-han), "Arial Black", sans-serif; --body: var(--f-nunito), "Segoe UI", sans-serif; --frame-font: "Nunito", "Segoe UI", sans-serif; --big: 3.05rem;
+  --sky: linear-gradient(#070c33, #1c2478 62%, #57399e); --on-sky: #fff;
+  --ground: #0e1346; --on-ground: #fff; --panel: #1e2768; --note: #1e2768; --ink: #fff; --mute: #bcc6f4; --line: #343f8f;
+  --a: #ff8fd0; --b: #7fe3ff; --c: #8ff0b8; --btn: #ff8fd0; --on-btn: #1a0f3d; --radius: 12px; --edge: 0 0 0 0 transparent;
+}
+:is(.on-stage, [data-look="concert"] .scene) .hello { text-shadow: 0 1px 6px #070c33, 0 0 14px #070c33; }
+.on-stage { --sky: linear-gradient(#070c33, #1c2478 62%, #57399e); --on-sky: #fff; }
 .dash[data-night][data-look="pixel"] { --sky: linear-gradient(#150b3a 0 34%, #21125a 34% 58%, #3a1f7d 58% 80%, #57309a 80%); --on-sky: #fff; }
 .dash[data-night][data-look="bunny"] { --sky: #24346f; --on-sky: #fff; --ground: #35509f; --on-ground: #fff; }
 .dash[data-night][data-look="garden"] { --sky: #1f2c4d; --on-sky: #fff2f5; --ground: #2f161d; --line: #4a2831; }
@@ -30,6 +39,7 @@ html:has(.dash[data-look="bunny"]) { background: #6f95f2; }
 html:has(.dash[data-look="bunny"][data-night]) { background: #35509f; }
 html:has(.dash[data-look="garden"]) { background: #47272f; }
 html:has(.dash[data-look="garden"][data-night]) { background: #2f161d; }
+html:has(.dash[data-look="concert"]) { background: #0e1346; }
 
 .dash { min-height: 100vh; padding-bottom: 4rem; overflow-x: clip; box-sizing: border-box; color-scheme: light; background: var(--ground); color: var(--on-ground); font: 500 1.0625rem/1.5 var(--body);
   --field-bg: #fff; --field-ink: #22124d; --field-line: #b7add6; --field-mute: #5d5385; --field-size: 1rem; }
@@ -61,6 +71,34 @@ html:has(.dash[data-look="garden"][data-night]) { background: #2f161d; }
 .hello p { font-size: 1.2rem; margin-top: .5rem; }
 
 .pet { position: absolute; right: 7%; bottom: -14px; width: 250px; border: 0; background: none; padding: 0; text-shadow: none; }
+.pet .act { transform-box: fill-box; transform-origin: center; }
+/* Weather, fireworks and the crowd */
+.weather { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.weather i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); background: #fff; }
+[data-night] .weather i { opacity: .5; }
+[data-look="bunny"] .weather i, [data-look="garden"] .weather i, .has-picture .weather i { border-radius: 50%; }
+.weather.blossom i { background: #ffb7d5; border-radius: 80% 0 80% 20%; box-shadow: inset 0 0 0 1px rgba(214, 72, 128, .35); }
+@media (prefers-reduced-motion: no-preference) {
+  .weather i { top: 0; animation: fall var(--t) linear var(--d) infinite; }
+  .beam { transform-box: fill-box; transform-origin: 50% 0; animation: swing 9s ease-in-out infinite alternate; }
+  .wave { animation: wave 1.9s ease-in-out infinite alternate; }
+  .burst { animation: burst 4.4s ease-out infinite; }
+  .zzz i { animation: zzz 3.6s ease-in infinite; }
+  .blanket { animation: tuck .8s cubic-bezier(.3, 1.3, .5, 1); }
+}
+@keyframes fall { from { transform: translate(0, -20px) rotate(0); } to { transform: translate(var(--drift), max(440px, var(--fall, 0px))) rotate(300deg); } }
+.login { --fall: 100vh; }
+@keyframes swing { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes wave { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+@keyframes burst { 0% { transform: scale(0); opacity: 1; } 32% { transform: scale(1); opacity: 1; } 55%, 100% { transform: scale(1.12) translateY(8px); opacity: 0; } }
+.glow { opacity: clamp(.12, calc((var(--glow, 1) - var(--n)) * 14 + .12), 1); transition: opacity .8s; }
+.zzz { position: absolute; right: 16%; top: 13%; font: 700 1.6rem/1 var(--display); color: var(--on-sky); }
+.zzz i { position: absolute; font-style: normal; opacity: .85; }
+.zzz i:nth-child(2) { left: 14px; top: -18px; font-size: 1.25em; animation-delay: 1.2s; }
+.zzz i:nth-child(3) { left: 32px; top: -42px; font-size: 1.55em; animation-delay: 2.4s; }
+@keyframes zzz { 0% { opacity: 0; transform: translate(-8px, 12px); } 30%, 70% { opacity: .9; } 100% { opacity: 0; transform: translate(8px, -12px); } }
+.pet .blanket { position: absolute; left: 3%; bottom: 12px; width: 94%; height: 21%; }
+@keyframes tuck { from { transform: translateY(100%); } }
 .pet.arriving { animation: grow .7s cubic-bezier(.3, 1.5, .5, 1); }
 .pet.squad { width: 390px; right: 2%; }
 .pet canvas { display: block; width: 100%; aspect-ratio: 430 / 370; }
@@ -80,7 +118,10 @@ html:has(.dash[data-look="garden"][data-night]) { background: #2f161d; }
 .pet .flying .trail { opacity: .75; }
 /* A plant's face is drawn by Scene.tsx, so it can eat and sleep. The bunnies keep their own. */
 .pet .face { display: none; }
-.squad[data-mood="thriving"] .f-thriving, .squad[data-mood="okay"] .f-okay, .squad[data-mood="droopy"] .f-droopy, .squad[data-mood="wilted"] .f-wilted { display: block; }
+.squad[data-mood="thriving"] .f-thriving, .squad[data-mood="okay"] .f-okay, .squad[data-mood="droopy"] .f-droopy, .squad[data-mood="wilted"] .f-wilted, .squad[data-mood="asleep"] .f-asleep { display: block; }
+/* Awake, each one shows how she's doing at her own job. */
+.each .girl[data-mood] .face { display: none; }
+.each .girl[data-mood="thriving"] .f-thriving, .each .girl[data-mood="okay"] .f-okay, .each .girl[data-mood="droopy"] .f-droopy, .each .girl[data-mood="wilted"] .f-wilted { display: block; }
 .bubble { position: absolute; right: calc(7% + 235px); bottom: 128px; background: #fff; color: #22124d; text-shadow: none; padding: .7rem 1rem; border-radius: max(var(--radius), 4px); box-shadow: var(--edge); max-width: 15rem; font-weight: 700; line-height: 1.35; }
 .bubble:has(+ .squad) { right: calc(2% + 385px); }
 .bubble::after { content: ""; position: absolute; right: -13px; bottom: 18px; border: 8px solid transparent; border-left-color: #fff; border-right: 0; }
@@ -148,6 +189,37 @@ details.dots { position: relative; }
 .aside { margin-top: 1.75rem; max-width: 44rem; }
 .stack .aside { margin-top: 0; }
 
+.link { background: none; border: 0; padding: .3rem 0; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bedtime { background: var(--line); border-radius: min(var(--radius), 16px); padding: .9rem 1.1rem; margin: .9rem 0; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; font-weight: 700; }
+.bedtime p { flex: 1 1 11rem; }
+
+/* ---------- Week ---------- */
+.week-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin-top: 1.75rem; font-weight: 700; }
+.week { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: 1.5rem; }
+.week > li { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); gap: .5rem 2rem; align-items: start; }
+.week h2, [data-look="pixel"] .week h2 { font-size: 1.35rem; }
+.week h2 b { display: block; font-size: 3.4rem; line-height: .9; font-weight: inherit; }
+.week .today h2 { color: color-mix(in srgb, var(--a) 72%, var(--ink)); }
+.study { margin-top: .25rem; }
+.study li { padding: .3rem 0; }
+.study .name { font-weight: 500; }
+.week .item:first-child { padding-top: 0; }
+.exam-flag { display: inline-block; background: var(--btn); color: var(--on-btn); border-radius: min(var(--radius), 10px); padding: .2rem .7rem; font-weight: 800; }
+.week-extra { margin-top: 1.5rem; }
+[data-look="garden"] .week > li { border-top: 2px solid var(--line); padding-top: 1.4rem; }
+
+/* ---------- Exam day ---------- */
+.exam-day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.25rem; padding-top: 2.25rem; align-items: start; }
+.exam-day.one { grid-template-columns: minmax(0, 34rem); }
+.times li { font-size: 1.35rem; font-weight: 800; line-height: 1.35; padding: .7rem 0; border-bottom: 2px solid var(--line); }
+.place { margin-top: 1rem; font-size: 1.15rem; overflow-wrap: anywhere; }
+.place a { font-weight: 700; margin-left: .3rem; }
+.packing { margin: .5rem 0 1.2rem; }
+.packing label { display: flex; gap: .9rem; align-items: center; font-size: 1.2rem; font-weight: 700; padding: .55rem 0; }
+.dash .packing input { width: 26px; height: 26px; accent-color: var(--a); }
+.packing :checked + span { text-decoration: line-through; opacity: .7; }
+
 /* ---------- Notes, Fun, login ---------- */
 .new-note { margin-top: 2.25rem; }
 textarea.field { display: block; resize: vertical; }
@@ -205,7 +277,7 @@ textarea.field { display: block; resize: vertical; }
 .row { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 1.3rem; }
 
 .looks { margin-top: 2.25rem; }
-.looks form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin: 1rem 0 .9rem; }
+.looks form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin: 1rem 0 .9rem; }
 .looks button { background: none; border: 0; padding: 0; font-weight: 700; display: grid; align-content: start; gap: .5rem; }
 .thumb { display: block; height: 110px; background: var(--sky); overflow: hidden; border-radius: min(var(--radius), 18px); outline: 3px solid transparent; outline-offset: 4px; }
 .thumb svg { display: block; width: 100%; height: 100%; }
@@ -216,8 +288,8 @@ textarea.field { display: block; resize: vertical; }
 .settings dt { font-weight: 800; margin-top: .9rem; }
 .settings dd { color: var(--mute); overflow-wrap: anywhere; }
 .wrong { color: #b3123f; font-weight: 700; }
-[data-look="garden"] .wrong { color: #ffb3c4; }
-[data-look="garden"] .login .wrong { color: #b3123f; }
+:is([data-look="garden"], [data-look="concert"]) .wrong { color: #ffb3c4; }
+:is([data-look="garden"], [data-look="concert"]) .login .wrong { color: #b3123f; }
 .courses { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: .7rem; font-weight: 700; }
 .fold { margin-top: 1.1rem; }
 .fold summary { font-weight: 700; width: max-content; text-decoration: underline; text-underline-offset: 5px; }
@@ -230,8 +302,12 @@ textarea.field { display: block; resize: vertical; }
   [data-look="pixel"] { --big: 3rem; }
   [data-look="bunny"] { --big: 1.7rem; }
   [data-look="garden"] { --big: 2.1rem; }
+  [data-look="concert"] { --big: 2.05rem; }
   .scene { height: 400px; }
-  .scene nav { justify-content: space-between; gap: .75rem; }
+  .scene nav { justify-content: space-between; gap: .3rem; font-size: clamp(.8rem, 4vw, 1rem); }
+  .week > li { grid-template-columns: minmax(0, 1fr); }
+  .week h2 b { display: inline; font-size: 1.9rem; margin-right: .2rem; }
+  .exam-day { grid-template-columns: minmax(0, 1fr); }
   .hello { top: 4rem; }
   .hello p { font-size: 1.05rem; }
   .deco { transform: translate(175px, -40px); }
@@ -257,7 +333,7 @@ textarea.field { display: block; resize: vertical; }
   .new-note-end { flex-wrap: wrap; }
   .lists, .settings { grid-template-columns: minmax(0, 1fr); }
   [data-look="bunny"] .lists { row-gap: 3.4rem; }
-  .looks form { gap: .9rem; }
+  .looks form { gap: 1.2rem .9rem; grid-template-columns: 1fr 1fr; }
   .thumb { height: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { .dash *, .dash *::before, .dash *::after { transition: none !important; animation: none !important; } }

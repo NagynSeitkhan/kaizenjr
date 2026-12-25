@@ -21,7 +21,8 @@ export interface Item {
   repeats: boolean;
 }
 
-export function ComingUp({ groups }: { groups: { name: string; items: Item[] }[] }) {
+// "bare" is for the week, where the day is already the heading.
+export function ComingUp({ groups, bare }: { groups: { name: string; items: Item[] }[]; bare?: boolean }) {
   const router = useRouter();
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const queue = useRef(Promise.resolve());
@@ -108,10 +109,10 @@ export function ComingUp({ groups }: { groups: { name: string; items: Item[] }[]
   const shown = groups.map((g) => ({ ...g, items: g.items.filter((i) => !gone.has(i.id)) })).filter((g) => g.items.length);
   return (
     <div ref={box}>
-      {!shown.length && <p className="empty">Nothing here. Enjoy it!</p>}
+      {!shown.length && !bare && <p className="empty">Nothing here. Enjoy it!</p>}
       {shown.map((g) => (
         <div key={g.name}>
-          <h3 className="day">{g.name}</h3>
+          {!bare && <h3 className="day">{g.name}</h3>}
           <ul>
             {g.items.map((item) => (
               <li key={item.id} data-id={item.id} className={`item${item.done ? " fed" : ""}`} style={{ "--dot": `var(--${item.dot})` } as React.CSSProperties}>
