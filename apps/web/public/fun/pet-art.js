@@ -101,7 +101,7 @@
     return { id: "a" + Math.random().toString(36).slice(2, 9), src, w: one.width, h: one.height, c: mainColor(d.data), ...findEyes(d) };
   }
   /* The strongest color, for the trail behind it when it flies. */
-  function mainColor(p) {
+  function mainColor(p, none = "#f2a7c8") {
     const bins = new Map();
     for (let i = 0; i < p.length; i += 4) {
       if (p[i + 3] < 200) continue;
@@ -111,7 +111,7 @@
       b[0] += p[i]; b[1] += p[i + 1]; b[2] += p[i + 2]; b[3]++; bins.set(key, b);
     }
     const b = [...bins.values()].sort((a, z) => z[3] - a[3])[0];
-    return b && b[3] > p.length / 4 * .004 ? "#" + [0, 1, 2].map(c => Math.round(b[c] / b[3]).toString(16).padStart(2, "0")).join("") : "#f2a7c8";
+    return b && b[3] > p.length / 4 * .004 ? "#" + [0, 1, 2].map(c => Math.round(b[c] / b[3]).toString(16).padStart(2, "0")).join("") : none;
   }
 
   /* Cartoon eyes have a shiny spot inside a dark pupil. So look for small light spots with dark all
@@ -203,6 +203,18 @@
     eyes = sure ? [eye(a, twin), twin] : [twin, eye(b, twin)];
     eyes = eyes.map(({ x, y, r }) => ({ x, y, r }));
     return eyes[0] && eyes[1] ? { eyes, skin: "#" + skin.map(v => Math.round(v).toString(16).padStart(2, "0")).join("") } : { eyes: [] };
+  }
+  /* Star glasses and the trail match the eyes when those are clearly another color, like violet eyes and red hair. */
+  const hue = c => { const [r, g, b] = [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16)), hi = Math.max(r, g, b), d = hi - Math.min(r, g, b); return d ? 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0; };
+  function glowOf(cv, part) {
+    const c = part.c || "#f2619c"; if (part.eyes?.length !== 2) return c;
+    const { w, h } = part, p = cv.getContext("2d").getImageData(0, 0, w, h).data, iris = new Uint8ClampedArray(w * h * 4); let n = 0;
+    for (const e of part.eyes) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x - e.x * w, dy = y - e.y * h, r = e.r[Math.round((Math.atan2(dy, dx) / (Math.PI * 2) + 1) * e.r.length) % e.r.length] * w * .85;
+      if (dx * dx + dy * dy < r * r) { const i = (y * w + x) * 4; iris.set(p.subarray(i, i + 4), n); n += 4; }
+    }
+    const eye = n ? mainColor(iris.subarray(0, n), "") : ""; if (!eye) return c;
+    const far = Math.abs(hue(eye) - hue(c)); return Math.min(far, 360 - far) > 50 ? eye : c;
   }
   /* Bangs often hang over an eye. This is a copy of just that hair, to put back over the closed lid. */
   function hairOver(cx, pts, part) {
@@ -296,7 +308,7 @@
     if (wear.stars && part.eyes?.length === 2) {
       const [a, b] = part.eyes, r = e => Math.max(gap * .36, e.r.reduce((p, q) => p + q, 0) / e.r.length * w * 1.05);
       cx.strokeStyle = INK; cx.lineWidth = gap * .06; cx.beginPath(); cx.moveTo(a.x * w, a.y * h); cx.lineTo(b.x * w, b.y * h); cx.stroke();
-      for (const e of [a, b]) paint(cx, "star", e.x * w, e.y * h, Math.min(r(e), gap * .56) / 88, 0, c);
+      for (const e of [a, b]) paint(cx, "star", e.x * w, e.y * h, Math.min(r(e), gap * .56) / 88, 0, part.glow || c);
     }
     if (wear.scarf) paint(cx, "scarf", mid, chin + gap * .06, gap * .0125, 0, c);
     if (wear.hat) paint(cx, "hat", mid, top + gap * .19, gap * .0165, 0, c);
@@ -393,6 +405,7 @@
       const ready = await Promise.all(places(on).map(async (s, i) => {
         const img = new Image(); img.src = s.p.src; await img.decode();
         const plain = canvasOf(s.p.w, s.p.h); plain.getContext("2d").drawImage(img, 0, 0, s.p.w, s.p.h);
+        s.p = { ...s.p, glow: glowOf(plain, s.p) };
         const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings", "scarf", "hat", "umbrella", "party"].some(k => wear[k]), head = on && headOf(plain, s.p);
         return { ...s, i, pic: on ? dressUp(plain, s.p, wear, head) : plain, shutPic: shut && on ? dressUp(shut, s.p, wear, head) : shut, fit: on ? worn(roomy(wear)) : BARE, clock: 0, sad: null, lift: 0, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
       }));
@@ -444,7 +457,7 @@
         const open = asleep || m === "wilted" ? 0 : Math.max(0, (sleepy ? .55 : 1 - sad * .55) * (1 - (calm ? 0 : Math.max(b, shut > .55 ? 1 : 0))));
         if (!gl) { two.save(); two.translate(x, y - a.h / 2); two.rotate(turn); two.scale(sx, sy); const W = a.w / a.fit[2], H = a.h / a.fit[3]; two.drawImage(open < .3 && a.shutPic || a.pic, -a.w / 2 - a.fit[0] * W, -a.h / 2 - a.fit[1] * H, W, H); two.restore(); continue; }
         if (lift > .02) {
-          const c = a.p.c || "#f2a7c8", rgb = [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16) / 255);
+          const c = a.p.glow, rgb = [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16) / 255);
           gl.uniform4f(U.fit, ...BARE); gl.uniform1f(U.trail, 1); gl.uniform4f(U.tint, ...rgb, .8 * lift); const long = a.h * .75 * lift; gl.uniform2f(U.size, a.w * .5, long); gl.uniform2f(U.at, x, y - a.h * .3 + long);
           gl.uniform4f(U.pose, 0, 1, 1, -Math.sin(s * 1.3) * .12); gl.uniform3f(U.sway, s, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, quad);
         }
@@ -484,5 +497,5 @@
   }
   /* A whole picture of someone with an outfit on, for the pixel room. */
   const dress = (img, part, wear) => { const cv = canvasOf(img.naturalWidth, img.naturalHeight); cv.getContext("2d").drawImage(img, 0, 0); const p = { ...part, w: cv.width, h: cv.height }; return dressUp(cv, p, wear, headOf(cv, p)); };
-  window.PetArt = { cut, stage, wearSvg, dress, MAX_CHARACTERS };
+  window.PetArt = { cut, stage, wearSvg, dress, glowOf, MAX_CHARACTERS };
 })();
