@@ -131,6 +131,7 @@ const NEW: typeof PAGES = [
   { file: "chat", href: "/chat", name: "Squad chat", about: "The six of them talk about your day", icon: <Sprite art="chat" /> },
   { file: "claw", href: "/claw", name: "Claw machine", about: "Full days and missions are coins. Catch plushies!", icon: <Sprite item="plush-bun" /> },
   { file: "lightsticks", href: "/lightsticks", name: "Lightstick game", about: "One minute, one song, hit every note", icon: <Sprite art="stick" /> },
+  { file: "fancam", href: "/fancam", name: "Fancam mode", about: "A full screen edit of your bias, with zooms and sparkles", icon: <Sprite art="camera" /> },
   { file: "karaoke", href: "/karaoke", name: "Word karaoke", about: "IELTS words fly by like lyrics. Catch what they mean", icon: <Sprite item="mic" /> },
   { file: "dressing-room", href: "/dressing-room", name: "Dressing room", about: "Dress everyone one by one, and pick the colors", icon: <Sprite art="mirror" /> },
   { file: "room", href: "/room", name: "Pixel room", about: "Full days turn into furniture for the squad", icon: <Sprite item="arcade" /> },

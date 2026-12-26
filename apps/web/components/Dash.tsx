@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { Desktop } from "@/components/Desktop";
 import { RadioBar, Sounds } from "@/components/Sounds";
 import { Sparkles } from "@/components/Sparkles";
 import { Stickers } from "@/components/Stickers";
@@ -137,6 +138,7 @@ export function Dash({
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
         {children}
         {look === "y2k" && <Sparkles />}
+        {look === "y2k" && !login && <Desktop />}
         {!login && <Sounds />}
         {!login && <RadioBar />}
         {!login && <Stickers />}

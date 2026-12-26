@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useDash } from "@/components/Dash";
 import { memberOf, useFace, type Member } from "@/components/Face";
@@ -207,6 +208,9 @@ function BiasPanel({ chat }: { chat: Chat }) {
           )}
         </div>
       </div>
+      <Link className="fancam-link" href={`/fancam#${bias.n}`}>
+        Watch the fancam
+      </Link>
       <form method="POST" action="/api/settings/bias">
         <button className="link" name="crown" value={crown ? "off" : "on"}>
           {crown ? "Take the crown off" : "Give the bias a crown"}

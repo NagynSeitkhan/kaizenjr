@@ -136,7 +136,8 @@ export const answer = (id: string, knew: boolean, day: string) => (s: WordSave):
 });
 
 const plain = (text: string) => text.toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
-const escaped = (stem: string) => stem.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+// Not the hyphen: escaping it is an error with the "u" flag.
+const escaped = (stem: string) => stem.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
 const finder = (x: Word) => new RegExp(`(^|[^\\p{L}])(${x.stems.map(escaped).join("|")})\\p{L}*`, "giu");
 export const hasWord = (x: Word, text: string) => finder(x).test(plain(text));
 // What's before the word, the word itself, and what's after it.
