@@ -335,6 +335,7 @@
         <h2 id="itemsH">Outfits and stage</h2>
         <p class="quiet" id="itemsHint" style="margin-top: .4rem"></p>
         <div class="items" id="items"></div>
+        <p id="dressing" style="margin-top: 1rem" hidden><a href="/dressing-room" style="color: inherit; font-weight: 700; text-underline-offset: 5px">Dress them one by one</a></p>
       </section>
       <section aria-labelledby="examH" id="examDay">
         <h2 id="examH">Exam day</h2>
@@ -436,11 +437,19 @@ const EXAM_DAY = { time: "Arrive 11:20, Speaking at 11:40\nArrive 12:40, then Li
 const cleanJobs = j => Object.fromEntries(Object.keys(JOBS).filter(k => typeof j?.[k] === "string").map(k => [k, j[k].slice(0, 20)]));
 const cleanBed = b => ({ at: /^([01]\d|2[0-3]):[0-5]\d$/.test(b?.at) ? b.at : "", from: isDay(b?.from) ? b.from : "",
   nights: Object.fromEntries(Object.entries(b?.nights || {}).filter(([k, n]) => isDay(k) && Number.isInteger(n?.at)).map(([k, n]) => [k, { at: n.at, ok: !!n.ok }])) });
+/* The dressing room: what each of them wears, when that's different from the rest, and the colors you picked. */
+const PAINT = ["bow", "stick", "stars", "crown", "wings", "warm", "smoke"];
+const cleanWho = list => Object.fromEntries(Object.entries(list && typeof list === "object" ? list : {}).slice(0, 40).map(([who, x]) => {
+  const c = Object.fromEntries(PAINT.filter(i => /^#[0-9a-f]{6}$/i.test(x?.c?.[i])).map(i => [i, x.c[i]]));
+  return [who, { ...Object.fromEntries(UNLOCKS.filter(([i]) => i !== "stage" && typeof x?.[i] === "boolean").map(([i]) => [i, x[i]])), ...(Object.keys(c).length && { c }) }];
+}).filter(([, x]) => Object.keys(x).length));
 const extras = s => ({
-  v: 3, // the dashboard uses this to protect the parts an older open page doesn't know about
+  v: 4, // the dashboard uses this to protect the parts an older open page doesn't know about
   jobs: { custom: cleanJobs(s?.jobs?.custom), squad: cleanJobs(s?.jobs?.squad) }, cards: isDay(s?.cards) ? s.cards : "", spoke: isDay(s?.spoke) ? s.spoke : "",
   slept: isDay(s?.slept?.day) && s.slept.minutes > 0 && s.slept.at > 0 ? { day: s.slept.day, minutes: Math.round(s.slept.minutes), at: s.slept.at } : { day: "", minutes: 0, at: 0 }, bed: cleanBed(s?.bed),
   wear: Object.fromEntries(UNLOCKS.filter(([id]) => typeof s?.wear?.[id] === "boolean").map(([id]) => [id, s.wear[id]])),
+  closet: Object.fromEntries(["custom", "squad", "plant"].map(k => [k, cleanWho(s?.closet?.[k])])),
+  outfits: (Array.isArray(s?.outfits) ? s.outfits : []).filter(o => o?.id && o.name).slice(0, 12).map(o => ({ id: String(o.id), name: String(o.name).slice(0, 24), kind: String(o.kind), wear: Object.fromEntries(UNLOCKS.filter(([i]) => typeof o.wear?.[i] === "boolean").map(([i]) => [i, o.wear[i]])), who: cleanWho(o.who) })),
   examDay: Object.fromEntries(Object.keys(EXAM_DAY).map(k => [k, String(s?.examDay?.[k] ?? EXAM_DAY[k]).slice(0, 500)]))
 });
 const fresh = () => ({ ...extras(),
@@ -572,14 +581,15 @@ const BACKS = {
   pony: ["M44-152C118-190 146-96 106-44C104-82 84-104 58-112Z", CAP],
   buns: ["M-88-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", "M36-146a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z", CAP]
 };
-const outdoor = svg => `<g class="outdoor">${svg}</g>`;
+const GOLD = "#ffd45c", outdoor = svg => `<g class="outdoor">${svg}</g>`;
 const wearOne = (...a) => window.PetArt ? PetArt.wearSvg(...a) : "";
+const wearOf = (wear, who) => ({ ...wear, ...wear.who?.[who] });
 function girl(m, trail, wear = {}) {
-  const c = m.c, on = (k, svg) => (wear[k] ? svg() : "");
+  const c = m.c, on = (k, svg) => (wear[k] ? svg() : ""), own = (k, auto = c) => wear.c?.[k] || auto, warm = own("warm");
   const eye = x => `<ellipse cx="${x}" cy="-88" rx="19" ry="23" fill="${m.c}"/><ellipse cx="${x}" cy="-87" rx="12" ry="16" fill="#2b1420"/><circle cx="${x - 6}" cy="-97" r="6.5" fill="#fff"/><circle cx="${x + 6}" cy="-79" r="3" fill="#fff"/>`;
   const eyes = eye(-32) + eye(32), lid = x => `<path d="M${x - 22}-90v-24h44v24Z" fill="${m.skin}"/><path class="ink" d="M${x - 20}-90h40" fill="none"/>`;
   const ear = (x, side) => `<g transform="translate(${x} -150)"><g class="ear" style="--side: ${side}"><path class="ink" d="M-11 4C-24-26-22-76-2-88C20-80 24-26 11 4Z" fill="#fff"/><path d="M-4-8C-11-30-10-60-1-70C9-60 11-30 4-8Z" fill="${m.c}"/></g></g>`;
-  return `${on("umbrella", () => outdoor(wearOne("umbrella", 50, -22, 1.02, 4, c)))}${on("wings", () => wearOne("wing", 0, -34, .95, 0, c) + wearOne("wing", 0, -34, .95, 0, c, true))}<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${m.c}"/>
+  return `${on("umbrella", () => outdoor(wearOne("umbrella", 50, -22, 1.02, 4, warm)))}${on("wings", () => wearOne("wing", 0, -34, .95, 0, own("wings", "#fff")) + wearOne("wing", 0, -34, .95, 0, own("wings", "#fff"), true))}<rect class="trail" x="-26" y="0" width="52" height="${trail}" rx="10" fill="${own("smoke")}"/>
     ${BACKS[m.back].map(d => `<path class="ink" d="${d}" fill="${m.hair}"/>`).join("")}
     <path class="ink" d="M-12-10V4M12-10V4" fill="none" style="stroke-width: 13"/><path d="M-12-10V-2M12-10V-2" stroke="#fff" stroke-width="6"/>
     <path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-24-32L-42-14M24-32L42-14" fill="none" stroke="${m.skin}" stroke-width="8" stroke-linecap="round"/>
@@ -594,9 +604,9 @@ function girl(m, trail, wear = {}) {
     <g class="face f-asleep"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-8-52q8 6 16 0" fill="none"/></g>
     <path class="ink" d="M-79-98C-84-152-42-168 0-168C42-168 84-152 79-98C70-116 56-126 42-130C22-116-8-114-28-130C-50-126-68-116-79-98Z" fill="${m.hair}"/>
     <path d="M-62-136Q0-184 62-136" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-62-136Q0-184 62-136" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round"/>
-    ${on("party", () => wearOne("party", 0, -148, .92, 5, c))}${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, c)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, c)))}
+    ${on("party", () => wearOne("party", 0, -148, .92, 5, c))}${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, warm)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, warm)))}
     ${ear(-31, -1)}${ear(31, 1)}
-    ${on("stars", () => wearOne("star", -32, -88, .27, 0, c) + wearOne("star", 32, -88, .27, 0, c))}${on("crown", () => wearOne("crown", 0, -160, .62, 0, c))}${on("bow", () => wearOne("bow", 62, -134, .52, 26, c))}${on("stick", () => wearOne("stick", 54, -22, .62, 17, c))}`;
+    ${on("stars", () => wearOne("star", -32, -88, .27, 0, own("stars")) + wearOne("star", 32, -88, .27, 0, own("stars")))}${on("crown", () => wearOne("crown", 0, -160, .62, 0, own("crown", GOLD), false, c))}${on("bow", () => wearOne("bow", 62, -134, .52, 26, own("bow")))}${on("stick", () => wearOne("stick", 54, -22, .62, 17, own("stick")))}`;
 }
 const SPOTS = [[0, 1], [-98, .68], [98, .68], [-152, .56], [152, .56]];
 const petal = a => `<ellipse cy="-13" rx="8" ry="12" transform="rotate(${a})"/>`;
@@ -605,11 +615,11 @@ function petSvg(look, uid, wear = {}) {
   if (look.kind === "custom") return ""; // drawn by pet-art.js
   if (look.kind === "squad") {
     const order = SQUAD.map((_, i) => (look.lead + i) % SQUAD.length);
-    return `<g class="fly">${[4, 3, 2, 1, 0].map(i => `<g transform="translate(${SPOTS[i][0]} -14)"><g class="girl" data-i="${i}" data-who="s${order[i]}"><g class="act">${girl(SQUAD[order[i]], Math.round(84 / SPOTS[i][1]), wear)}</g></g></g>`).join("")}</g>`;
+    return `<g class="fly">${[4, 3, 2, 1, 0].map(i => `<g transform="translate(${SPOTS[i][0]} -14)"><g class="girl" data-i="${i}" data-who="s${order[i]}"><g class="act">${girl(SQUAD[order[i]], Math.round(84 / SPOTS[i][1]), wearOf(wear, "s" + order[i]))}</g></g></g>`).join("")}</g>`;
   }
-  const k = KINDS[look.kind];
-  const c = look.color, on = (id, svg) => (wear[id] ? svg() : "");
-  return `${on("umbrella", () => outdoor(wearOne("umbrella", 88, -22, .92, 7, c)))}${on("wings", () => wearOne("wing", 0, -50, 1.5, 0, c) + wearOne("wing", 0, -50, 1.5, 0, c, true))}<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
+  const k = KINDS[look.kind]; wear = wearOf(wear, "plant");
+  const c = look.color, on = (id, svg) => (wear[id] ? svg() : ""), own = (k, auto = c) => wear.c?.[k] || auto, warm = own("warm");
+  return `${on("umbrella", () => outdoor(wearOne("umbrella", 88, -22, .92, 7, warm)))}${on("wings", () => wearOne("wing", 0, -50, 1.5, 0, own("wings", "#fff")) + wearOne("wing", 0, -50, 1.5, 0, own("wings", "#fff"), true))}<defs><clipPath id="${uid}"><path d="${k.shape}"/></clipPath></defs>
     <path d="${k.shape}" fill="${look.color}"/><g clip-path="url(#${uid})">${k.detail}</g>
     <path d="M-72-92C-70-116-56-132-40-140" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
     <g transform="translate(0 ${k.top})">${`<g class="stalk"><path class="leaf" d="${k.leaf}"/><path class="vein" d="${k.vein}"/></g>`.repeat(7)}${`<g class="stalk"><path d="M0 0V-140" stroke="#2f8a4a" stroke-width="5"/><g transform="translate(0 -146)" fill="#fff" stroke="#e7a3b8" stroke-width="2">${[0, 90, 180, 270].map(petal).join("")}<circle r="6" fill="#ffc933" stroke="none"/></g></g>`.repeat(3)}</g>
@@ -621,7 +631,7 @@ function petSvg(look, uid, wear = {}) {
       <g class="face f-wilted"><path class="line" d="M-42-82q11 9 22 0M20-82q11 9 22 0M-46-98l22-10M46-98l-22-10M-17-48q17-18 34 0"/><path d="M-32-70c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0"/></g>
       <g class="face f-asleep"><path class="line" d="M-42-84q11 11 22 0M20-84q11 11 22 0M-9-52q9 8 18 0"/></g>
     </g>
-    <g class="over">${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, c)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, c) + wearOne("star", 33, k.face - 85, .28, 0, c))}${on("party", () => wearOne("party", 0, k.top + 8, .85, 5, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, c))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, c))}</g>`;
+    <g class="over">${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, warm)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, own("stars")) + wearOne("star", 33, k.face - 85, .28, 0, own("stars")))}${on("party", () => wearOne("party", 0, k.top + 8, .85, 5, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, own("crown", GOLD), false, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, own("bow")))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, own("stick")))}</g>`;
 }
 /* Puts a drawn pet into the right pose for how healthy and grown it is. */
 function pose(root, kind, v) {
@@ -852,7 +862,12 @@ function checkBed() { const b = bedNow(), p = (b ? b.phase + b.text : "") + rest
 
 /* ---------- Unlocks ---------- */
 const fullDays = () => Object.keys(state.log).filter(k => k <= today && share(k) === 1).length;
-const wearing = () => { const n = fullDays(); return Object.fromEntries(UNLOCKS.filter(([id, need]) => state.wear[id] && n >= need).map(([id]) => [id, true])); };
+const closetNow = () => state.closet[state.look.kind === "custom" || state.look.kind === "squad" ? state.look.kind : "plant"];
+const wearing = () => {
+  const n = fullDays(), open = UNLOCKS.filter(([, need]) => n >= need).map(([id]) => id);
+  const who = Object.fromEntries(Object.entries(closetNow()).map(([id, x]) => [id, Object.fromEntries(Object.entries(x).filter(([k]) => k === "c" || open.includes(k)))]).filter(([, x]) => Object.keys(x).length));
+  return { ...Object.fromEntries(open.filter(id => state.wear[id]).map(id => [id, true])), ...(Object.keys(who).length && { who }) };
+};
 /* What it's like outside. The dashboard keeps the last answer about the weather in this browser. */
 function outside() {
   if (onDashboard) try { const k = JSON.parse(localStorage.getItem("dash-weather")); if (k?.weather && Date.now() - k.at < 2 * 36e5) return k.weather; } catch {}
@@ -861,12 +876,12 @@ function outside() {
 /* Their own outfit, plus what the weather asks for. Not in bed and not on the concert stage. */
 const partyNow = () => { try { if (small && parent.location.search.includes("preview=party")) return true; } catch {} const d = new Date(), at = (d.getMonth() + 1) * 100 + d.getDate(); return at === 1231 || (at === 101 && d.getHours() < 2); }; // New Year's Eve
 function dressed() {
-  const w = wearing(), o = outside();
-  if (partyNow()) { w.party = true; delete w.crown; }
+  const w = wearing(), o = outside(), each = Object.values(w.who || {});
+  if (partyNow()) { w.party = true; delete w.crown; each.forEach(x => delete x.crown); }
   if (!o || w.stage || bedNow()?.phase === "asleep") return w;
   if (o.temp <= 0) w.scarf = true;
-  if (o.temp <= -5 && !w.crown && !w.party) w.hat = true;
-  if (o.falls === "rain") { w.umbrella = true; delete w.stick; } // she has one free hand
+  if (o.temp <= -5 && !w.party) { if (!w.crown) w.hat = true; for (const x of each) if ("crown" in x) x.hat = !x.crown; }
+  if (o.falls === "rain") { w.umbrella = true; delete w.stick; each.forEach(x => delete x.stick); } // she has one free hand
   return w;
 }
 if (onDashboard) addEventListener("storage", e => { if (e.key === "dash-weather" && drawPet.wear !== JSON.stringify(dressed())) renderPet(); });
@@ -879,20 +894,45 @@ function rested() {
   if (day !== today || today === state.exam || Date.now() - at > 5 * 36e5) return "";
   return minutes < 360 ? "short" : minutes >= 420 ? "well" : "";
 }
-const ITEM_ART = { bow: c => wearOne("bow", 0, 0, 1, 0, c), stick: c => wearOne("stick", 0, 28, .95, 10, c), stars: c => wearOne("star", -34, 0, .3, 0, c) + wearOne("star", 34, 0, .3, 0, c), crown: c => wearOne("crown", 0, 28, .95, 0, c), wings: c => wearOne("wing", 0, 18, .8, 0, c) + wearOne("wing", 0, 18, .8, 0, c, true),
+const ITEM_ART = { bow: c => wearOne("bow", 0, 0, 1, 0, c), stick: c => wearOne("stick", 0, 28, .95, 10, c), stars: c => wearOne("star", -34, 0, .3, 0, c) + wearOne("star", 34, 0, .3, 0, c), crown: c => wearOne("crown", 0, 28, .95, 0, GOLD, false, c), wings: () => wearOne("wing", 0, 18, .8, 0, "#fff") + wearOne("wing", 0, 18, .8, 0, "#fff", true),
   stage: () => '<path d="M-70 30H70L82 48H-82Z" fill="#8f7be8"/><path d="M-50-50L-66 30H-10ZM50-50L66 30H10Z" fill="#ffd45c" fill-opacity=".75"/><path d="M-60-50H60" stroke="#fff2f5" stroke-width="8" stroke-linecap="round"/>' };
+/* What the dressing room asks for (components/DressingRoom.tsx). No "who" means everyone. */
+const NICE = ["#ff4f9e", "#ff5b4d", "#ff9a3d", "#ffd45c", "#5fc46b", "#4fc3f0", "#4d6fe8", "#9a6fe0", "#ffffff", "#2b1420"];
+function wearOnly(who, item, on) { // same as everyone else needs no note
+  const list = closetNow(), x = (list[who] ??= {});
+  if (on === !!state.wear[item]) delete x[item]; else x[item] = on;
+  if (!Object.keys(x).length) delete list[who];
+}
+const everyone = () => (crew().length ? crew() : ["plant"]);
+function dress({ do: what, who, item, on, color, id, name, outfit }) {
+  const open = UNLOCKS.filter(([i, need]) => i !== "stage" && fullDays() >= need).map(([i]) => i), list = closetNow(), any = l => l[Math.floor(Math.random() * l.length)];
+  if (what === "wear") { if (who) wearOnly(who, item, on); else { state.wear[item] = on; for (const w in list) { delete list[w][item]; if (!Object.keys(list[w]).length) delete list[w]; } } }
+  if (what === "color") for (const w of who ? [who] : everyone()) { const x = (list[w] ??= {}); x.c = { ...x.c, [item]: color }; if (!color) delete x.c[item]; if (!Object.keys(x.c).length) delete x.c; if (!Object.keys(x).length) delete list[w]; }
+  if (what === "surprise") for (const w of who ? [who] : everyone()) {
+    const head = any(["bow", "crown", "", "bow"]); for (const i of open) wearOnly(w, i, i === "bow" || i === "crown" ? i === head : Math.random() < .5);
+    const c = Object.fromEntries(PAINT.filter(() => Math.random() < .35).map(i => [i, any(NICE.slice(0, 9))])), x = (list[w] ??= {}); delete x.c; if (Object.keys(c).length) x.c = c; else if (!Object.keys(x).length) delete list[w];
+  }
+  if (what === "plain") for (const w of who ? [who] : everyone()) { delete list[w]; if (who) for (const i of open) wearOnly(w, i, false); else for (const i of open) state.wear[i] = false; }
+  if (what === "save") state.outfits = [...state.outfits, { id: Date.now().toString(36), name, kind: state.look.kind, wear: { ...state.wear }, who: structuredClone(list) }].slice(-12);
+  if (what === "drop") state.outfits = state.outfits.filter(o => o.id !== id);
+  if (what === "undrop") state.outfits = [...state.outfits, outfit];
+  const o = what === "put" && state.outfits.find(o => o.id === id);
+  if (o) { state.wear = { ...state.wear, ...o.wear }; if (o.kind === state.look.kind) { for (const w in list) delete list[w]; Object.assign(list, structuredClone(o.who)); } }
+  persist(); drawPet(); renderPet(); renderItems();
+}
 function renderItems() {
   const n = fullDays(), next = UNLOCKS.find(([, need]) => need > n), c = mainColor(state.look);
   $("itemsHint").textContent = `${n === 1 ? "1 full day" : `${n} full days`} so far. ${next ? "Finish everything on a day's list to unlock more." : "You unlocked everything!"}`;
   const at = document.activeElement?.dataset?.item;
   $("items").replaceChildren(...UNLOCKS.map(([id, need, name]) => {
-    const open = n >= need, on = open && !!state.wear[id], b = el("button", { disabled: !open, onclick: () => { state.wear[id] = !on; persist(); drawPet(); renderPet(); renderItems(); } });
+    const open = n >= need, on = open && !!state.wear[id], some = open && !on && Object.values(closetNow()).some(x => x[id]), b = el("button", { disabled: !open, onclick: () => dress({ do: "wear", item: id, on: !on }) });
     b.innerHTML = `<svg viewBox="-85 -55 170 110" aria-hidden="true">${ITEM_ART[id](c)}</svg>`; b.dataset.item = id;
-    b.append(el("b", { textContent: name }), el("span", { textContent: !open ? (need - n === 1 ? "1 more full day" : `${need - n} more full days`) : on ? "On" : id === "stage" ? "Tap to turn on" : "Tap to wear" }));
+    b.append(el("b", { textContent: name }), el("span", { textContent: !open ? (need - n === 1 ? "1 more full day" : `${need - n} more full days`) : on ? "On" : some ? "Some wear it" : id === "stage" ? "Tap to turn on" : "Tap to wear" }));
     if (open) b.setAttribute("aria-pressed", on);
     return b;
   }));
   if (at) $("items").querySelector(`[data-item="${at}"]`)?.focus();
+  $("dressing").hidden = !onDashboard;
 }
 
 /* ---------- Exam day ---------- */
@@ -1422,7 +1462,7 @@ if (location.pathname.startsWith("/fun/")) {
       const what = state.exam === EXAM ? "IELTS" : "your exam", left = state.exam ? gap(today, state.exam) : -1;
       const facts = [left > 1 ? `${left} days until ${what}` : left === 1 ? `${what[0].toUpperCase() + what.slice(1)} is tomorrow!` : left === 0 ? "It's today. Good luck!" : "", $("streak").textContent].filter(Boolean).join(", ");
       const over = plant.querySelector(".over"), body = plant.cloneNode(true), bed = bedNow(); body.querySelector(".over")?.remove();
-      return { name: state.name, kind, mood: v.mood, drawing: body.innerHTML, over: over?.innerHTML ?? "", cast: castNow(v.mood), wear: dressed(), rest: rested(), topic: tasksOn(today).find(h => jobOf(h) === "speaking" && h.topic)?.topic ?? "", asks: jobMap().speaking ? { who: jobMap().speaking, face: kind === "squad" ? girl(SQUAD[+jobMap().speaking.slice(1)], 0) : "" } : null, crew: crew(), faces: kind === "squad" ? Object.fromEntries(crew().map(w => [w, girl(SQUAD[+w.slice(1)], 0)])) : {}, workers: jobMap(), bed, examDone: !!state.exam && today > state.exam, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
+      return { name: state.name, kind, mood: v.mood, drawing: body.innerHTML, over: over?.innerHTML ?? "", cast: castNow(v.mood), wear: dressed(), rest: rested(), closet: { days: fullDays(), items: UNLOCKS, wear: wearing(), outfits: state.outfits, drawn: kind === "custom" ? {} : kind === "squad" ? Object.fromEntries(crew().map(w => [w, girl(SQUAD[+w.slice(1)], 0, wearOf(dressed(), w))])) : { plant: petSvg(state.look, "mirrorClip", dressed()) } }, topic: tasksOn(today).find(h => jobOf(h) === "speaking" && h.topic)?.topic ?? "", asks: jobMap().speaking ? { who: jobMap().speaking, face: kind === "squad" ? girl(SQUAD[+jobMap().speaking.slice(1)], 0) : "" } : null, crew: crew(), faces: kind === "squad" ? Object.fromEntries(crew().map(w => [w, girl(SQUAD[+w.slice(1)], 0)])) : {}, workers: jobMap(), bed, examDone: !!state.exam && today > state.exam, scale: +(plant.style.transform.match(/scale\(([\d.]+)/)?.[1] ?? 1), droop: plant.style.getPropertyValue("--droop"),
         top: k.top ?? 0, face: k.face ?? 0, line: $("says").textContent, facts, title: day ? day.title : "", done: doneToday().length, total: ids.length, flying: flying(v) };
     };
     let queued = false, ate = [], sent = null;
@@ -1442,6 +1482,7 @@ if (location.pathname.startsWith("/fun/")) {
       if (e.source !== parent || e.origin !== location.origin) return;
       if (e.data?.type === "awake") return sync?.awake?.();
       if (e.data?.type === "sleep") return tuckIn(!!e.data.on);
+      if (e.data?.type === "dress") return dress(e.data);
       if (e.data?.type === "wrote") return wrote(e.data.kind, e.data.day);
       if (e.data?.type === "band") return bandFrom(e.data);
       if (e.data?.type === "spoke") return spoke(String(e.data.parts), e.data.day);

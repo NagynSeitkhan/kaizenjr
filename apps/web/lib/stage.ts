@@ -18,6 +18,26 @@ export function store<T>(start: T) {
   };
 }
 
+export type Item = "bow" | "stick" | "stars" | "stage" | "crown" | "wings";
+export type Paint = Exclude<Item, "stage"> | "warm" | "smoke"; // warm is the hat, scarf and umbrella
+// What everyone wears. "who" has what's different for one of them, and the colors you picked.
+export type Wear = Partial<Record<Item | "scarf" | "hat" | "umbrella" | "party", true>> & {
+  who?: Record<string, Partial<Record<Item | "hat", boolean>> & { c?: Partial<Record<Paint, string>> }>;
+};
+export interface Outfit {
+  id: string;
+  name: string;
+  kind: string;
+  wear: Partial<Record<Item, boolean>>;
+  who: NonNullable<Wear["who"]>;
+}
+export interface Closet {
+  days: number; // full ones so far
+  items: [Item, number, string][]; // what it is, how many full days it needs, and its name
+  wear: Wear; // without what the weather adds
+  outfits: Outfit[];
+  drawn: Record<string, string>; // everyone dressed, when they aren't your own pictures
+}
 // Sent by tell() in public/fun/habit-pet.html.
 export interface Pet {
   name: string;
@@ -36,7 +56,8 @@ export interface Pet {
   flying: boolean;
   over: string; // what a plant wears in front of its face
   cast: { who: string; mood: string }[]; // each member of a group and how she's doing at her job
-  wear: Partial<Record<"bow" | "stick" | "stars" | "stage" | "crown" | "wings" | "scarf" | "hat" | "umbrella" | "party", true>>;
+  wear: Wear;
+  closet: Closet;
   rest: "" | "short" | "well"; // how the night was, for the first hours after it
   topic: string; // today's speaking topic from the plan
   asks: { who: string; face: string } | null; // whoever has the speaking job. A picture's face is in artStore

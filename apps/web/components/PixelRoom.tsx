@@ -151,12 +151,12 @@ export function PixelRoom({ first, fullDays, gifts }: { first: Saved<Room>; full
 }
 
 const useDark = () => {
-  const { night } = useDash();
-  return !!usePet()?.bed?.tucked || night;
+  const { late } = useDash();
+  return !!usePet()?.bed?.tucked || late;
 };
 
 function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | null; choose: (id: string | null) => void; move: (p: Placed) => void }) {
-  const { night, weather, fireworks } = useDash();
+  const { night, late, weather, fireworks } = useDash();
   const pet = usePet();
   const air = useRadio();
   const box = useRef<HTMLDivElement>(null);
@@ -166,7 +166,7 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
   const dark = useDark();
   // The same rule as in Scene: a bedtime decides, or the dark when there's none. Music
   // and New Year's Eve keep them up, but not when you've gone to sleep.
-  const asleep = !!pet && (pet.bed?.tucked || (!air && !fireworks && (pet.bed ? pet.bed.phase === "asleep" : night)));
+  const asleep = !!pet && (pet.bed?.tucked || (!air && !fireworks && (pet.bed ? pet.bed.phase === "asleep" : late)));
 
   useEffect(() => {
     const outer = box.current!.parentElement!;

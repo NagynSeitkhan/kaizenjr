@@ -12,6 +12,7 @@ const PARENTS: Record<string, { href: string; name: string }> = {
   "/shelf": FUN,
   "/words": FUN,
   "/room": FUN,
+  "/dressing-room": FUN,
   "/trash": { href: "/settings", name: "Settings" },
 };
 export const parentOf = (path: string) => PARENTS[path] ?? { href: "/", name: "Today" };

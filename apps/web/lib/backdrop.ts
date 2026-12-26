@@ -1,4 +1,5 @@
 import type { Look } from "./look";
+import { DARK, mix, type Sun } from "./sun";
 
 // The scenery behind the pet, drawn from simple shapes. The numbers come from a
 // fixed seed, so the server and the browser draw exactly the same thing.
@@ -68,11 +69,67 @@ function concert(): string {
 }
 
 const CLOUD = ["000111100000", "001111111000", "011111111110", "111111111111", "111111111111"];
+const CHROME_HEART = "M24 43C9 31 3 23 3 15C3 7 9 3 14 3C19 3 22 6 24 10C26 6 29 3 34 3C39 3 45 7 45 15C45 23 39 31 24 43Z";
+const sparkle = (x: number, y: number, r: number) => `M${x} ${y - r}Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y}Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r}Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y}Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r}Z`;
+
+// Chrome hills behind a shiny checkered floor, like a music video from 2001.
+function y2k(night: boolean, hill: (d: string, color: string) => string): string {
+  const id = night ? "chrome-night" : "chrome-day";
+  const stops = night ? ["#cdd3ff", "#7a80d8", "#3a3c9a", "#a9a5f5", "#6a55c8", "#c98be0"] : ["#ffffff", "#d3daf8", "#98a2e0", "#f4f5ff", "#c3b4f2", "#ffd3f0"];
+  let o = `<defs><linearGradient id="${id}" x2="0" y2="1">${stops.map((c, i) => `<stop offset="${[0, 0.3, 0.47, 0.5, 0.78, 1][i]}" stop-color="${c}"/>`).join("")}</linearGradient></defs>`;
+  const chrome = `url(#${id})`;
+  const heart = (x: number, y: number, s: number, turn: number) => `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" d="${CHROME_HEART}" fill="${chrome}" stroke="${night ? "#1a1a5e" : "#5f63b8"}" stroke-width="1.6"/>`;
+  o += `<g class="sky-high"><g class="deco heart-1">${heart(1000, 6, 1.5, -14)}</g>${heart(1540, 40, 1.4, 12)}<path class="twinkle" d="${[[430, 40, 20], [655, 96, 13], [1120, 30, 16], [1450, 110, 18], [180, 120, 14], [1690, 60, 22]].map(([x, y, r]) => sparkle(x, y, r)).join("")}" fill="#fff"/></g>`;
+  o += '<g class="hills">' + hill("M0 300V214Q170 146 370 206T780 196T1210 210T1560 176T1800 206V300Z", chrome) + hill("M0 300V246Q260 196 560 240T1130 232T1800 236V300Z", night ? "#5a3fb4" : "#ff9fd2") + "</g>";
+  const rows = [254, 261, 271, 284, 300];
+  const at = (x: number, y: number) => (900 + (x - 900) * ((y - 214) / 86)).toFixed(0);
+  let tiles = "";
+  for (let j = 0; j < 4; j++)
+    for (let i = -34; i < 64; i++) if ((i + j) % 2) tiles += `M${at(i * 60, rows[j])} ${rows[j]}H${at(i * 60 + 60, rows[j])}L${at(i * 60 + 60, rows[j + 1])} ${rows[j + 1]}H${at(i * 60, rows[j + 1])}Z`;
+  return o + `<path d="M0 300V254H1800V300Z" fill="${night ? "#1b1a5a" : "#fff"}"/><path d="${tiles}" fill="${night ? "#8f6be6" : "#a9b0f4"}"/>`;
+}
+
+// The real sun, going up on the left and down on the right. At night it's the moon,
+// as full as it is tonight.
+function light(look: Look, { up, across, moon }: Sun, night: boolean): string {
+  if (night) {
+    const t = across > 0 ? across - 2 : across + 2; // -1 in the evening, 1 before morning
+    const x = look === "bunny" ? 895 + 25 * t : 850 + 60 * t; // not behind the bunny cloud
+    const y = 62 + 26 * t * t;
+    const lit = (dx: number, dy: number) => {
+      const edge = Math.cos(moon * 2 * Math.PI) * Math.sqrt(Math.max(0, 1 - dy * dy));
+      return moon < 0.5 ? dx > edge : dx < -edge;
+    };
+    const pixels = look === "pixel";
+    const n = pixels ? 5 : 26;
+    const s = 38 / n;
+    const cells = { on: "", off: "" };
+    for (let j = -n; j <= n; j++)
+      for (let i = -n; i <= n; i++) {
+        if (i * i + j * j > n * n * 1.04) continue;
+        cells[lit(i / n, j / n) ? "on" : "off"] += box(+(x + i * s - s / 2).toFixed(1), +(y + j * s - s / 2).toFixed(1), +(s + 0.3).toFixed(1), +(s + 0.3).toFixed(1));
+      }
+    return `<g class="sky-high"><g class="deco sun" style="--low:0">${cells.off && `<path d="${cells.off}" fill="#fff" fill-opacity=".1"/>`}${fill(cells.on, "#fff2c9")}</g></g>`;
+  }
+  const low = Math.max(0, Math.min(1, 1 - up / 9)); // 1 when it's at the houses
+  const color = mix(look === "pixel" ? "#ffd43b" : "#ffd45c", "#ff7f5c", low);
+  const x = 830 + 110 * Math.max(-1, Math.min(1, across)); // between the title and the bubble
+  const y = up < 0 ? 186 - up * 14 : 186 - 128 * Math.min(1, up / 13);
+  const s = 1 + low * 0.35;
+  const drawing =
+    look === "pixel"
+      ? fill(bitmap(SUN, Math.round(x - 40 * s), Math.round(y - 40 * s), 9 * s), color)
+      : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(52 * s).toFixed(0)}" fill="${color}" fill-opacity=".28"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(34 * s).toFixed(0)}" fill="${color}"/>`;
+  return `<g class="sky-high"><g class="deco sun" style="--low:${low.toFixed(2)}">${drawing}</g></g>`;
+}
+
 const SUN = ["000010000", "010000010", "000111000", "001111100", "101111101", "001111100", "000111000", "010000010", "000010000"];
 // How much of the sky the clouds cover. On a grey day they fill it.
-function clouds(look: Look, night: boolean, much: number) {
+function clouds(look: Look, night: boolean, much: number, sun: Sun) {
   const grey = much === 2;
-  const color = look === "bunny" ? (night ? "#3b52a0" : grey ? "#eef3ff" : "#fff") : night ? (look === "pixel" ? "#4b3392" : "#3a486b") : grey ? "#e9ebf5" : "#fff";
+  const glow = Math.max(0, Math.min(1, 1 - sun.up / 7)) * 0.75; // clouds turn pink with the sky
+  const own = look === "bunny" ? (night ? "#3b52a0" : grey ? "#eef3ff" : "#ffffff") : night ? (look === "pixel" ? "#4b3392" : look === "y2k" ? "#4a45a8" : "#3a486b") : grey ? "#e9ebf5" : "#ffffff";
+  const color = night ? own : mix(own, sun.across < 0 ? "#ffd9e6" : "#ffc9bd", glow);
   const spots = grey ? [[40, 60, 1], [270, 8, 1.3], [520, 74, 0.9], [735, 10, 1.25], [985, 62, 1], [1190, 6, 1.35], [1450, 66, 1], [1640, 14, 1.2]] : [[330, 30, 0.9], [960, 72, 0.8], [1290, 22, 1]];
   const shapes = spots.map(([x, y, s]) =>
     look === "pixel"
@@ -82,8 +139,9 @@ function clouds(look: Look, night: boolean, much: number) {
   return (grey ? `<path d="M0 -200H1800V300H0Z" fill="${night ? "#0a0d20" : "#6b7192"}" fill-opacity=".2"/>` : "") + `<g class="sky-high">${shapes.join("")}</g>`;
 }
 
+const NOON: Sun = { up: 10, across: 0, moon: 0.5 };
 // "clouds" is null while the weather isn't known.
-export function backdrop(look: Look, night: boolean, { snow = false, stage = false, clouds: much = null }: { snow?: boolean; stage?: boolean; clouds?: number | null } = {}): string {
+export function backdrop(look: Look, night: boolean, { snow = false, stage = false, clouds: much = null, sun = NOON }: { snow?: boolean; stage?: boolean; clouds?: number | null; sun?: Sun } = {}): string {
   if (look === "concert" || stage) return concert();
   // Hills get a white edge: the same shape in white, just behind and a bit higher.
   const hill = (d: string, color: string) => (snow ? `<path d="${d}" fill="#fff" transform="translate(0 -9)"/>` : "") + `<path d="${d}" fill="${color}"/>`;
@@ -91,8 +149,11 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
   let o = "";
   if (night && much !== 2) {
     const s = look === "pixel" ? 6 : 3;
-    o += `<g class="sky-high">${fill(Array.from({ length: 46 }, () => box(Math.round(r() * 224) * 8, Math.round(r() * 20) * 8, s, s)).join(""), "#fff")}</g>`;
+    const many = Math.round(46 * Math.max(0.15, Math.min(1, (DARK - sun.up) / 8))); // more and more as it gets darker
+    o += `<g class="sky-high">${fill(Array.from({ length: many }, () => box(Math.round(r() * 224) * 8, Math.round(r() * 20) * 8, s, s)).join(""), "#fff")}</g>`;
   }
+  if (much !== 2) o += light(look, sun, night);
+  if (look === "y2k") o += (much ? clouds(look, night, much, sun) : "") + y2k(night, hill);
   if (look === "pixel") {
     if (!night)
       o +=
@@ -103,8 +164,7 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
         fill(bitmap(STAR, 1660, 90, 7), "#fff") +
         fill(bitmap(HEART, 60, 80, 5), "#1fa2e6") +
         "</g>";
-    if (!night && (much === 0 || much === 1)) o += `<g class="sky-high"><g class="deco">${fill(bitmap(SUN, 850, 14, 9), "#ffd43b")}</g></g>`;
-    if (much) o += clouds(look, night, much);
+    if (much) o += clouds(look, night, much, sun);
     o += night
       ? houses(5, 70, 150, "#2d1a70", "#ffd45c", 0.65, snow) + houses(21, 30, 88, "#1e1050", "#ff86bd", 0.65, snow)
       : houses(5, 70, 150, "#c89df0", "#e3c8fa", 0.5, snow) + houses(21, 30, 88, "#8d5fd9", "#c9a7f5", 0.5, snow);
@@ -112,8 +172,7 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
   if (look === "bunny") {
     const cloud = (x: number, y: number, s: number) =>
       `<g transform="translate(${x} ${y}) scale(${s})" fill="${night ? "#4660b4" : "#fff"}"><ellipse cx="-20" cy="-46" rx="11" ry="34" transform="rotate(-9 -20 -46)"/><ellipse cx="20" cy="-46" rx="11" ry="34" transform="rotate(9 20 -46)"/><circle r="36"/><circle cx="-44" cy="14" r="25"/><circle cx="46" cy="14" r="27"/><rect x="-66" y="8" width="138" height="31" rx="15"/></g>`;
-    if (!night && (much === 0 || much === 1)) o += '<g class="sky-high"><circle class="deco" cx="900" cy="58" r="32" fill="#ffd97a"/></g>';
-    if (much) o += clouds(look, night, much);
+    if (much) o += clouds(look, night, much, sun);
     o += `<g class="sky-high">${cloud(170, 128, 0.9)}${cloud(790, 84, 0.62)}${cloud(1660, 120, 1)}</g>`;
     o += hill("M0 300V236Q240 160 520 226T1020 214T1480 222T1800 196V300Z", night ? "#2c4189" : "#a9c3ff") + hill("M0 300V272Q300 226 640 266T1240 258T1800 262V300Z", "var(--ground)");
     const petals = [0, 72, 144, 216, 288].map((a) => {
@@ -126,11 +185,7 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
     }
   }
   if (look === "garden") {
-    if (much !== 2)
-      o += night
-        ? '<g class="sky-high"><circle class="deco" cx="860" cy="70" r="30" fill="#fff2c9"/></g>'
-        : '<g class="sky-high"><circle class="deco" cx="860" cy="72" r="36" fill="#ffd45c"/></g>';
-    if (much) o += clouds(look, night, much);
+    if (much) o += clouds(look, night, much, sun);
     o += hill("M0 300V230Q260 150 560 224T1160 210T1800 190V300Z", night ? "#22443f" : "#8fcf9b") + hill("M0 300V262Q400 222 860 260T1800 250V300Z", night ? "#1a352f" : "#5cae70") + hill("M0 300V286Q450 270 900 284T1800 282V300Z", "var(--ground)");
     let grass = "";
     for (let i = 0; i < 26; i++) {
@@ -144,11 +199,12 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
 
 // One piece of what flies around when everything for today is done.
 export function confetti(look: Look, i: number): string {
-  const colors = { pixel: ["#ff4f9e", "#1fa2e6", "#4fb53c", "#ffd45c"], bunny: ["#ff9dbb", "#fff", "#8fd6b4"], garden: ["#6cc283", "#ffd45c", "#f0567f"], concert: ["#ff8fd0", "#7fe3ff", "#ffe66b", "#fff"] }[look];
+  const colors = { pixel: ["#ff4f9e", "#1fa2e6", "#4fb53c", "#ffd45c"], bunny: ["#ff9dbb", "#fff", "#8fd6b4"], garden: ["#6cc283", "#ffd45c", "#f0567f"], concert: ["#ff8fd0", "#7fe3ff", "#ffe66b", "#fff"], y2k: ["#fff", "#ff8ac6", "#a9b0f4", "#c9f26b"] }[look];
   const c = colors[i % colors.length];
   if (look === "pixel") return fill(bitmap(i % 2 ? HEART : STAR, 0, 0, 3), c);
   if (look === "bunny")
     return `<g transform="translate(11 14)" fill="${c}" stroke="#1f2f66"><ellipse cx="-4" cy="-8" rx="2.6" ry="6"/><ellipse cx="4" cy="-8" rx="2.6" ry="6"/><circle r="7"/></g>`;
+  if (look === "y2k") return i % 3 ? `<path d="${sparkle(11, 11, 10)}" fill="${c}" stroke="#1d1650"/>` : `<path transform="scale(.44)" d="${CHROME_HEART}" fill="${c}" stroke="#1d1650" stroke-width="2.5"/>`;
   if (look === "concert") return `<path d="M8 1H15L13 21H6Z" fill="${c}"/>`;
   return `<path d="M11 21C2 13 3 5 11 0C19 5 20 13 11 21Z" fill="${c}"/>`;
 }

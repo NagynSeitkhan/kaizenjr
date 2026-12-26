@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime as formatDate } from "@course-dashboard/shared";
@@ -49,6 +50,8 @@ export default async function SettingsPage({
   return (
     <>
       <Scene title="Settings" sub="Looks, connections and your data." />
+      {/* On its own, so React can wait for a part of this long page that comes late. */}
+      <Suspense>
       <main className="wrap">
         {news && <Notice text={news} />}
         {problem && (
@@ -69,8 +72,8 @@ export default async function SettingsPage({
             ))}
           </form>
           <p className="sub">
-            It turns to night by itself from 9 PM to 6 AM, and the sky shows the real weather in Astana (<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>). You can also <a href="/fun/habit-pet.html#change">change your pet</a>, set <a href="/fun/habit-pet.html#bed">a bedtime</a>, or see{" "}
-            <a href="/fun/habit-pet.html#outfits">what you unlocked</a>.
+            The sky follows the real sun, moon and weather in Astana (<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>). You can also <a href="/fun/habit-pet.html#change">change your pet</a>, set <a href="/fun/habit-pet.html#bed">a bedtime</a>, or{" "}
+            <a href="/dressing-room">dress everyone up</a>.
           </p>
         </section>
 
@@ -214,6 +217,7 @@ export default async function SettingsPage({
           </section>
         </div>
       </main>
+      </Suspense>
     </>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useSyncExternalStore, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore, type Ref } from "react";
 import { artStore, type Character, type Pet } from "@/lib/stage";
 
-interface State {
+export interface State {
   mood: string;
   moods: Record<string, string>;
   asleep: boolean;
@@ -11,7 +11,7 @@ interface State {
   flying: boolean;
   cheering: boolean;
 }
-interface Stage {
+export interface Stage {
   show(parts: Character[], wear: Pet["wear"]): Promise<void>;
   set(state: State): void;
   act(who: string, what: "flip"): void;
@@ -23,7 +23,7 @@ interface Stage {
 }
 declare global {
   interface Window {
-    PetArt?: { stage(canvas: HTMLCanvasElement): Stage; dress(img: HTMLImageElement, part: Character, wear: Pet["wear"]): HTMLCanvasElement };
+    PetArt?: { stage(canvas: HTMLCanvasElement): Stage; dress(img: HTMLImageElement, part: Character, wear: Pet["wear"]): HTMLCanvasElement; wearSvg(item: string, x: number, y: number, size: number, turn: number, color: string, flip?: boolean, gem?: string): string };
   }
 }
 export type ArtHandle = Pick<Stage, "poke" | "cheer" | "chomp" | "act" | "mouth">;
@@ -41,42 +41,54 @@ export const artReady = () =>
     document.head.append(s);
   }));
 
+// The canvas moves along to the next page instead of being made again there, so
+// nobody disappears for a moment while the pictures load.
+let shared: { canvas: HTMLCanvasElement; stage: Stage; showing: string } | null = null;
+
 // Your own pictures as the pet. The study pet page uses the same script, and sends
 // the pictures here through PetFrame.
 export function ArtPet({ handle, wear, state }: { handle: Ref<ArtHandle>; wear: Pet["wear"]; state: State }) {
   const parts = useSyncExternalStore(artStore.subscribe, artStore.get, artStore.server);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage | null>(null);
-  const now = useRef({ parts, wear, state });
-  now.current = { parts, wear, state };
+  const box = useRef<HTMLSpanElement>(null);
   // Both arrive as new objects with every message, so compare what's in them.
-  const worn = Object.keys(wear).join();
+  const showing = JSON.stringify([wear, parts.map((p) => [p.id, p.off, p.src.length])]);
   const how = JSON.stringify(state);
+  const now = useRef({ parts, wear, state, showing });
+  now.current = { parts, wear, state, showing };
+  function show() {
+    if (!shared || shared.canvas.parentNode !== box.current || shared.showing === now.current.showing) return;
+    shared.showing = now.current.showing;
+    shared.stage.show(now.current.parts, now.current.wear).catch(() => shared && (shared.showing = ""));
+  }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const here = box.current!;
     let gone = false;
-    artReady()
-      .then(() => {
-        if (gone || !canvas.current || !window.PetArt) return;
-        stage.current = window.PetArt.stage(canvas.current);
-        stage.current.set(now.current.state);
-        return stage.current.show(now.current.parts, now.current.wear);
-      })
-      .catch(() => undefined); // no pictures this time, but the page still works
+    const enter = () => {
+      if (gone || !window.PetArt) return;
+      if (!shared) {
+        const canvas = document.createElement("canvas");
+        shared = { canvas, stage: window.PetArt.stage(canvas), showing: "" };
+      }
+      here.append(shared.canvas);
+      shared.stage.set(now.current.state);
+      show();
+    };
+    if (shared) enter();
+    else artReady().then(enter, () => undefined); // no pictures this time, but the page still works
     return () => {
       gone = true;
-      stage.current?.stop();
-      stage.current = null;
+      if (shared?.canvas.parentNode === here) shared.canvas.remove();
     };
-  }, []);
-  useEffect(() => void stage.current?.show(parts, now.current.wear).catch(() => undefined), [parts, worn]);
-  useEffect(() => stage.current?.set(now.current.state), [how]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(show, [showing]);
+  useEffect(() => shared?.stage.set(now.current.state), [how]);
   useImperativeHandle(handle, () => ({
-    poke: (x, y) => stage.current?.poke(x, y),
-    cheer: () => stage.current?.cheer(),
-    chomp: (who) => stage.current?.chomp(who),
-    mouth: (who) => stage.current?.mouth(who) ?? null,
-    act: (who, what) => stage.current?.act(who, what),
+    poke: (x, y) => shared?.stage.poke(x, y),
+    cheer: () => shared?.stage.cheer(),
+    chomp: (who) => shared?.stage.chomp(who),
+    mouth: (who) => shared?.stage.mouth(who) ?? null,
+    act: (who, what) => shared?.stage.act(who, what),
   }));
-  return <canvas ref={canvas} aria-hidden="true" />;
+  return <span ref={box} className="art" aria-hidden="true" />;
 }

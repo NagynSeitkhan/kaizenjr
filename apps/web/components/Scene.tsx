@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArtPet, type ArtHandle } from "@/components/ArtPet";
@@ -10,6 +10,7 @@ import { MailButton } from "@/components/Mailbox";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { SoundButton } from "@/components/Sounds";
+import { StickerButton } from "@/components/Stickers";
 import { play, useRadio } from "@/lib/sound";
 import { onFeed, type Pet, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
@@ -26,17 +27,49 @@ const YUM = ["Mmm. Crunchy.", "Tastes like progress.", "More please.", "Chef's k
 const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Where the squad was when the last page closed, so it can fly from there to this one.
+let left: { path: string; box: DOMRect; at: number } | null = null;
+// Which way a page is, in the order of the menu. The pages of Fun come right after it.
+const placeOf = (path: string) => {
+  const n = PAGES.findIndex(([href]) => href === path);
+  return n >= 0 ? n : path === "/trash" ? 5.5 : 3.5;
+};
+// Out on one side of the sky and back in on the other, then a small bounce.
+function flight(pet: HTMLElement, from: DOMRect, forward: boolean) {
+  const to = pet.getBoundingClientRect();
+  const wide = document.documentElement.clientWidth;
+  const right = wide - to.left + 20;
+  const gone = -to.right - 20;
+  const [out, into] = forward ? [right, gone] : [gone, right];
+  const tilt = forward ? 9 : -9;
+  const start = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.bottom - to.bottom}px)`;
+  const size = from.width / to.width;
+  const seen = from.bottom > 40 && from.right > 0 && from.left < wide;
+  const steps: Keyframe[] = [
+    { transform: `${start} scale(${size})`, offset: 0, easing: "ease-out" },
+    { transform: `${start} scale(${size * 1.05}, ${size * 0.9})`, offset: 0.1, easing: "cubic-bezier(.5, 0, .9, .6)" },
+    { transform: `translate(${out}px, -34px) rotate(${tilt}deg)`, offset: 0.42 },
+  ];
+  const back: Keyframe[] = [
+    { transform: `translate(${into}px, -34px) rotate(${tilt}deg)`, offset: seen ? 0.421 : 0, easing: "cubic-bezier(.15, .5, .4, 1)" },
+    { transform: "translate(0, -22px)", offset: 0.84, easing: "ease-in" },
+    { transform: "scale(1.06, .9)", offset: 0.92, easing: "ease-out" },
+    { transform: "none", offset: 1 },
+  ];
+  return pet.animate(seen ? [...steps, ...back] : back, { duration: seen ? 1700 : 1150 });
+}
+
 const CHEERS = ["You've got this!", "Breathe. You know this.", "Band 9 energy!", "We're so proud of you!", "Go go go!"];
 const PIECES = { snow: [16, 44, 90], rain: [22, 55, 100], blossom: [44, 44, 44] };
 const FALLING = Object.fromEntries(Object.entries(PIECES).map(([what, counts]) => [what, counts.map((n) => falling(n, what === "rain") as CSSProperties[])]));
 
 export function Sky({ stage }: { stage?: boolean }) {
-  const { look, night, picture, season, weather, fireworks: bang } = useDash();
+  const { look, night, sun, picture, season, weather, fireworks: bang } = useDash();
   const snow = weather ? weather.ground : season === "snow";
   const clouds = weather && weather.clouds;
   const scenery = useMemo(
-    () => ({ __html: backdrop(look, night, { snow, stage, clouds }) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
-    [look, night, snow, clouds, stage, bang]
+    () => ({ __html: backdrop(look, night, { snow, stage, clouds, sun }) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
+    [look, night, snow, clouds, stage, bang, sun]
   );
   // It only snows or rains here when it does outside. The petals in spring are just for fun.
   const falls = weather?.falls ?? (season === "blossom" ? "blossom" : null);
@@ -87,12 +120,14 @@ export function Scene({
   mail?: number; // letters nobody opened yet, on the front page
   back?: { name: string; onClick: () => void }; // instead of the page this one belongs to
 }) {
-  const { look, night, date, day, hour, picture, weather, fireworks: newYear } = useDash();
+  const { look, night, late, date, day, hour, picture, weather, fireworks: newYear } = useDash();
   const music = !!useRadio();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const [arriving] = useState(() => !petStore.get()); // grows out of the ground once, not on every page
 
+  const [flying, setFlying] = useState(false); // on the way from the last page
+  const button = useRef<HTMLButtonElement | null>(null);
   const [eating, setEating] = useState(false);
   const [awake, setAwake] = useState(false); // poked at night
   const [saying, setSaying] = useState<string | null>(null);
@@ -107,9 +142,9 @@ export function Scene({
 
   const own = pet?.kind === "custom"; // your own pictures
   const squad = pet?.kind === "squad" || own; // several characters, so it's wider
-  // With a bedtime they follow that. Without one they sleep when it gets dark.
+  // With a bedtime they follow that. Without one they sleep when it's late.
   const bed = pet?.bed;
-  const sleeping = bed?.tucked || (!cheer && !newYear && !music && (bed ? bed.phase === "asleep" : night));
+  const sleeping = bed?.tucked || (!cheer && !newYear && !music && (bed ? bed.phase === "asleep" : late));
   const asleep = sleeping && !awake && !eating;
   const indoors = !picture && (look === "concert" || !!pet?.wear.stage);
   const sleepy = (bed?.phase === "yawn" || pet?.rest === "short") && !cheer && !kind && !newYear;
@@ -126,6 +161,23 @@ export function Scene({
         ? CHEERS[round % CHEERS.length]
         : (kind ?? (newYear ? wish : (pet?.line ?? ""))));
   const stage = !picture && look !== "concert" && (pet ? !!pet.wear.stage : stageBefore);
+
+  const still = useRef(true);
+  still.current = !!sleeping || !!cheer;
+  useLayoutEffect(() => {
+    const from = left;
+    left = null;
+    let trip: Animation | undefined;
+    if (from && button.current && from.path !== path && Date.now() - from.at < 4000 && !still.current && !calm()) {
+      const go = (trip = flight(button.current, from.box, placeOf(path) >= placeOf(from.path)));
+      setFlying(true);
+      go.onfinish = () => setFlying(false);
+    }
+    return () => {
+      if (button.current) left = { path, box: button.current.getBoundingClientRect(), at: Date.now() };
+      trip?.cancel();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function say(text: string | null, ms = 3200) {
     clearTimeout(timer.current);
@@ -308,7 +360,12 @@ export function Scene({
             </Link>
           ))}
         </nav>
-        {title && !tall && <Back {...(back ?? parentOf(path))} />}
+        {title && !tall && (
+          <div className="top-left">
+            <Back {...(back ?? parentOf(path))} />
+            <StickerButton />
+          </div>
+        )}
         {!title && (
           <div className="corner">
             {weather && (
@@ -318,7 +375,10 @@ export function Scene({
               </a>
             )}
             {mail !== undefined && <MailButton waiting={mail} />}
-            <SoundButton />
+            <span className="corner-pair">
+              <SoundButton />
+              <StickerButton />
+            </span>
           </div>
         )}
         <div className="hello">
@@ -332,7 +392,10 @@ export function Scene({
               {words}
             </p>
             <button
-              className={`pet${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${each ? " each" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}${sleepy ? " sleepy" : ""}${sleeping || indoors ? " inside" : ""}`}
+              ref={(el) => {
+                if (el) button.current = el; // and still knows it while this page closes
+              }}
+              className={`pet${flying ? " in-flight" : ""}${arriving ? " arriving" : ""}${squad ? " squad" : ""}${own ? " own" : ""}${each ? " each" : ""}${eating ? " eating" : ""}${asleep ? " asleep" : ""}${sleepy ? " sleepy" : ""}${sleeping || indoors ? " inside" : ""}`}
               data-mood={squad && asleep ? "asleep" : mood}
               onClick={poke}
               aria-label={`Poke ${pet.name}`}
@@ -347,7 +410,7 @@ export function Scene({
                       moods: Object.fromEntries(pet.cast.map((c) => [c.who, cheer || kind || eating ? "thriving" : c.mood])),
                       asleep,
                       sleepy,
-                      flying: pet.flying || !!cheer,
+                      flying: pet.flying || flying || !!cheer,
                       cheering: !!cheer,
                     }}
                   />

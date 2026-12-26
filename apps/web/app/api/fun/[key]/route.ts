@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // a write only succeeds if it was based on the current version, so a device with
 // an old copy gets a 409 plus the newer save to merge instead of erasing it.
 // Protected by middleware like every other non-public route.
-const KEYS = new Set(["habit-pet", "pet-art", "time-capsule", "essays", "speaking", "goals", "words", "mail", "room"]);
+const KEYS = new Set(["habit-pet", "pet-art", "time-capsule", "essays", "speaking", "goals", "words", "mail", "room", "stickers"]);
 // Vercel rejects request bodies over 4.5 MB before they reach this code.
 const MAX_BYTES = 4_000_000;
 

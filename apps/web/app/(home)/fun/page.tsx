@@ -128,6 +128,7 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "dressing-room", href: "/dressing-room", name: "Dressing room", about: "Dress everyone one by one, and pick the colors", icon: <Sprite art="mirror" /> },
   { file: "room", href: "/room", name: "Pixel room", about: "Full days turn into furniture for the squad", icon: <Sprite item="arcade" /> },
   { file: "mail", href: "/mail", name: "Mailbox", about: "The squad writes when something good happens", icon: <Sprite art="letter" /> },
   { file: "words", href: "/words", name: "Words", about: "A useful IELTS word a day, and your sentences", icon: <Sprite item="dictionary" /> },

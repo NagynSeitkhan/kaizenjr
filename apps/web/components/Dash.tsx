@@ -1,15 +1,20 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { RadioBar, Sounds } from "@/components/Sounds";
+import { Sparkles } from "@/components/Sparkles";
+import { Stickers } from "@/components/Stickers";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
+import { DARK, skyCss, sunAt, type Sun } from "@/lib/sun";
 import type { Weather } from "@/lib/weather";
 
 interface DashInfo {
   look: Look;
-  night: boolean;
+  night: boolean; // it's dark outside, which in winter is at 5 already
+  late: boolean; // time to sleep
+  sun: Sun;
   date: string;
   day: string; // 2027-01-06
   hour: number;
@@ -33,16 +38,22 @@ function clock(now: number, timeZone: string) {
   const day = new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
   const [, month, date] = day.split("-").map(Number);
   const eve = month === 12 && date === 31 && hour >= 18;
+  const sun = sunAt(now);
   return {
     day,
     hour,
     season: month === 12 || month < 3 ? ("snow" as const) : month < 6 ? ("blossom" as const) : null,
     party: (month === 12 && date === 31) || (month === 1 && date === 1 && hour < 2),
     fireworks: eve || (month === 1 && date === 1 && hour < 2),
-    night: hour >= NIGHT_FROM || hour < NIGHT_TO || eve,
+    night: sun.up < DARK || eve,
+    late: hour >= NIGHT_FROM || hour < NIGHT_TO || eve,
+    sun,
     date: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" }).format(now),
   };
 }
+
+// To see something before it comes: ?preview=party, or one of these for the sky.
+const SOONER: Record<string, Pick<Sun, "up" | "across">> = { sunrise: { up: 1, across: -0.7 }, noon: { up: 14, across: 0 }, sunset: { up: 1.5, across: 0.7 }, dusk: { up: -5, across: 0.9 }, night: { up: -20, across: 1.9 } };
 
 const MINUTE = 60_000;
 const KEPT = "dash-weather"; // the last answer, so a new page doesn't start with an empty sky
@@ -105,8 +116,9 @@ export function Dash({
   useEffect(() => {
     const check = () => {
       const next = clock(Date.now(), timeZone);
-      // To see New Year's Eve before it comes.
-      if (new URLSearchParams(window.location.search).get("preview") === "party") Object.assign(next, { party: true, fireworks: true, night: true, hour: 23 });
+      const preview = new URLSearchParams(window.location.search).get("preview") ?? "";
+      if (preview === "party") Object.assign(next, { party: true, fireworks: true, night: true, late: true, hour: 23, sun: { ...next.sun, ...SOONER.night } });
+      if (Object.hasOwn(SOONER, preview)) Object.assign(next, { sun: { ...next.sun, ...SOONER[preview] }, night: SOONER[preview].up < DARK });
       setTime((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
     check();
@@ -119,10 +131,12 @@ export function Dash({
 
   return (
     <Info.Provider value={{ look, picture, weather, ...time }}>
-      <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined}>
+      <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
         {children}
+        {look === "y2k" && <Sparkles />}
         {!login && <Sounds />}
         {!login && <RadioBar />}
+        {!login && <Stickers />}
         <Toast />
       </div>
     </Info.Provider>

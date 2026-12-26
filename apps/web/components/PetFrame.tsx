@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useDash } from "@/components/Dash";
-import { artStore, doneHere, feed, newsStore, petStore, type Character, type News, type Pet } from "@/lib/stage";
+import { artStore, doneHere, feed, newsStore, petStore, type Character, type News, type Outfit, type Pet } from "@/lib/stage";
 
 // Today's habits: the real pet page in its small view, so ticks here and there
 // are the same save. It also says what the pet looks like, which is why pages
@@ -76,4 +76,5 @@ const tellPetWhenReady = (message: object) => void (listening ? tellPet(message)
 export const wroteEssay = (kind: string, day: string) => tellPetWhenReady({ type: "wrote", kind, day });
 export const essayBand = (id: string, day: string, band: number, note: string) => tellPetWhenReady({ type: "band", id: `essay-${id}`, day, band, note });
 export const askForNewLine = () => tellPet({ type: "poke" });
+export const dress = (change: { do: string; who?: string | null; item?: string; on?: boolean; color?: string | null; id?: string; name?: string; outfit?: Outfit }) => tellPetWhenReady({ type: "dress", ...change });
 export const goToSleep = (on: boolean) => tellPet({ type: "sleep", on });
