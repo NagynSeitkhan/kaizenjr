@@ -314,8 +314,8 @@
     if (wear.hat) paint(cx, "hat", mid, top + gap * .19, gap * .0165, 0, c);
     if (wear.party) paint(cx, "party", mid, top + gap * .1, gap * .0125, .08, c);
     if (wear.crown) paint(cx, "crown", mid, top + gap * .06, gap * .0105, 0, c);
-    if (wear.bow) paint(cx, "bow", mid + gap * .82, top + gap * .3, gap * .0085, .45, c);
-    if (wear.stick) paint(cx, "stick", w * .94, h * .74, h * .0036, .3, c);
+    if (wear.bow) paint(cx, "bow", mid + gap * .82, top + gap * .3, gap * .0085, .45, part.glow || c);
+    if (wear.stick) paint(cx, "stick", w * .94, h * .74, Math.min(h, w * 1.6) * .0036, .3, part.glow || c);
     return big;
   }
 
@@ -354,7 +354,9 @@
   const GRID = 14, WIDE = 430, TALL = 370; // the box everyone lives in, with room on top for jumping
 
   /* Where everyone stands. Up to 3 in a row, the rest float behind. */
-  function places(parts) {
+  /* How far a lightstick or wings stick out, plus some room for swaying. */
+  const EDGE = 20, reach = (s, wear) => [Math.max(s.w / 2, wear.wings ? s.w * .68 : 0), Math.max(s.w / 2, wear.wings ? s.w * .68 : 0, wear.stick ? s.w * .44 + Math.min(s.h, s.w * 1.6) * .19 : 0)];
+  function places(parts, wear) {
     const n = parts.length, front = n <= 3 ? n : Math.ceil(n / 2), rows = [[parts.slice(0, n - front), n > 3 ? 212 : 0, .92], [parts.slice(n - front), 362, 1]];
     const spots = [];
     for (const [row, y, k] of rows) {
@@ -365,7 +367,11 @@
         spots.push({ p, x: 215 + (i - (row.length - 1) / 2) * slot * (row.length < 3 ? .88 : 1), y: y - (row.length === 3 && i === 1 ? 7 : 0), w: p.w * s, h: p.h * s });
       });
     }
-    return spots;
+    if (!wear.stick && !wear.wings) return spots;
+    /* Everyone moves over, or gets a bit smaller, so nothing is cut off at the sides. */
+    const left = Math.min(...spots.map(s => s.x - reach(s, wear)[0])), right = Math.max(...spots.map(s => s.x + reach(s, wear)[1])), k = Math.min(1, (WIDE - EDGE * 2) / (right - left)), from = Math.min(Math.max(left, EDGE), WIDE - EDGE - (right - left) * k);
+    for (const s of spots) { s.x = from + (s.x - left) * k; s.w *= k; s.h *= k; }
+    return wear.stick ? spots.sort((a, b) => (Math.abs(a.y - b.y) > 20 ? a.y - b.y : b.x - a.x)) : spots; // each lightstick in front of whoever is next to it
   }
 
   function stage(canvas) {
@@ -402,7 +408,7 @@
     const BARE = [0, 0, 1, 1], worn = o => [SIDE / (1 + SIDE * 2), o / (1 + o), 1 / (1 + SIDE * 2), 1 / (1 + o)];
     async function show(parts, wear = {}) {
       const turn = ++load, on = parts.filter(p => !p.off).slice(0, MAX_CHARACTERS);
-      const ready = await Promise.all(places(on).map(async (s, i) => {
+      const ready = await Promise.all(places(on, wear).map(async (s, i) => {
         const img = new Image(); img.src = s.p.src; await img.decode();
         const plain = canvasOf(s.p.w, s.p.h); plain.getContext("2d").drawImage(img, 0, 0, s.p.w, s.p.h);
         s.p = { ...s.p, glow: glowOf(plain, s.p) };
