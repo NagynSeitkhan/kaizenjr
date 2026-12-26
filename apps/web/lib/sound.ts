@@ -7,11 +7,17 @@ interface PetSound {
   set(on: boolean): void; // from a click
   play(name: SoundName, how?: { voice?: number }): Promise<boolean>;
   weather(now: { rain: number; wind: boolean } | null): void;
-  tune(what: "on" | "off" | "next"): Promise<void>; // the radio, from a click
+  tune(what: "on" | "off" | "next" | number, seed?: number): Promise<void>; // the radio, from a click
   onAir(): OnAir | null;
+  score(song: number, seed: number, bars: number): Score;
+}
+export interface Score {
+  beat: number;
+  notes: { at: number; on: boolean; bar: number; beat: number; high: number }[]; // "on" a whole beat, "high" is 0 to 7
 }
 export interface OnAir {
   name: string;
+  game: boolean; // belongs to a game, which stops it
   beat: number; // seconds
   start: number; // performance.now() of the first beat
 }
@@ -57,4 +63,15 @@ const onAir = () => {
   return last;
 };
 export const useRadio = () => useSyncExternalStore(watchRadio, onAir, () => null);
-export const radio = async (what: "on" | "off" | "next") => (await loadSounds())?.tune(what);
+export const radio = async (what: "on" | "off" | "next" | number, seed?: number) => (await loadSounds())?.tune(what, seed);
+
+// Starts the clock of a game, with its song or without a sound. Gives the time of the
+// first beat, and whether you can hear it.
+export async function startSong(song: number, music: boolean, seed?: number): Promise<{ start: number; heard: boolean }> {
+  await radio(music ? song : "off", seed);
+  const now = music ? window.PetSound?.onAir() : null;
+  return { start: now?.start ?? performance.now() + 120, heard: !!now };
+}
+export const stopSong = () => {
+  if (window.PetSound?.onAir()?.game) void radio("off");
+};

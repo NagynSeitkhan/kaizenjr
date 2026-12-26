@@ -162,6 +162,33 @@ export const SCENES = {
     ["3: “[word]”, what a nice one", "5: [word] [word] [word] [word]", "0: she does this until bedtime now."],
   ] as Scene[],
 
+  /* ---------- Games ---------- */
+  plush: [
+    ["1: A PLUSHIE!!!! YOU WON THE [plush]!!!!", "4: one coin? respect", "5: can i eat it", "0: no."],
+    ["2: The [plush] is cute. Not as cute as me, but cute.", "3: let's make it a little bed in the pixel room", "5: i was in a machine once. it was a fridge"],
+    ["4: new item in the collection: [plush]", "4: the machine never stood a chance", "1: THE MACHINE NEVER STOOD A CHANCE"],
+    ["5: who is this. who is the [plush]", "3: a new friend, sweetie", "5: does the new friend have snacks", "? They share > 5: welcome to the family", "? They are the snack > 0: please don't tell her that. | 5: 👀"],
+    ["0: you caught the [plush].", "0: i would have caught it too.", "4: you tried nine times yesterday", "0: that was research."],
+  ] as Scene[],
+  gold: [
+    "1: AAAAAAAAAAAAAAAAAAAA",
+    "4: THE GOLDEN BUNNY. THE RAREST ONE. I NEED TO SIT DOWN",
+    "2: Gold. Finally someone in this house understands me.",
+    "0: okay. that was actually cool.",
+    "5: she looks like me but rich",
+    "3: I'm so proud, I'm calling everyone",
+    "? I am unstoppable > 4: confirmed by the spreadsheet | 1: UNSTOPPABLE!!!!",
+    "? Pure luck > 0: no. we were watching. that was skill.",
+  ] as Scene,
+  karaoke: [
+    ["1: YOU DID KARAOKE WITHOUT ME???", "2: [score] points. My vocal lessons are paying off.", "0: your what?"],
+    ["4: karaoke: [score] points. words are basically a sport", "5: i sang too. i know one word. it's carrot"],
+  ] as Scene[],
+  lightsticks: [
+    ["1: THE LIGHTSTICKS!!! [score]!!! THE CROWD WENT WILD!!!", "0: we were the crowd.", "1: WE WENT WILD!!!"],
+    ["4: [score] on the lightsticks. let me check who's first", "4: it's me. but it's close", "2: Nobody has ever seen your score, {4}.", "4: it's private"],
+  ] as Scene[],
+
   /* ---------- Anything ---------- */
   random: [
     ["2: Who ate the strawberry cake in the room?", "4: there are crumbs and very small footprints", "5: could be anyone", "? It was me > 2: I trusted you. | 5: WE NEVER FOUND THE REAL ONE", "? Check the bunny > 5: i want a lawyer | 3: I'll bake another one"],

@@ -98,7 +98,7 @@ export function SoundPanel() {
 // ever starts from a button.
 export function RadioBar() {
   const now = useRadio();
-  if (!now) return null;
+  if (!now || now.game) return null;
   return (
     <div className="radio-bar" role="group" aria-label="Room radio">
       <Note />

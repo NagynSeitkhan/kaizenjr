@@ -87,27 +87,43 @@ window.PetSound ??= (() => {
     [0, 1, 2, 3, 2, 1, 3, 2].forEach((k, i) => tone(c, o, at(i / 2), note(up[k]), note(up[k]), beat * .46, .022, "square", .015));
     if (song.drums && (n || part)) { drum(c, o, at(0), .24); drum(c, o, at(song.drums > 1 ? 2 : 2.5), .2); tick(c, o, at(1), .09, 1800, .05); tick(c, o, at(3), .09, 1800, .05); }
     for (let i = 0; i < (song.drums ? 8 : 0); i++) tick(c, o, at(i / 2), .03, 7000, i % 2 ? .03 : .016);
-    if (!part) return;
+    melody(n, seed).forEach(([b, len, k]) => bell(c, o, at(b), note(TUNE[k]), Math.min(len, 4 - b) * beat + .5, .1));
+  }
+  /* The tune of one bar: when, how long and how high. The first four bars of a tune have none. */
+  function melody(n, seed) {
+    const part = Math.floor(n % 16 / 4), notes = []; if (!part) return notes;
     /* The first two bars are a question and the next two answer it, so they start the same. */
     const r = dice(seed * 7 + n % 2 + (part === 3 ? 50 : 0)), end = dice(seed * 13 + n); let where = 2 + Math.floor(r() * 4);
     for (let b = 0; b < 4;) {
       const len = [.5, 1, 1, 1.5][Math.floor(r() * 4)], q = n % 4 > 1 && b >= 2 ? end : r; where = Math.max(0, Math.min(7, where + Math.round(q() * 4 - 2)));
-      if (r() > (part === 3 ? .45 : .22)) bell(c, o, at(b), note(TUNE[where]), Math.min(len, 4 - b) * beat + .5, .1);
+      if (r() > (part === 3 ? .45 : .22)) notes.push([b, len, where]);
       b += len;
     }
+    return notes;
+  }
+  /* For the lightstick game: when every note of a song comes, in seconds from the start. */
+  function score(i, seed, bars) {
+    const beat = 60 / SONGS[i].bpm, notes = [];
+    for (let n = 1; n < bars; n++) {
+      const tune = n % 16 < 4 ? [0, 1, 2, 3].map(b => [b, 1, (n * 3 + b * 2) % 8]) : melody(n, seed + (n >> 4));
+      tune.forEach(([b, , high]) => notes.push({ at: (n * 4 + Math.floor(b) + (b % 1 ? b % 1 + .08 : 0)) * beat, on: b % 1 === 0, bar: n, beat: b, high }));
+    }
+    return { beat, notes };
   }
   const studio = (c, end) => { const g = c.createGain(); g.gain.value = .7; chain(g, filter(c, "lowpass", 2600), end); return g; };
   let radio = null;
   const LAST = "pet-radio";
   function hush() { if (!radio) return; clearInterval(radio.timer); const { end, bus } = radio, n = ctx.currentTime; end.gain.setValueAtTime(end.gain.value, n); end.gain.linearRampToValueAtTime(0, n + .25); setTimeout(() => bus.disconnect(), 400); radio = null; }
-  /* From a click: "on", "off" or "next". It has nothing to do with the switch for the squad's sounds. */
-  async function tune(what) {
+  /* From a click: "on", "off", "next", or a game's own song by its number and seed. It has nothing to do with the switch
+     for the squad's sounds. */
+  async function tune(what, seed = Math.random() * 1e6 | 0) {
+    const game = typeof what === "number";
     let i = radio?.i ?? 0; if (!radio) try { i = (+localStorage.getItem(LAST) || 0) % SONGS.length; } catch {}
-    if (what === "next") i = (i + 1) % SONGS.length; else if (what === "on" && radio) return;
+    if (game) i = what; else if (what === "next") i = (i + 1) % SONGS.length; else if (what === "on" && radio) return;
     hush();
     if (what !== "off" && (await wake()) && !radio) {
-      try { localStorage.setItem(LAST, i); } catch {}
-      const song = SONGS[i], end = speakers(ctx), bus = studio(ctx, end), first = ctx.currentTime + .12, long = 240 / song.bpm, now = { i, song, end, bus, first, seed: Math.random() * 1e6 | 0, next: 0, start: performance.now() + 120 };
+      if (!game) try { localStorage.setItem(LAST, i); } catch {}
+      const song = SONGS[i], end = speakers(ctx), bus = studio(ctx, end), first = ctx.currentTime + .12, long = 240 / song.bpm, now = { i, game, song, end, bus, first, seed, next: 0, start: performance.now() + 120 };
       const ahead = () => {
         if (ctx.state !== "running") { void ctx.resume().catch(() => {}); return; }
         now.next = Math.max(now.next, Math.ceil((ctx.currentTime - first) / long)); // after a long pause
@@ -117,7 +133,7 @@ window.PetSound ??= (() => {
     } else if (what === "off" && ctx) later(1);
     window.dispatchEvent(new Event("pet-radio"));
   }
-  const onAir = () => radio && { name: radio.song.name, beat: 60 / radio.song.bpm, start: radio.start };
+  const onAir = () => radio && { name: radio.song.name, game: radio.game, beat: 60 / radio.song.bpm, start: radio.start };
 
   const speakers = c => { const g = c.createGain(); g.gain.value = .55; chain(g, c.createDynamicsCompressor(), c.destination); return g; };
 
@@ -157,7 +173,7 @@ window.PetSound ??= (() => {
   window.addEventListener("storage", e => { if (e.key === KEY) { void listen(); tell(); } });
 
   return {
-    isOn, set, play, weather, tune, onAir,
+    isOn, set, play, weather, tune, onAir, score, songs: SONGS.map(s => s.name),
     /* For tests: the finished sound as numbers, without playing it. */
     async render(name, how) {
       const len = name === "radio" ? 16 * 240 / SONGS[how].bpm : SOUNDS[name]?.[0] ?? 8, c = new OfflineAudioContext(1, Math.ceil((len + .6) * 44100), 44100), o = speakers(c);

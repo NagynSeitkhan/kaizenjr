@@ -20,6 +20,7 @@ export interface Item {
   bare?: boolean;
   gift?: string; // only from a letter: how to get it
   free?: boolean; // comes with the room
+  prize?: boolean; // only from the claw machine
 }
 const it = (kind: Kind, id: string, name: string, w: number, h: number, at: [number, number], art: string, more: Partial<Item> = {}): Item => ({ kind, id, name, w, h, at, art, ...more });
 
@@ -82,6 +83,19 @@ export const ITEMS: Item[] = [
   it("small", "typewriter", "Typewriter", 20, 14, [124, 46], "w5,0,10,6 e7,2,6,1 e7,4,4,1 k1,5,18,2 b2,7,16,3 b0,10,20,4 w3,8,2,1 w6,8,2,1 w9,8,2,1 w12,8,2,1 w15,8,2,1 w4,11,2,1 w7,11,2,1 w10,11,2,1 w13,11,2,1", { gift: "Finish an essay" }),
   it("small", "moon", "Moon lamp", 15, 18, [52, 42], "c@7,7,7 y3,4,3,3 y9,3,2,2 y8,9,4,3 y4,11,2,1 n3,14,9,4", { glow: ["#fff0b8", 7, 7, 36], gift: "Go to bed on time" }),
   it("small", "dictionary", "Giant dictionary", 21, 16, [22, 84], "B0,0,21,16 w17,1,3,14 e18,1,1,14 b1,1,2,14 y6,4,8,2 y6,8,8,1 y6,10,5,1", { gift: "Learn 10 words" }),
+  // From the claw machine
+  it("small", "plush-blue", "Night plush", 16, 20, [14, 80], "k@7.5,7,7 c2,6,12,7 c4,13,8,1 k2,4,12,2 k2,6,2,2 k12,6,2,2 w3,8,4,4 w9,8,4,4 B4,8,3,4 B9,8,3,4 k5,9,1,2 k10,9,1,2 P7,12,2,1 B5,14,6,5 w5,16,6,1 c3,15,2,2 c11,15,2,2 k5,19,2,1 k9,19,2,1 k0,7,2,10 k14,7,2,10", { prize: true }),
+  it("small", "plush-sunny", "Sunny plush", 16, 20, [32, 80], "k@7.5,7,7 c2,6,12,7 c4,13,8,1 k2,4,12,2 k2,6,2,2 k12,6,2,2 w3,8,4,4 w9,8,4,4 y4,8,3,4 y9,8,3,4 k5,9,1,2 k10,9,1,2 P7,12,2,1 y5,14,6,5 w5,16,6,1 c3,15,2,2 c11,15,2,2 k5,19,2,1 k9,19,2,1 k@2,2,2 k@13,2,2", { prize: true }),
+  it("small", "plush-violet", "Drama plush", 16, 20, [50, 80], "r@7.5,7,7 c2,6,12,7 c4,13,8,1 r2,4,12,2 r2,6,2,2 r12,6,2,2 w3,8,4,4 w9,8,4,4 V4,8,3,4 V9,8,3,4 k5,9,1,2 k10,9,1,2 P7,12,2,1 V5,14,6,5 w5,16,6,1 c3,15,2,2 c11,15,2,2 k5,19,2,1 k9,19,2,1 r13,1,3,3 r14,4,2,9 w13,3,2,1", { prize: true }),
+  it("small", "plush-pink", "Sweet plush", 16, 20, [68, 80], "P@7.5,7,7 c2,6,12,7 c4,13,8,1 P2,4,12,2 P2,6,2,2 P12,6,2,2 w3,8,4,4 w9,8,4,4 P4,8,3,4 P9,8,3,4 k5,9,1,2 k10,9,1,2 P7,12,2,1 w5,14,6,5 w5,16,6,1 c3,15,2,2 c11,15,2,2 k5,19,2,1 k9,19,2,1 P0,6,2,8 P14,6,2,8 o0,5,2,2 o14,5,2,2", { prize: true }),
+  it("small", "plush-orange", "Champion plush", 16, 20, [86, 80], "o@7.5,7,7 c2,6,12,7 c4,13,8,1 o2,4,12,2 o2,6,2,2 o12,6,2,2 w3,8,4,4 w9,8,4,4 g4,8,3,4 g9,8,3,4 k5,9,1,2 k10,9,1,2 P7,12,2,1 G5,14,6,5 w5,16,6,1 c3,15,2,2 c11,15,2,2 k5,19,2,1 k9,19,2,1 o0,7,2,10 o14,7,2,10 o1,0,3,3 o12,0,3,3", { prize: true }),
+  it("small", "plush-bun", "Bun plush", 16, 21, [104, 80], "b3,0,3,8 b10,0,3,8 l4,1,1,6 l11,1,1,6 b@7.5,11,6 w4,9,3,4 w9,9,3,4 B5,9,2,4 B9,9,2,4 k5,10,1,2 k10,10,1,2 P7,13,2,1 b4,16,8,5 l6,17,4,3", { prize: true }),
+  it("small", "plush-berry", "Strawberry plush", 15, 16, [20, 86], "r1,4,13,6 r2,10,11,2 r4,12,7,2 r6,14,3,2 G2,2,11,2 G4,4,2,2 G9,4,2,2 G7,0,1,2 y3,7,1,1 y11,7,1,1 y6,12,1,1 y9,11,1,1 k4,8,1,2 k10,8,1,2 P7,9,1,1", { prize: true }),
+  it("small", "plush-star", "Star plush", 17, 16, [38, 86], "y7,0,3,3 y6,3,5,2 y0,5,17,3 y2,8,13,2 y3,10,11,3 y2,13,4,3 y11,13,4,3 k6,7,1,2 k10,7,1,2 P8,9,1,1 p4,9,1,1 p12,9,1,1", { prize: true }),
+  it("small", "plush-penguin", "Penguin plush", 14, 17, [56, 86], "B@6.5,6.5,6 B1,7,12,8 w3,5,8,9 w3,4,3,2 w8,4,3,2 k4,6,1,2 k9,6,1,2 o6,8,2,1 b0,8,1,5 b13,8,1,5 o3,15,3,2 o8,15,3,2", { prize: true }),
+  it("small", "plush-mushroom", "Mushroom plush", 17, 16, [74, 86], "r2,1,13,7 r0,4,17,4 r5,0,7,1 w3,2,3,3 w11,3,3,3 w7,5,3,2 c4,8,9,7 k6,10,1,2 k10,10,1,2 P8,12,1,1 c5,15,7,1", { prize: true }),
+  it("small", "plush-ghost", "Ghost plush", 14, 17, [92, 86], "w@6.5,6.5,6 w1,7,12,8 w1,15,3,2 w6,15,2,2 w10,15,3,2 k4,6,1,3 k9,6,1,3 p2,9,2,1 p10,9,2,1 k6,9,2,2", { prize: true }),
+  it("small", "plush-gold", "Golden bunny", 16, 21, [130, 78], "y3,0,3,8 y10,0,3,8 c4,1,1,6 c11,1,1,6 y@7.5,11,6 w4,9,3,4 w9,9,3,4 o5,9,2,4 o9,9,2,4 k5,10,1,2 k10,10,1,2 P7,13,2,1 y4,16,8,5 c6,17,4,3 w1,3,1,1 w14,6,1,1", { prize: true, glow: ["#ffe08a", 8, 11, 26] }),
   it("floor", "arcade", "Arcade machine", 24, 43, [108, 36], "V2,0,20,41 y4,1,16,5 P6,2,3,3 P11,2,3,3 k4,8,16,13 g6,17,3,2 r12,11,2,2 y15,14,2,2 b6,10,3,2 v0,22,24,6 k5,20,1,3 r4,19,3,2 y13,24,2,2 P17,24,2,2 V2,28,20,13 y10,33,4,5 k3,41,4,2 k17,41,4,2", { glow: ["#b89aff", 12, 14, 36], gift: "Finish the exam" }),
 ];
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
@@ -140,7 +154,7 @@ export function readRoom(x: unknown): Room {
   const own = Array.isArray(r.own) ? r.own : [];
   const radio = itemOf("radio")!;
   if (!(Number(r.v) >= 2) && !own.includes(radio.id) && !now.placed.some((p) => p.id === radio.id)) now.placed = [...now.placed, { id: radio.id, x: radio.at[0], y: radio.at[1], flip: false }];
-  return { v: 2, own: [...new Set(own.filter((id) => real(id) && !itemOf(id)!.gift && !itemOf(id)!.free))], ...now, months };
+  return { v: 2, own: [...new Set(own.filter((id) => real(id) && !itemOf(id)!.gift && !itemOf(id)!.free && !itemOf(id)!.prize))], ...now, months };
 }
 export const remember = (month: string, { paper, ground, placed, ...rest }: Room): Room => ({ ...rest, paper, ground, placed, months: { ...rest.months, [month]: { paper, ground, placed } } });
 // A month without changes looked like the one before it.

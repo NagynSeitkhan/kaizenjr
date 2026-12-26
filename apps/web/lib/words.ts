@@ -139,4 +139,11 @@ const plain = (text: string) => text.toLowerCase().replace(/[’`]/g, "'").repla
 const escaped = (stem: string) => stem.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
 const finder = (x: Word) => new RegExp(`(^|[^\\p{L}])(${x.stems.map(escaped).join("|")})\\p{L}*`, "giu");
 export const hasWord = (x: Word, text: string) => finder(x).test(plain(text));
+// What's before the word, the word itself, and what's after it.
+export function around(x: Word, text: string): [string, string, string] {
+  const m = finder(x).exec(text);
+  if (!m) return [text, "", ""];
+  const from = m.index + m[1].length;
+  return [text.slice(0, from), text.slice(from, m.index + m[0].length), text.slice(m.index + m[0].length)];
+}
 export const gapped = (x: Word, text: string) => text.replace(finder(x), "$1____");

@@ -2,7 +2,9 @@ import { prisma } from "@course-dashboard/db";
 import { CHAT, pickMission, readChat, type ChatSave, type Facts, type Mission } from "@/lib/chat";
 import { dayKey, show } from "@/lib/items";
 import { jobOf, type Job } from "@/lib/jobs";
+import { PLAY, readPlay } from "@/lib/play";
 import { tasksOn } from "@/lib/pet";
+import { itemOf } from "@/lib/room";
 import type { Saved } from "@/lib/useSave";
 import { nextWord, readWords, WORDS_KEY } from "@/lib/words";
 
@@ -21,7 +23,7 @@ export interface Chatter {
   missions: number; // done so far
 }
 export async function getChatter(now = new Date()): Promise<Chatter> {
-  const rows = await prisma.funSave.findMany({ where: { key: { in: ["habit-pet", "essays", "sleep", WORDS_KEY, CHAT] } }, select: { key: true, value: true, version: true } });
+  const rows = await prisma.funSave.findMany({ where: { key: { in: ["habit-pet", "essays", "sleep", WORDS_KEY, CHAT, PLAY] } }, select: { key: true, value: true, version: true } });
   const saves = new Map<string, any>(rows.map((r) => [r.key, JSON.parse(r.value)]));
   const pet = saves.get("habit-pet");
   const words = readWords(saves.get(WORDS_KEY));
@@ -61,6 +63,10 @@ export async function getChatter(now = new Date()): Promise<Chatter> {
   const essay = ((saves.get("essays")?.list ?? []) as any[]).filter((e) => e?.done && isDay(e.day) && e.day >= yesterday).sort((a, b) => b.done - a.done)[0];
   const night = Object.values((saves.get("sleep")?.nights ?? {}) as Record<string, { to: number; minutes: number }>).find((n) => n?.to && n.minutes && dayKey(new Date(n.to)) === today);
 
+  const play = readPlay(saves.get(PLAY));
+  const caught = play.plush.filter((p) => p.day === today).at(-1);
+  const sticks = Object.values(play.sticks).filter((s) => s.day === today).sort((a, b) => b.score - a.score)[0];
+
   let missions = 0;
   for (let k = FIRST; k <= today; k = move(k, 1)) if (mission(k)?.done) missions++;
 
@@ -85,6 +91,11 @@ export async function getChatter(now = new Date()): Promise<Chatter> {
       essay: essay ? { id: String(essay.id), words: (essay.parts ?? []).reduce((n: number, p: any) => n + (String(p?.text ?? "").match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0), 0) } : null,
       word: words.list.find((m) => m.day === today)?.id ?? "",
       mission: mission(today),
+      plush: caught ? { id: caught.id, name: itemOf(caught.id)!.name, gold: caught.id === "plush-gold" } : null,
+      records: [
+        ...(play.karaoke.day === today ? [{ id: `karaoke-${today}`, game: "karaoke" as const, score: play.karaoke.best }] : []),
+        ...(sticks ? [{ id: `lightsticks-${today}`, game: "lightsticks" as const, score: sticks.score }] : []),
+      ],
     },
   };
 }

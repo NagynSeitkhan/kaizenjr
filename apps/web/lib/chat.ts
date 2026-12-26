@@ -60,6 +60,8 @@ export interface Facts {
   essay: { id: string; words: number } | null;
   word: string;
   mission: Mission | null;
+  plush: { id: string; name: string; gold: boolean } | null; // caught today
+  records: { id: string; game: "karaoke" | "lightsticks"; score: number }[]; // best scores from today
 }
 
 const isDay = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x);
@@ -164,6 +166,8 @@ export function fresh(f: Facts, s: ChatSave, star: number, worker: (job: Job) =>
   if ([3, 5, 7, 10, 14, 21, 30, 50, 100].includes(f.streak)) add(`streak-${f.streak}-${day}`, turn(SCENES.streak, day), { n: String(f.streak) });
   if (f.score) add(`score-${f.score.id}`, turn(f.score.best ? SCENES.best : SCENES.score, day), { skill: f.score.skill, score: f.score.text });
   if (f.essay) add(`essay-${f.essay.id}`, turn(SCENES.essay, day), { words: String(f.essay.words) });
+  if (f.plush) add(`plush-${f.plush.id}`, f.plush.gold ? SCENES.gold : turn(SCENES.plush, day, sum(f.plush.id) % 5), { plush: f.plush.name.toLowerCase() });
+  for (const r of f.records) add(r.id, turn(SCENES[r.game], day), { score: r.score.toLocaleString("en-US") });
   if (f.word) add(`word-${day}`, turn(SCENES.word, day), { word: f.word });
   for (const job of f.done) add(`done-${job}-${day}`, turn(SCENES.done[job], day), { her: `{${worker(job)}}` });
   if (f.mission?.done) add(`mission-${day}`, SCENES.thanks[star % SCENES.thanks.length]);

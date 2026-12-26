@@ -14,10 +14,10 @@ import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
 
 const GROUPS: { name: string; has: (i: Item) => boolean }[] = [
-  { name: "Lights", has: (i) => !!i.glow && !i.gift && ["lamp", "neon", "strings", "disco", "lava", "lantern"].includes(i.id) },
+  { name: "Lights", has: (i) => !!i.glow && !i.gift && !i.prize && ["lamp", "neon", "strings", "disco", "lava", "lantern"].includes(i.id) },
   { name: "Furniture", has: (i) => i.kind === "floor" && !i.gift && i.id !== "lamp" },
   { name: "Walls", has: (i) => i.kind === "wall" && !i.glow },
-  { name: "Little things", has: (i) => i.kind === "small" && !i.gift && !i.glow && !i.free },
+  { name: "Little things", has: (i) => i.kind === "small" && !i.gift && !i.prize && !i.glow && !i.free },
   { name: "Rugs", has: (i) => i.kind === "rug" },
   { name: "Wallpapers and floors", has: (i) => i.kind === "paper" || i.kind === "ground" },
 ];
@@ -119,21 +119,21 @@ export function PixelRoom({ first, fullDays, gifts }: { first: Saved<Room>; full
         </div>
       </div>
 
-      {[{ name: "Gifts from letters", has: (i: Item) => !!i.gift }, { name: "Came with the room", has: (i: Item) => !!i.free }, ...GROUPS].map((g) => (
+      {[{ name: "Gifts from letters", has: (i: Item) => !!i.gift }, { name: "Plushies from the claw machine", has: (i: Item) => !!i.prize }, { name: "Came with the room", has: (i: Item) => !!i.free }, ...GROUPS].map((g) => (
         <section key={g.name} className="panel" aria-labelledby={`shop-${g.name.split(" ")[0]}`}>
           <h2 id={`shop-${g.name.split(" ")[0]}`}>{g.name}</h2>
           <ul className="shop">
             {ITEMS.filter(g.has).map((i) => {
               const mine = has(i.id);
               const inUse = room.placed.some((p) => p.id === i.id) || room.paper === i.id || room.ground === i.id;
-              const text = mine ? (inUse ? "Put away" : "Use") : i.gift ? i.gift : picks ? "Pick" : "";
+              const text = mine ? (inUse ? "Put away" : "Use") : i.gift ? i.gift : i.prize ? "Not caught yet" : picks ? "Pick" : "";
               return (
                 <li key={i.id} data-mine={mine ? "" : undefined}>
                   <div className="thing" style={{ "--w": i.w + 2 } as CSSProperties}>
                     {isSurface(i.kind) ? <i className="swatch" style={{ background: i.art }} /> : <Sprite item={i.id} />}
                   </div>
                   <b>{i.name}</b>
-                  {mine || (!i.gift && picks) ? (
+                  {mine || (!i.gift && !i.prize && picks) ? (
                     <button className={`btn${mine ? " plain" : ""}`} onClick={() => (mine ? use(i) : pick(i))} aria-label={`${text}: ${i.name}`}>
                       {text}
                     </button>
