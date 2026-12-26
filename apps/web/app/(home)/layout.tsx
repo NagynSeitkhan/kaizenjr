@@ -22,9 +22,9 @@ export async function generateViewport() {
 }
 
 export default async function HomeLayout({ children }: { children: ReactNode }) {
-  const { look, skyPicture } = await getLook();
+  const { look, skyPicture, crown } = await getLook();
   return (
-    <Dash look={look} picture={skyPicture && cssUrl(skyPicture)} now={Date.now()} timeZone={USER_TIMEZONE} fonts={fonts}>
+    <Dash look={look} crown={crown} picture={skyPicture && cssUrl(skyPicture)} now={Date.now()} timeZone={USER_TIMEZONE} fonts={fonts}>
       {children}
     </Dash>
   );

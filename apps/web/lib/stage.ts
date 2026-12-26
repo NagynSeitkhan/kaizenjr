@@ -78,6 +78,9 @@ export interface Character {
   id: string;
   src: string;
   off?: boolean;
+  c?: string; // its main color
+  glow?: string; // and the color of its eyes
+  eyes?: { x: number; y: number }[]; // 0 to 1 across the picture
 }
 export const artStore = store<Character[]>([]);
 export const petStore = store<Pet | null>(null);

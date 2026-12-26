@@ -7,6 +7,7 @@ import { ArtPet, type ArtHandle } from "@/components/ArtPet";
 import { Back, parentOf } from "@/components/Back";
 import { useDash } from "@/components/Dash";
 import { MailButton } from "@/components/Mailbox";
+import { useBias } from "@/components/Face";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { SoundButton } from "@/components/Sounds";
@@ -120,7 +121,8 @@ export function Scene({
   mail?: number; // letters nobody opened yet, on the front page
   back?: { name: string; onClick: () => void }; // instead of the page this one belongs to
 }) {
-  const { look, night, late, date, day, hour, picture, weather, fireworks: newYear } = useDash();
+  const { look, night, late, date, day, hour, picture, crown, weather, fireworks: newYear } = useDash();
+  const star = useBias()?.who;
   const music = !!useRadio();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
@@ -404,7 +406,8 @@ export function Scene({
                 <>
                   <ArtPet
                     handle={art}
-                    wear={sleeping || indoors ? indoorsOnly(pet.wear) : pet.wear}
+                    star={star}
+                    wear={crowned(sleeping || indoors ? indoorsOnly(pet.wear) : pet.wear, crown && !sleeping ? star : undefined)}
                     state={{
                       mood,
                       moods: Object.fromEntries(pet.cast.map((c) => [c.who, cheer || kind || eating ? "thriving" : c.mood])),
@@ -473,6 +476,11 @@ export function Scene({
   );
 }
 
+// The bias of the day wears a crown, and no hat over it.
+function crowned(wear: Pet["wear"], star: string | undefined): Pet["wear"] {
+  if (!star || wear.party) return wear;
+  return { ...wear, who: { ...wear.who, [star]: { ...wear.who?.[star], crown: true, hat: false } } };
+}
 // Scarves, hats and umbrellas are only for outside.
 function indoorsOnly({ scarf, hat, umbrella, ...rest }: Pet["wear"]): Pet["wear"] {
   return rest;

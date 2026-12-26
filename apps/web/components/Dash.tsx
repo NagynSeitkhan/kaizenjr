@@ -22,6 +22,7 @@ interface DashInfo {
   party: boolean; // hats on for New Year's Eve, until 2 in the morning
   fireworks: boolean; // the same, but from the evening
   picture: string | null;
+  crown: boolean; // the bias of the day wears one
   weather: Weather | null; // null until it's known
 }
 const Info = createContext<DashInfo | null>(null);
@@ -96,6 +97,7 @@ function useWeather() {
 
 export function Dash({
   look,
+  crown,
   picture,
   now,
   timeZone,
@@ -103,6 +105,7 @@ export function Dash({
   children,
 }: {
   look: Look;
+  crown: boolean;
   picture: string | null;
   now: number;
   timeZone: string;
@@ -130,7 +133,7 @@ export function Dash({
   const login = path === "/login"; // nothing to hear there, and the sounds are behind it
 
   return (
-    <Info.Provider value={{ look, picture, weather, ...time }}>
+    <Info.Provider value={{ look, picture, crown, weather, ...time }}>
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
         {children}
         {look === "y2k" && <Sparkles />}

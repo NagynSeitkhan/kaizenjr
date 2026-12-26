@@ -10,7 +10,7 @@ export const isLook = (x: unknown): x is Look => typeof x === "string" && Object
 export const getLook = cache(async () => {
   let rows: { key: string; value: string }[] = [];
   try {
-    rows = await prisma.setting.findMany({ where: { key: { in: ["look", "skyPicture", "backgroundUrl"] } } });
+    rows = await prisma.setting.findMany({ where: { key: { in: ["look", "skyPicture", "backgroundUrl", "biasCrown"] } } });
   } catch {}
   const get = (key: string) => rows.find((r) => r.key === key)?.value ?? null;
   const look = get("look");
@@ -18,6 +18,7 @@ export const getLook = cache(async () => {
   return {
     look: isLook(look) ? look : ("pixel" as Look),
     backgroundUrl,
+    crown: get("biasCrown") !== "off", // what the bias of the day wears
     skyPicture: get("skyPicture") === "on" ? backgroundUrl : null,
   };
 });

@@ -12,6 +12,7 @@ const PARENTS: Record<string, { href: string; name: string }> = {
   "/shelf": FUN,
   "/words": FUN,
   "/room": FUN,
+  "/chat": { href: "/", name: "Today" },
   "/dressing-room": FUN,
   "/trash": { href: "/settings", name: "Settings" },
 };

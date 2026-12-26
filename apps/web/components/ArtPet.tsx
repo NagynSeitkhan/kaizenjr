@@ -45,13 +45,25 @@ export const artReady = () =>
 // nobody disappears for a moment while the pictures load.
 let shared: { canvas: HTMLCanvasElement; stage: Stage; showing: string } | null = null;
 
+// The star of the day stands in the middle of the front row.
+function inTheMiddle(all: Character[], star: string | undefined) {
+  const on = all.filter((p) => !p.off);
+  const from = on.findIndex((p) => p.id === star);
+  if (from < 0) return on;
+  const front = on.length <= 3 ? on.length : Math.ceil(on.length / 2);
+  const to = on.length - front + Math.floor((front - 1) / 2);
+  [on[from], on[to]] = [on[to], on[from]];
+  return on;
+}
+
 // Your own pictures as the pet. The study pet page uses the same script, and sends
 // the pictures here through PetFrame.
-export function ArtPet({ handle, wear, state }: { handle: Ref<ArtHandle>; wear: Pet["wear"]; state: State }) {
-  const parts = useSyncExternalStore(artStore.subscribe, artStore.get, artStore.server);
+export function ArtPet({ handle, wear, state, star }: { handle: Ref<ArtHandle>; wear: Pet["wear"]; state: State; star?: string }) {
+  const all = useSyncExternalStore(artStore.subscribe, artStore.get, artStore.server);
+  const parts = inTheMiddle(all, star);
   const box = useRef<HTMLSpanElement>(null);
   // Both arrive as new objects with every message, so compare what's in them.
-  const showing = JSON.stringify([wear, parts.map((p) => [p.id, p.off, p.src.length])]);
+  const showing = JSON.stringify([wear, parts.map((p) => [p.id, p.src.length])]);
   const how = JSON.stringify(state);
   const now = useRef({ parts, wear, state, showing });
   now.current = { parts, wear, state, showing };
