@@ -58,10 +58,10 @@ const GIRLS = [
   { color: "#8f61de", hair: "#7a4a32", skin: "#ffe0cf", back: "pony" },
   { color: "#f0ab1f", hair: "#a8532f", skin: "#fbd9c3", back: "buns" },
 ];
-export function smallGirl(who: string, asleep: boolean): Picture {
+export function smallGirl(who: string, asleep: boolean, party = false): Picture {
   const girl = GIRLS[Number(who.slice(1))] ?? GIRLS[0];
   const eyes = asleep ? "k5,16,4,1 k11,16,4,1" : "k5,14,3,4 k12,14,3,4 w5,14,1,2 w12,14,1,2 36,17,2,1 313,17,2,1";
-  return draw(20, 31, `w5,0,3,9 w12,0,3,9 l6,2,1,6 l13,2,1,6 ${BACK[girl.back]} 1@9.5,13,7 23,13,14,6 24,19,12,1 13,9,14,4 12,11,2,5 116,11,2,5 23,13,2,1 1${"9,12,2,2"} ${eyes} p4,18,2,1 p14,18,2,1 36,21,8,5 35,25,10,2 w8,21,4,1 24,22,2,4 214,22,2,4 27,27,2,2 211,27,2,2 w6,29,3,2 w11,29,3,2`, {
+  return draw(20, 31, `w5,0,3,9 w12,0,3,9 l6,2,1,6 l13,2,1,6 ${BACK[girl.back]} 1@9.5,13,7 23,13,14,6 24,19,12,1 13,9,14,4 12,11,2,5 116,11,2,5 23,13,2,1 1${"9,12,2,2"} ${eyes} p4,18,2,1 p14,18,2,1 36,21,8,5 35,25,10,2 w8,21,4,1 24,22,2,4 214,22,2,4 27,27,2,2 211,27,2,2 w6,29,3,2 w11,29,3,2${party ? " y9,0,2,2 k8,2,4,1 39,2,2,1 k7,3,6,2 38,3,4,2 k6,5,8,2 y7,5,6,2 k5,7,10,2 36,7,8,2" : ""}`, {
     colors: { "1": girl.hair, "2": girl.skin, "3": girl.color },
   });
 }

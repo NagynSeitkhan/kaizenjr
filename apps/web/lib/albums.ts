@@ -1,5 +1,6 @@
 import { prisma } from "@course-dashboard/db";
 import { dayKey } from "@/lib/items";
+import { insideIn, readRoom, ROOM, type Inside } from "@/lib/room";
 import { hoursText } from "@/lib/sleep";
 
 // Every month is an album: a photo, a title and a line that you add
@@ -10,6 +11,7 @@ export interface Album {
   line: string;
   pic: string;
   tracks: { name: string; about: string }[];
+  room: Inside | null; // the pixel room as it was
 }
 export const ALBUM = "album-";
 
@@ -31,7 +33,7 @@ interface Day {
 
 export async function getAlbums(): Promise<Album[]> {
   const [rows, deadlines, tasks] = await Promise.all([
-    prisma.funSave.findMany({ where: { OR: [{ key: { in: ["habit-pet", "essays", "sleep"] } }, { key: { startsWith: ALBUM } }] }, select: { key: true, value: true } }),
+    prisma.funSave.findMany({ where: { OR: [{ key: { in: ["habit-pet", "essays", "sleep", ROOM] } }, { key: { startsWith: ALBUM } }] }, select: { key: true, value: true } }),
     prisma.deadline.findMany({ where: { deletedAt: null, completedAt: { not: null } }, select: { completedAt: true } }),
     // The Google sheet sync touches its tasks every time, so their dates don't say when they were done.
     prisma.task.findMany({ where: { deletedAt: null, sourceType: { not: "SHEET" }, status: { state: "DONE" } }, select: { status: { select: { updatedAt: true } } } }),
@@ -59,12 +61,14 @@ export async function getAlbums(): Promise<Album[]> {
 
   const sleep = Object.entries<{ minutes: number }>(saves.get("sleep")?.nights ?? {});
 
+  const room = readRoom(saves.get(ROOM));
+
   const last = today.slice(0, 7);
   const known = [...days.keys(), ...essays.map((e) => e.day), ...[...saves.keys()].filter((k) => k.startsWith(ALBUM)).map((k) => k.slice(ALBUM.length))].map((k) => k.slice(0, 7));
   const albums: Album[] = [];
   for (let month = known.filter((m) => m <= last).sort()[0] ?? last; month <= last; month = nextMonth(month)) {
     const own = saves.get(ALBUM + month) ?? {};
-    albums.push({ month, title: own.title ?? "", line: own.line ?? "", pic: own.pic ?? "", tracks: tracksOf(month) });
+    albums.push({ month, title: own.title ?? "", line: own.line ?? "", pic: own.pic ?? "", tracks: tracksOf(month), room: insideIn(room, month) });
   }
   return albums;
 

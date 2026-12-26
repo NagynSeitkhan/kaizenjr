@@ -69,11 +69,61 @@ window.PetSound ??= (() => {
     if (wind) { const f = filter(c, "bandpass", 420, 1.6), g = c.createGain(); g.gain.value = .13; chain(go(hissOf(c)), f, g, all); sway(f.frequency, .09, 170); sway(g.gain, .15, .07); }
     return at => { const n = at ?? c.currentTime; if (!at) { all.gain.cancelScheduledValues(n); all.gain.setValueAtTime(all.gain.value, n); } else all.gain.setValueAtTime(1, n); all.gain.linearRampToValueAtTime(0, n + 1.2); parts.forEach(x => x.stop(n + 1.3)); };
   }
+  /* ---------- The radio in the pixel room ---------- */
+  /* Four chords per song, one a bar: the bass, then the notes above it. The tune is made up while it plays, so it
+     doesn't get stuck in your head after ten minutes. */
+  const SONGS = [
+    { name: "Homework club", bpm: 76, drums: 1, chords: [[38, 53, 57, 60, 64], [43, 53, 57, 59, 64], [36, 52, 55, 59, 62], [45, 52, 55, 60, 64]] },
+    { name: "Night bus", bpm: 64, drums: 0, chords: [[41, 57, 60, 64, 67], [40, 55, 59, 62, 64], [38, 53, 57, 60, 64], [36, 52, 55, 59, 64]] },
+    { name: "Candy shop", bpm: 104, drums: 2, chords: [[41, 57, 60, 64, 69], [43, 55, 59, 62, 65], [40, 55, 59, 62, 67], [45, 57, 60, 64, 67]] }
+  ];
+  const TUNE = [67, 69, 72, 74, 76, 79, 81, 84], dice = s => () => ((s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0) >>> 0) / 2 ** 32;
+  const drum = (c, o, t, vol) => { const x = c.createOscillator(); x.frequency.setValueAtTime(130, t); x.frequency.exponentialRampToValueAtTime(45, t + .1); chain(x, shape(c, t, .16, vol, .003), o); x.start(t); x.stop(t + .2); };
+  const tick = (c, o, t, len, f, vol) => { const h = hissOf(c); chain(h, filter(c, "highpass", f), shape(c, t, len, vol, .002), o); h.start(t, Math.random() * 2); h.stop(t + len + .02); };
+  /* One bar of four beats. "seed" is the same for 16 bars, and then there's a new tune. */
+  function bar(c, o, song, t, n, seed) {
+    const beat = 60 / song.bpm, at = b => t + (Math.floor(b) + (b % 1 ? b % 1 + .08 : 0)) * beat, [low, ...up] = song.chords[n % 4], part = Math.floor(n % 16 / 4);
+    tone(c, o, at(0), note(low), note(low), beat * 1.7, .16, "triangle", .02); tone(c, o, at(2.5), note(low + (n % 2 ? 7 : 12)), note(low + (n % 2 ? 7 : 12)), beat * 1.1, .11, "triangle", .02);
+    [0, 1, 2, 3, 2, 1, 3, 2].forEach((k, i) => tone(c, o, at(i / 2), note(up[k]), note(up[k]), beat * .46, .022, "square", .015));
+    if (song.drums && (n || part)) { drum(c, o, at(0), .24); drum(c, o, at(song.drums > 1 ? 2 : 2.5), .2); tick(c, o, at(1), .09, 1800, .05); tick(c, o, at(3), .09, 1800, .05); }
+    for (let i = 0; i < (song.drums ? 8 : 0); i++) tick(c, o, at(i / 2), .03, 7000, i % 2 ? .03 : .016);
+    if (!part) return;
+    /* The first two bars are a question and the next two answer it, so they start the same. */
+    const r = dice(seed * 7 + n % 2 + (part === 3 ? 50 : 0)), end = dice(seed * 13 + n); let where = 2 + Math.floor(r() * 4);
+    for (let b = 0; b < 4;) {
+      const len = [.5, 1, 1, 1.5][Math.floor(r() * 4)], q = n % 4 > 1 && b >= 2 ? end : r; where = Math.max(0, Math.min(7, where + Math.round(q() * 4 - 2)));
+      if (r() > (part === 3 ? .45 : .22)) bell(c, o, at(b), note(TUNE[where]), Math.min(len, 4 - b) * beat + .5, .1);
+      b += len;
+    }
+  }
+  const studio = (c, end) => { const g = c.createGain(); g.gain.value = .7; chain(g, filter(c, "lowpass", 2600), end); return g; };
+  let radio = null;
+  const LAST = "pet-radio";
+  function hush() { if (!radio) return; clearInterval(radio.timer); const { end, bus } = radio, n = ctx.currentTime; end.gain.setValueAtTime(end.gain.value, n); end.gain.linearRampToValueAtTime(0, n + .25); setTimeout(() => bus.disconnect(), 400); radio = null; }
+  /* From a click: "on", "off" or "next". It has nothing to do with the switch for the squad's sounds. */
+  async function tune(what) {
+    let i = radio?.i ?? 0; if (!radio) try { i = (+localStorage.getItem(LAST) || 0) % SONGS.length; } catch {}
+    if (what === "next") i = (i + 1) % SONGS.length; else if (what === "on" && radio) return;
+    hush();
+    if (what !== "off" && (await wake()) && !radio) {
+      try { localStorage.setItem(LAST, i); } catch {}
+      const song = SONGS[i], end = speakers(ctx), bus = studio(ctx, end), first = ctx.currentTime + .12, long = 240 / song.bpm, now = { i, song, end, bus, first, seed: Math.random() * 1e6 | 0, next: 0, start: performance.now() + 120 };
+      const ahead = () => {
+        if (ctx.state !== "running") { void ctx.resume().catch(() => {}); return; }
+        now.next = Math.max(now.next, Math.ceil((ctx.currentTime - first) / long)); // after a long pause
+        for (; first + now.next * long < ctx.currentTime + 7; now.next++) bar(ctx, bus, song, first + now.next * long, now.next, now.seed + (now.next >> 4));
+      };
+      radio = now; clearTimeout(rest); ahead(); now.timer = setInterval(ahead, 1000);
+    } else if (what === "off" && ctx) later(1);
+    window.dispatchEvent(new Event("pet-radio"));
+  }
+  const onAir = () => radio && { name: radio.song.name, beat: 60 / radio.song.bpm, start: radio.start };
+
   const speakers = c => { const g = c.createGain(); g.gain.value = .55; chain(g, c.createDynamicsCompressor(), c.destination); return g; };
 
   /* ---------- Playing ---------- */
   /* A running context can keep the computer from going to sleep, so it stops when there's nothing to play. */
-  function later(seconds) { clearTimeout(rest); rest = setTimeout(() => { if (playing) return; ctx?.suspend(); }, seconds * 1000); }
+  function later(seconds) { clearTimeout(rest); rest = setTimeout(() => { if (playing || radio) return; ctx?.suspend(); }, seconds * 1000); }
   async function wake() {
     if (!unlocked && navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
     if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ctx = new C(); out = speakers(ctx); }
@@ -107,13 +157,14 @@ window.PetSound ??= (() => {
   window.addEventListener("storage", e => { if (e.key === KEY) { void listen(); tell(); } });
 
   return {
-    isOn, set, play, weather,
+    isOn, set, play, weather, tune, onAir,
     /* For tests: the finished sound as numbers, without playing it. */
     async render(name, how) {
-      const len = SOUNDS[name]?.[0] ?? 8, c = new OfflineAudioContext(1, Math.ceil((len + .6) * 44100), 44100), o = speakers(c);
-      if (SOUNDS[name]) SOUNDS[name][1](c, o, .02, how); else sky(c, o, how);
+      const len = name === "radio" ? 16 * 240 / SONGS[how].bpm : SOUNDS[name]?.[0] ?? 8, c = new OfflineAudioContext(1, Math.ceil((len + .6) * 44100), 44100), o = speakers(c);
+      if (name === "radio") { const bus = studio(c, o); for (let n = 0; n < 16; n++) bar(c, bus, SONGS[how], .02 + n * 240 / SONGS[how].bpm, n, 5); }
+      else if (SOUNDS[name]) SOUNDS[name][1](c, o, .02, how); else sky(c, o, how);
       return (await c.startRendering()).getChannelData(0);
     },
-    state: () => ({ ctx: ctx?.state ?? "none", outside: playing?.key ?? null })
+    state: () => ({ ctx: ctx?.state ?? "none", outside: playing?.key ?? null, radio: radio ? radio.next : 0 })
   };
 })();

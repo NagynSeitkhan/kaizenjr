@@ -14,6 +14,7 @@ export type View = "list" | "reading" | "listening" | "writing" | "speaking";
 export interface Numbers {
   points: Record<View, Point[]>;
   totals: { name: string; value: string }[];
+  since: string; // the first day, "" before there is one
 }
 
 const isDay = (k: string) => /^\d{4}-\d\d-\d\d$/.test(k);
@@ -74,5 +75,5 @@ export async function getNumbers(): Promise<Numbers> {
     ["Minutes of speaking", whole(spoken)],
     ["Scores saved", whole((pet?.scores ?? []).length)],
   ].map(([name, value]) => ({ name, value }));
-  return { points, totals };
+  return { points, totals, since: isDay(pet?.start) ? pet.start : "" };
 }

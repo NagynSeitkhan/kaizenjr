@@ -19,6 +19,7 @@ export interface Item {
   glow?: [color: string, x: number, y: number, wide: number, high?: number];
   bare?: boolean;
   gift?: string; // only from a letter: how to get it
+  free?: boolean; // comes with the room
 }
 const it = (kind: Kind, id: string, name: string, w: number, h: number, at: [number, number], art: string, more: Partial<Item> = {}): Item => ({ kind, id, name, w, h, at, art, ...more });
 
@@ -42,7 +43,7 @@ export const ITEMS: Item[] = [
   // Small things. They can also stand on top of the furniture
   it("small", "bunny", "Plush bunny", 12, 17, [20, 48], "w2,0,3,7 w7,0,3,7 l3,1,1,5 l8,1,1,5 w1,6,10,6 k3,8,1,2 k8,8,1,2 p5,10,2,1 w2,12,8,5 l4,13,4,3"),
   it("small", "boba", "Boba tea", 8, 15, [74, 66], "P5,0,1,5 w0,4,8,2 t1,6,6,8 n1,8,6,6 k2,11,1,1 k4,12,1,1 k5,10,1,1 k2,13,1,1 k5,13,1,1"),
-  it("small", "radio", "Boombox", 18, 12, [104, 44], "E4,0,10,1 E4,1,1,2 E13,1,1,2 P0,3,18,9 k@4,8,2.4 e@4,8,1 k@13,8,2.4 e@13,8,1 y7,5,4,2 w7,9,1,1 w9,9,1,1"),
+  it("small", "radio", "Boombox", 18, 12, [5, 89], "E4,0,10,1 E4,1,1,2 E13,1,1,2 P0,3,18,9 k@4,8,2.4 e@4,8,1 k@13,8,2.4 e@13,8,1 y7,5,4,2 w7,9,1,1 w9,9,1,1", { free: true }),
   it("small", "cactus", "Cactus", 11, 15, [40, 46], "g4,1,4,9 g0,4,2,3 g1,6,4,2 g9,2,2,3 g7,4,3,2 P5,0,2,1 w5,3,1,1 w6,6,1,1 o2,10,8,5 y2,10,8,1"),
   it("small", "cake", "Strawberry cake", 14, 13, [70, 64], "r6,0,3,3 G7,0,1,1 w1,3,12,3 l1,6,12,2 w1,8,12,2 e0,11,14,1 E5,12,4,1 r2,4,1,1 r11,4,1,1"),
   it("small", "books", "Pile of books", 15, 11, [44, 88], "B1,0,11,3 w10,1,2,1 r0,4,14,3 w12,5,2,1 y2,8,13,3 w13,9,2,1"),
@@ -97,12 +98,16 @@ export interface Placed {
   y: number;
   flip: boolean;
 }
-export interface Room {
-  v: 1;
-  own: string[]; // picked, gifts aren't in here
+// How the room looks, or looked in some month.
+export interface Inside {
   paper: string;
   ground: string;
   placed: Placed[];
+}
+export interface Room extends Inside {
+  v: 2; // see app/api/fun/[key]/route.ts
+  own: string[]; // picked, gifts aren't in here
+  months: Record<string, Inside>; // by month, how it was after the last change
 }
 const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), Math.max(low, high));
 // Pictures stay on the wall and furniture stays on the floor.
@@ -110,13 +115,10 @@ export function inside(i: Item, x: number, y: number): { x: number; y: number } 
   const [low, high] = i.kind === "wall" ? [0, WALL - i.h] : i.kind === "small" ? [0, HEIGHT - i.h] : i.kind === "rug" ? [WALL + 1, HEIGHT - i.h] : [WALL + 4 - i.h, HEIGHT - i.h];
   return { x: clamp(Math.round(x), 0, WIDTH - i.w), y: clamp(Math.round(y), low, high) };
 }
-export function readRoom(x: unknown): Room {
-  const r = (x ?? {}) as Partial<Room>;
-  const real = (id: unknown, ...kinds: Kind[]) => typeof id === "string" && !!itemOf(id) && (!kinds.length || kinds.includes(itemOf(id)!.kind));
+const real = (id: unknown, ...kinds: Kind[]) => typeof id === "string" && !!itemOf(id) && (!kinds.length || kinds.includes(itemOf(id)!.kind));
+function readInside(r: Partial<Inside>): Inside {
   const seen = new Set<string>();
   return {
-    v: 1,
-    own: [...new Set((Array.isArray(r.own) ? r.own : []).filter((id) => real(id) && !itemOf(id)!.gift))],
     paper: real(r.paper, "paper") ? r.paper! : "",
     ground: real(r.ground, "ground") ? r.ground! : "",
     placed: (Array.isArray(r.placed) ? r.placed : [])
@@ -124,6 +126,53 @@ export function readRoom(x: unknown): Room {
       .map((p) => ({ id: p.id, ...inside(itemOf(p.id)!, p.x, p.y), flip: !!p.flip })),
   };
 }
+const FIRST_MONTH = "2026-12"; // the room is from then, the months were added a bit later
+export function readRoom(x: unknown): Room {
+  const r = (x ?? {}) as Partial<Room>;
+  const now = readInside(r);
+  const months = Object.fromEntries(
+    Object.entries(r.months ?? {})
+      .filter(([m, i]) => /^\d{4}-\d\d$/.test(m) && i)
+      .map(([m, i]) => [m, readInside(i)])
+  );
+  if (!Object.keys(months).length && (now.paper || now.ground || now.placed.length)) months[FIRST_MONTH] = now;
+  // The boombox came with the second version. Whoever picked it before gets that pick back.
+  const own = Array.isArray(r.own) ? r.own : [];
+  const radio = itemOf("radio")!;
+  if (!(Number(r.v) >= 2) && !own.includes(radio.id) && !now.placed.some((p) => p.id === radio.id)) now.placed = [...now.placed, { id: radio.id, x: radio.at[0], y: radio.at[1], flip: false }];
+  return { v: 2, own: [...new Set(own.filter((id) => real(id) && !itemOf(id)!.gift && !itemOf(id)!.free))], ...now, months };
+}
+export const remember = (month: string, { paper, ground, placed, ...rest }: Room): Room => ({ ...rest, paper, ground, placed, months: { ...rest.months, [month]: { paper, ground, placed } } });
+// A month without changes looked like the one before it.
+export function insideIn(r: Room, month: string): Inside | null {
+  const last = Object.keys(r.months).filter((m) => m <= month).sort().pop();
+  return last ? r.months[last] : null;
+}
+// What's outside the window: day or night, rain or snow, and fireworks on New Year's Eve.
+const POPS = [
+  [8, 9, "#ff8fd0"],
+  [26, 7, "#ffe66b"],
+  [22, 16, "#7fe3ff"],
+] as const;
+const popPath = (x: number, y: number) => [[0, -4], [3, -3], [4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -3], [0, -2], [2, 0], [0, 2], [-2, 0]].map(([a, b]) => `M${x + a} ${y + b}h1v1h-1z`).join("");
+export function view({ night, falls, fireworks }: { night: boolean; falls: "snow" | "rain" | null; fireworks: boolean }): { color: string; d: string; moves?: string }[] {
+  return [
+    { color: "#22124d", d: "M0 0h34v30h-34z" },
+    { color: "#fff", d: "M1 1h32v26h-32z" },
+    { color: night ? "#2a1c6b" : falls ? "#b9c9e6" : "#8fdcff", d: "M3 3h13v22h-13zM18 3h13v22h-13z" },
+    ...(fireworks ? POPS.map(([x, y, color]) => ({ color, d: popPath(x, y), moves: "room-pop" })) : []),
+    ...(night && !fireworks ? [{ color: "#ffe9a8", d: "M23 6h4v1h1v4h-1v1h-4v-1h2v-1h1v-2h-1v-1h-2zM6 8h1v1h-1zM12 5h1v1h-1zM9 13h1v1h-1zM20 15h1v1h-1z" }] : []),
+    ...(!night && !falls ? [{ color: "#fff", d: "M5 9h6v2h-6zM6 8h3v1h-3zM21 13h7v2h-7zM23 12h3v1h-3z" }] : []),
+    { color: night ? "#1b1147" : "#8ea2d8", d: "M3 19h4v6h-4zM8 16h4v9h-4zM13 21h3v4h-3zM18 18h5v7h-5zM24 20h3v5h-3zM28 15h3v10h-3z" },
+    ...(falls ? [{ color: falls === "snow" ? "#fff" : "#4f7fd0", d: DROPS.map(([x, y]) => `M${x} ${y}h1v${falls === "snow" ? 1 : 2}h-1z`).join(""), moves: falls }] : []),
+    { color: "#fff", d: "M0 27h34v2h-34z" },
+    { color: "#22124d", d: "M0 29h34v1h-34z" },
+  ];
+}
+const DROPS = [...Array(14)].map((_, i) => {
+  const x = 3 + ((i * 11) % 27);
+  return [x > 14 ? x + 2 : x, 3 + ((i * 7) % 20)];
+});
 // What's in front of what. A small thing on a table is in front of the table.
 export function depth(p: Placed, all: Placed[]): number {
   const i = itemOf(p.id)!;

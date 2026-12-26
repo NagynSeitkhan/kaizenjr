@@ -10,7 +10,7 @@ import { MailButton } from "@/components/Mailbox";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { SoundButton } from "@/components/Sounds";
-import { play } from "@/lib/sound";
+import { play, useRadio } from "@/lib/sound";
 import { onFeed, type Pet, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
 
@@ -88,6 +88,7 @@ export function Scene({
   back?: { name: string; onClick: () => void }; // instead of the page this one belongs to
 }) {
   const { look, night, date, day, hour, picture, weather, fireworks: newYear } = useDash();
+  const music = !!useRadio();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const [arriving] = useState(() => !petStore.get()); // grows out of the ground once, not on every page
@@ -108,7 +109,7 @@ export function Scene({
   const squad = pet?.kind === "squad" || own; // several characters, so it's wider
   // With a bedtime they follow that. Without one they sleep when it gets dark.
   const bed = pet?.bed;
-  const sleeping = bed?.tucked || (!cheer && !newYear && (bed ? bed.phase === "asleep" : night));
+  const sleeping = bed?.tucked || (!cheer && !newYear && !music && (bed ? bed.phase === "asleep" : night));
   const asleep = sleeping && !awake && !eating;
   const indoors = !picture && (look === "concert" || !!pet?.wear.stage);
   const sleepy = (bed?.phase === "yawn" || pet?.rest === "short") && !cheer && !kind && !newYear;

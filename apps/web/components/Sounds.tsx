@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useDash } from "@/components/Dash";
-import { loadSounds, play, useSoundOn, type SoundName } from "@/lib/sound";
+import { loadSounds, play, radio, useRadio, useSoundOn, type SoundName } from "@/lib/sound";
 import { lastFed, petStore } from "@/lib/stage";
 import { WINDY } from "@/lib/weather";
 
@@ -93,3 +93,23 @@ export function SoundPanel() {
     </section>
   );
 }
+
+// What's playing, on every page, so there's always a way to stop it. It only
+// ever starts from a button.
+export function RadioBar() {
+  const now = useRadio();
+  if (!now) return null;
+  return (
+    <div className="radio-bar" role="group" aria-label="Room radio">
+      <Note />
+      <span>{now.name}</span>
+      <button onClick={() => void radio("next")}>Next song</button>
+      <button onClick={() => void radio("off")}>Stop</button>
+    </div>
+  );
+}
+export const Note = () => (
+  <svg className="note-mark" viewBox="0 0 9 10" shapeRendering="crispEdges" aria-hidden="true">
+    <path d="M3 0h6v8h-1v1h-3v-3h3v-3h-4v6h-1v1h-3v-3h3z" />
+  </svg>
+);

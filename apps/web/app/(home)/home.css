@@ -133,18 +133,18 @@ html:has(.dash[data-look="concert"]) { background: #0e1346; }
 @keyframes grow { from { transform: translateY(100%); } }
 .pet svg { display: block; width: 100%; overflow: visible; }
 .pet .body { transform-origin: 0 20px; }
-:is(.pet, .cover) .leaf { fill: #2f8a4a; stroke: rgba(0, 0, 0, .18); stroke-width: 2; }
+:is(.pet, .cover, .resident) .leaf { fill: #2f8a4a; stroke: rgba(0, 0, 0, .18); stroke-width: 2; }
 .pet[data-mood="droopy"] .leaf { fill: #7d8f3c; }
 .pet[data-mood="wilted"] .leaf { fill: #a08a45; }
 .pet[data-mood="droopy"]:not(.asleep) svg { filter: saturate(.85); }
 .pet[data-mood="wilted"] svg { filter: saturate(.55) brightness(.95); }
-:is(.pet, .cover) .vein { stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linecap: round; fill: none; }
-:is(.pet, .cover) .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-:is(.pet, .cover) .ink-line { fill: none; stroke: #2b1420; stroke-width: 6; stroke-linecap: round; }
-:is(.pet, .cover) .trail { opacity: 0; }
+:is(.pet, .cover, .resident) .vein { stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linecap: round; fill: none; }
+:is(.pet, .cover, .resident) .ink { stroke: #2b1420; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+:is(.pet, .cover, .resident) .ink-line { fill: none; stroke: #2b1420; stroke-width: 6; stroke-linecap: round; }
+:is(.pet, .cover, .resident) .trail { opacity: 0; }
 .pet .flying .trail { opacity: .75; }
 /* A plant's face is drawn by Scene.tsx, so it can eat and sleep. The bunnies keep their own. */
-:is(.pet, .cover) .face { display: none; }
+:is(.pet, .cover, .resident) .face { display: none; }
 .squad[data-mood="thriving"] .f-thriving, .squad[data-mood="okay"] .f-okay, .squad[data-mood="droopy"] .f-droopy, .squad[data-mood="wilted"] .f-wilted, .squad[data-mood="asleep"] .f-asleep { display: block; }
 /* Awake, each one shows how she's doing at her own job. */
 .each .girl[data-mood] .face { display: none; }
@@ -497,6 +497,16 @@ details.dots { position: relative; }
 .thing { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 132px; } .thing .pixels { width: min(100%, calc(var(--w) * 3px)); height: auto; max-height: 100%; }
 .shop li:not([data-mine]) .thing { opacity: .62; } .shop .btn { padding: .4rem 1rem; }
 .swatch { --u: 3px; width: 108px; height: 84px; border: 3px solid #22124d; }
+.dancer { display: flex; justify-content: center; align-items: flex-end; width: 100%; height: 100%; } .dances { transform-origin: 50% 100%; animation: dances 1s ease-in-out infinite; } .dancer > svg { flex: 1; height: 100%; } .mini[data-hat] { height: 130% !important; }
+@keyframes dances { 0%, 100% { transform: rotate(-7deg); } 25%, 75% { transform: translateY(calc(var(--u) * -2.5)) scaleY(1.04); } 50% { transform: rotate(7deg); } 12%, 38%, 62%, 88% { transform: scaleY(.95); } }
+.in-room .tunes { position: absolute; left: 50%; bottom: 100%; } .tunes svg { position: absolute; left: 0; bottom: 0; width: calc(var(--u) * 7); height: auto; fill: #fff; stroke: #22124d; stroke-width: 1.2; paint-order: stroke; opacity: 0; animation: tunes calc(var(--beat) * 4) linear infinite; } .tunes svg + svg { animation-delay: calc(var(--beat) * 2); }
+@keyframes tunes { 0% { opacity: 0; transform: translate(-60%, 20%); } 15%, 70% { opacity: 1; } 50% { transform: translate(30%, -90%) rotate(12deg); } 100% { opacity: 0; transform: translate(-40%, -190%) rotate(-10deg); } }
+.room-pop { transform-box: fill-box; transform-origin: center; animation: room-pop 2.7s steps(6) infinite; } @keyframes room-pop { 0% { scale: .1; opacity: 1; } 45%, 70% { scale: 1; opacity: 1; } 100% { scale: 1.15; opacity: 0; } }
+.radio-bar { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 19; display: flex; align-items: center; gap: .9rem; padding: .55rem 1rem; background: #22124d; color: #fff; font-weight: 700; border-radius: max(var(--radius), 4px); box-shadow: 0 0 0 3px #fff; white-space: nowrap; } .radio-bar .note-mark { width: 16px; fill: #ff9cc8; } .radio-bar button { background: none; border: 0; padding: .3rem 0; color: #ffd45c; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.dash .room-photo { width: min(720px, 100% - 2rem); } .room-photo[open] { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.8rem; align-items: center; } .room-photo .sub { margin-top: 1.1rem; } .room-bar .room-photo .row { margin-top: 1.3rem; }
+.phone { height: min(560px, 72dvh); aspect-ratio: 1295 / 2807; border: 6px solid #22124d; border-radius: 26px; overflow: hidden; background: #8fd3ff; } .phone img { display: block; width: 100%; height: 100%; }
+.room-then { grid-column: 1 / -1; margin: .5rem 0 0; display: grid; justify-items: center; gap: .6rem; font-weight: 700; } .room-then canvas { width: min(100%, 640px); height: auto; border: 4px solid #22124d; box-shadow: var(--edge); image-rendering: pixelated; }
+.new-year { margin-bottom: 1.6rem; } .new-year .row { align-items: center; }
 
 /* ---------- Notes, Fun, login ---------- */
 .new-note { margin-top: 2.25rem; }
@@ -635,3 +645,10 @@ textarea.field { display: block; resize: vertical; }
   .thumb { height: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { .dash *, .dash *::before, .dash *::after { transition: none !important; animation: none !important; } }
+
+/* The radio stays out of the way of messages, and of the photo's buttons on a phone. */
+.dash:has(.radio-bar) .toast { bottom: 5.6rem; }
+@media (max-width: 700px) {
+  .radio-bar { left: 50%; translate: -50% 0; bottom: 1rem; }
+  .room-photo[open] { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .phone { height: 46dvh; margin: 0 auto; border-width: 5px; border-radius: 20px; }
+}

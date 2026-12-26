@@ -23,13 +23,13 @@ interface Stage {
 }
 declare global {
   interface Window {
-    PetArt?: { stage(canvas: HTMLCanvasElement): Stage };
+    PetArt?: { stage(canvas: HTMLCanvasElement): Stage; dress(img: HTMLImageElement, part: Character, wear: Pet["wear"]): HTMLCanvasElement };
   }
 }
 export type ArtHandle = Pick<Stage, "poke" | "cheer" | "chomp" | "act" | "mouth">;
 
 let script: Promise<void> | null = null;
-const ready = () =>
+export const artReady = () =>
   (script ??= new Promise<void>((done, fail) => {
     if (window.PetArt) return done();
     const s = Object.assign(document.createElement("script"), { src: "/fun/pet-art.js", onload: () => done() });
@@ -55,7 +55,7 @@ export function ArtPet({ handle, wear, state }: { handle: Ref<ArtHandle>; wear: 
 
   useEffect(() => {
     let gone = false;
-    ready()
+    artReady()
       .then(() => {
         if (gone || !canvas.current || !window.PetArt) return;
         stage.current = window.PetArt.stage(canvas.current);

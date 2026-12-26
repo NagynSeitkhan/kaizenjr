@@ -594,7 +594,7 @@ function girl(m, trail, wear = {}) {
     <g class="face f-asleep"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-8-52q8 6 16 0" fill="none"/></g>
     <path class="ink" d="M-79-98C-84-152-42-168 0-168C42-168 84-152 79-98C70-116 56-126 42-130C22-116-8-114-28-130C-50-126-68-116-79-98Z" fill="${m.hair}"/>
     <path d="M-62-136Q0-184 62-136" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-62-136Q0-184 62-136" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round"/>
-    ${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, c)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, c)))}
+    ${on("party", () => wearOne("party", 0, -148, .92, 5, c))}${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, c)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, c)))}
     ${ear(-31, -1)}${ear(31, 1)}
     ${on("stars", () => wearOne("star", -32, -88, .27, 0, c) + wearOne("star", 32, -88, .27, 0, c))}${on("crown", () => wearOne("crown", 0, -160, .62, 0, c))}${on("bow", () => wearOne("bow", 62, -134, .52, 26, c))}${on("stick", () => wearOne("stick", 54, -22, .62, 17, c))}`;
 }
@@ -621,7 +621,7 @@ function petSvg(look, uid, wear = {}) {
       <g class="face f-wilted"><path class="line" d="M-42-82q11 9 22 0M20-82q11 9 22 0M-46-98l22-10M46-98l-22-10M-17-48q17-18 34 0"/><path d="M-32-70c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0"/></g>
       <g class="face f-asleep"><path class="line" d="M-42-84q11 11 22 0M20-84q11 11 22 0M-9-52q9 8 18 0"/></g>
     </g>
-    <g class="over">${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, c)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, c) + wearOne("star", 33, k.face - 85, .28, 0, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, c))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, c))}</g>`;
+    <g class="over">${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, c)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, c) + wearOne("star", 33, k.face - 85, .28, 0, c))}${on("party", () => wearOne("party", 0, k.top + 8, .85, 5, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, c))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, c))}</g>`;
 }
 /* Puts a drawn pet into the right pose for how healthy and grown it is. */
 function pose(root, kind, v) {
@@ -859,11 +859,13 @@ function outside() {
   return null;
 }
 /* Their own outfit, plus what the weather asks for. Not in bed and not on the concert stage. */
+const partyNow = () => { try { if (small && parent.location.search.includes("preview=party")) return true; } catch {} const d = new Date(), at = (d.getMonth() + 1) * 100 + d.getDate(); return at === 1231 || (at === 101 && d.getHours() < 2); }; // New Year's Eve
 function dressed() {
   const w = wearing(), o = outside();
+  if (partyNow()) { w.party = true; delete w.crown; }
   if (!o || w.stage || bedNow()?.phase === "asleep") return w;
   if (o.temp <= 0) w.scarf = true;
-  if (o.temp <= -5 && !w.crown) w.hat = true;
+  if (o.temp <= -5 && !w.crown && !w.party) w.hat = true;
   if (o.falls === "rain") { w.umbrella = true; delete w.stick; } // she has one free hand
   return w;
 }
@@ -1364,7 +1366,7 @@ $("file").onchange = async e => {
   persist(); renderAll();
 };
 function checkDay() { const now = keyOf(new Date()); if (now !== today) { if ($("scoreDate").value === today) $("scoreDate").value = now; today = now; $("scoreDate").max = today; line = ""; editing = null; if (timer && !timer.phases) closeTimer(); renderAll(); } }
-setInterval(() => { checkDay(); checkBed(); }, 30000);
+setInterval(() => { checkDay(); checkBed(); if (drawPet.wear !== JSON.stringify(dressed())) renderPet(); }, 30000);
 document.addEventListener("visibilitychange", () => { checkDay(); checkBed(); });
 
 let state = null;

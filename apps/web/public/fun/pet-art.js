@@ -252,6 +252,7 @@
     star: [[STAR, "c", 13, "", .9], ["M-44-14L-14-44", "", 11, "#fff"]],
     /* For the weather outside. The umbrella's handle starts at 0,0 and goes up behind her. */
     scarf: [["M10 14L34 10L40 52L16 57Z", "#fff", 5], ["M14 34L37 30L38.500 41L15.500 45Z", "c", 0], ["M-50-12Q0 16 50-12L53 8Q0 36-53 8Z", "#fff", 5], ["M-31-3L-27 18L-14 22L-17 2ZM17 2L14 22L27 18L31-3Z", "c", 0]],
+    party: [["M-36 4L0-84L36 4Q0 16-36 4Z", "c", 5], ["M-25-22Q2-12 25-24L18-40Q0-30-17-42ZM-10-60Q0-54 10-61L0-84Z", "#fff", 0], ["M-36 4L0-84L36 4Q0 16-36 4Z", "", 5], ["M-13-86a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z", "#ffd45c", 5]],
     hat: [["M-56 6C-58-48 58-48 56 6Z", "c", 5], ["M-24-24V0M0-30V0M24-24V0", "", 4, "rgba(43, 20, 32, .3)"], ["M-60-4Q0-16 60-4L62 16Q0 4-62 16Z", "#fff", 5], ["M-15-42a15 14 0 1 0 30 0a15 14 0 1 0-30 0Z", "#fff", 5]],
     umbrella: [["M0 0V-236", "", 13], ["M0 0V-236", "", 6, "#fff2f5"], ["M0-6V12Q0 26-13 26Q-24 26-24 14", "", 13], ["M0-6V12Q0 26-13 26Q-24 26-24 14", "", 6, "#ffd45c"], ["M-112-206C-106-296 106-296 112-206Q93-224 75-206Q56-224 37-206Q19-224 0-206Q-19-224-37-206Q-56-224-75-206Q-93-224-112-206Z", "c", 5], ["M-37-206C-36-250-20-268 0-273C20-268 36-250 37-206Q19-224 0-206Q-19-224-37-206Z", "#fff", 5], ["M0-274V-286", "", 9]],
     wing: [["M0 16C-24-6-20-58-74-74C-102-82-122-62-116-40C-106-44-100-42-98-36C-100-22-92-14-82-14C-80-2-70 6-58 4C-46 20-20 28 0 16Z", "#fff", 4, "#8fa3d8"], ["M-84-46C-60-44-40-26-30-6M-68-26C-54-24-42-14-34-2", "", 3, "#c4d0f2"]]
@@ -299,6 +300,7 @@
     }
     if (wear.scarf) paint(cx, "scarf", mid, chin + gap * .06, gap * .0125, 0, c);
     if (wear.hat) paint(cx, "hat", mid, top + gap * .19, gap * .0165, 0, c);
+    if (wear.party) paint(cx, "party", mid, top + gap * .1, gap * .0125, .08, c);
     if (wear.crown) paint(cx, "crown", mid, top + gap * .06, gap * .0105, 0, c);
     if (wear.bow) paint(cx, "bow", mid + gap * .82, top + gap * .3, gap * .0085, .45, c);
     if (wear.stick) paint(cx, "stick", w * .94, h * .74, h * .0036, .3, c);
@@ -391,7 +393,7 @@
       const ready = await Promise.all(places(on).map(async (s, i) => {
         const img = new Image(); img.src = s.p.src; await img.decode();
         const plain = canvasOf(s.p.w, s.p.h); plain.getContext("2d").drawImage(img, 0, 0, s.p.w, s.p.h);
-        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings", "scarf", "hat", "umbrella"].some(k => wear[k]), head = on && headOf(plain, s.p);
+        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings", "scarf", "hat", "umbrella", "party"].some(k => wear[k]), head = on && headOf(plain, s.p);
         return { ...s, i, pic: on ? dressUp(plain, s.p, wear, head) : plain, shutPic: shut && on ? dressUp(shut, s.p, wear, head) : shut, fit: on ? worn(roomy(wear)) : BARE, clock: 0, sad: null, lift: 0, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
       }));
       if (turn !== load || dead) return;
@@ -480,5 +482,7 @@
       }
     };
   }
-  window.PetArt = { cut, stage, wearSvg, MAX_CHARACTERS };
+  /* A whole picture of someone with an outfit on, for the pixel room. */
+  const dress = (img, part, wear) => { const cv = canvasOf(img.naturalWidth, img.naturalHeight); cv.getContext("2d").drawImage(img, 0, 0); const p = { ...part, w: cv.width, h: cv.height }; return dressUp(cv, p, wear, headOf(cv, p)); };
+  window.PetArt = { cut, stage, wearSvg, dress, MAX_CHARACTERS };
 })();

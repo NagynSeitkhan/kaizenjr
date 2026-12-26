@@ -7,6 +7,13 @@ interface PetSound {
   set(on: boolean): void; // from a click
   play(name: SoundName, how?: { voice?: number }): Promise<boolean>;
   weather(now: { rain: number; wind: boolean } | null): void;
+  tune(what: "on" | "off" | "next"): Promise<void>; // the radio, from a click
+  onAir(): OnAir | null;
+}
+export interface OnAir {
+  name: string;
+  beat: number; // seconds
+  start: number; // performance.now() of the first beat
 }
 declare global {
   interface Window {
@@ -38,3 +45,16 @@ const watch = (f: () => void) => {
 };
 // null until it's loaded
 export const useSoundOn = () => useSyncExternalStore(watch, () => window.PetSound?.isOn() ?? null, () => null);
+
+const watchRadio = (f: () => void) => {
+  window.addEventListener("pet-radio", f);
+  return () => window.removeEventListener("pet-radio", f);
+};
+let last: OnAir | null = null; // the same object until it changes
+const onAir = () => {
+  const now = window.PetSound?.onAir() ?? null;
+  if (now?.start !== last?.start) last = now;
+  return last;
+};
+export const useRadio = () => useSyncExternalStore(watchRadio, onAir, () => null);
+export const radio = async (what: "on" | "off" | "next") => (await loadSounds())?.tune(what);

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Sounds } from "@/components/Sounds";
+import { RadioBar, Sounds } from "@/components/Sounds";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
 import type { Weather } from "@/lib/weather";
@@ -14,7 +14,8 @@ interface DashInfo {
   day: string; // 2027-01-06
   hour: number;
   season: "snow" | "blossom" | null;
-  fireworks: boolean; // New Year's Eve, until 2 in the morning
+  party: boolean; // hats on for New Year's Eve, until 2 in the morning
+  fireworks: boolean; // the same, but from the evening
   picture: string | null;
   weather: Weather | null; // null until it's known
 }
@@ -36,6 +37,7 @@ function clock(now: number, timeZone: string) {
     day,
     hour,
     season: month === 12 || month < 3 ? ("snow" as const) : month < 6 ? ("blossom" as const) : null,
+    party: (month === 12 && date === 31) || (month === 1 && date === 1 && hour < 2),
     fireworks: eve || (month === 1 && date === 1 && hour < 2),
     night: hour >= NIGHT_FROM || hour < NIGHT_TO || eve,
     date: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" }).format(now),
@@ -98,25 +100,29 @@ export function Dash({
 }) {
   // Starts from the server's time, so the server and the browser agree on the
   // first paint. After that it follows the clock even if the page stays open.
+  const path = usePathname();
   const [time, setTime] = useState(() => clock(now, timeZone));
   useEffect(() => {
     const check = () => {
       const next = clock(Date.now(), timeZone);
+      // To see New Year's Eve before it comes.
+      if (new URLSearchParams(window.location.search).get("preview") === "party") Object.assign(next, { party: true, fireworks: true, night: true, hour: 23 });
       setTime((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
     check();
     const timer = setInterval(check, 30_000);
     return () => clearInterval(timer);
-  }, [timeZone]);
+  }, [timeZone, path]);
 
   const weather = useWeather();
-  const login = usePathname() === "/login"; // nothing to hear there, and the sounds are behind it
+  const login = path === "/login"; // nothing to hear there, and the sounds are behind it
 
   return (
     <Info.Provider value={{ look, picture, weather, ...time }}>
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined}>
         {children}
         {!login && <Sounds />}
+        {!login && <RadioBar />}
         <Toast />
       </div>
     </Info.Provider>

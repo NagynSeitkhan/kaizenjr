@@ -36,7 +36,7 @@ export interface Pet {
   flying: boolean;
   over: string; // what a plant wears in front of its face
   cast: { who: string; mood: string }[]; // each member of a group and how she's doing at her job
-  wear: Partial<Record<"bow" | "stick" | "stars" | "stage" | "crown" | "wings" | "scarf" | "hat" | "umbrella", true>>;
+  wear: Partial<Record<"bow" | "stick" | "stars" | "stage" | "crown" | "wings" | "scarf" | "hat" | "umbrella" | "party", true>>;
   rest: "" | "short" | "well"; // how the night was, for the first hours after it
   topic: string; // today's speaking topic from the plan
   asks: { who: string; face: string } | null; // whoever has the speaking job. A picture's face is in artStore

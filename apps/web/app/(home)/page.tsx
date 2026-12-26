@@ -5,6 +5,7 @@ import { ComingUp } from "@/components/ComingUp";
 import { ExamGate } from "@/components/ExamGate";
 import { GoalAsk } from "@/components/GoalAsk";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
+import { NewYear, type Recap } from "@/components/NewYear";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
@@ -16,6 +17,7 @@ import { askMonth, unanswered } from "@/lib/goals";
 import { DAY, dayKey, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
 import { getPost, unopened } from "@/lib/mailbox";
 import { moodleStatus } from "@/lib/moodle";
+import { getNumbers } from "@/lib/numbers";
 import { getPlan } from "@/lib/pet";
 import { readRoom, ROOM } from "@/lib/room";
 import { getSave } from "@/lib/saves";
@@ -24,6 +26,12 @@ import { getSpeaking, speakingToday } from "@/lib/speaking";
 import { readWords, WORDS_KEY } from "@/lib/words";
 
 export const dynamic = "force-dynamic";
+
+async function getRecap(): Promise<Recap> {
+  const { totals, since } = await getNumbers();
+  const day = since && new Date(`${since}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
+  return { since: day || "you started", facts: totals.filter((t) => !/^0( |$)/.test(t.value)) };
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -80,6 +88,8 @@ export default async function DashboardPage({
   const soon = deadlines[0];
   const snack = soon?.title.replace(/\s+(closes|is due)$/i, "");
   const nextUp = !query && soon && soon.dueAt.getTime() - now.getTime() < 2 * DAY && snack.length <= 30 ? snack : null;
+  const party = params.preview === "party";
+  const recap = !query && (party || /-(12-31|01-01)$/.test(today)) ? await getRecap() : null;
   const news =
     params.quickAdded ?? (params.added === "deadline" ? "Deadline added." : params.added === "task" ? "Task added." : null);
 
@@ -93,6 +103,7 @@ export default async function DashboardPage({
             {params.formError}
           </p>
         )}
+        {recap && <NewYear recap={recap} preview={party} />}
         {moodle.stale && <MoodleRefresh />}
         {query ? (
           <section className="panel results" aria-labelledby="foundH">

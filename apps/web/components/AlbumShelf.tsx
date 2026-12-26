@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from "react";
 import { useDash } from "@/components/Dash";
+import { RoomPicture } from "@/components/RoomPhoto";
 import { Scene } from "@/components/Scene";
 import type { Album } from "@/lib/albums";
 import { pictureUrl, savePicture } from "@/lib/pictures";
@@ -176,6 +177,12 @@ function AlbumPage({ album, now, fresh, change }: { album: Album; now: string; f
           </span>
         </div>
       </div>
+      {album.room && (
+        <figure className="room-then">
+          <RoomPicture room={album.room} label={`The pixel room in ${name}`} />
+          <figcaption>{album.month === now ? "The room so far" : `The room in ${name}`}</figcaption>
+        </figure>
+      )}
     </section>
   );
 }
