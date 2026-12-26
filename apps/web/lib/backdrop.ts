@@ -12,13 +12,24 @@ const bitmap = (rows: string[], x: number, y: number, s: number) =>
   rows.map((r, j) => [...r].map((c, i) => (c === "1" ? box(x + i * s, y + j * s, s, s) : "")).join("")).join("");
 const seeded = (a: number) => () => (a = (a * 16807) % 2147483647) / 2147483647;
 
+// The drawing is 1800 wide. On a wider screen its mirror image goes on at both
+// sides, so the ground never stops and the edges always fit together.
+const sides = (id: string, part: string) =>
+  `<g id="${id}">${part}</g><use href="#${id}" transform="scale(-1 1)"/><use href="#${id}" transform="translate(3600 0) scale(-1 1)"/>`;
+
+// A soft hill through its highest and lowest points. It's flat at each of them, and so
+// also at both ends, where the mirror image starts.
+const flow = (points: [number, number][]) =>
+  points.slice(1).reduce((d, [x, y], i) => `${d}C${(points[i][0] + x) / 2} ${points[i][1]} ${(points[i][0] + x) / 2} ${y} ${x} ${y}`, `M0 300V${points[0][1]}`) + "V300Z";
+
 function houses(seed: number, low: number, high: number, wall: string, window: string, lit: number, snow: boolean) {
   const q = seeded(seed);
   let walls = "";
   let windows = "";
   let roofs = "";
   for (let x = 0; x < 1800; ) {
-    const w = 56 + Math.round(q() * 7) * 8;
+    let w = 56 + Math.round(q() * 7) * 8;
+    if (1800 - x - w < 56) w = 1800 - x; // the last one ends where the drawing ends
     const h = low + Math.round((q() * (high - low)) / 8) * 8;
     walls += box(x, 300 - h, w, h);
     // Snow on every roof, a bit deeper in the middle.
@@ -64,8 +75,12 @@ function concert(): string {
     }
     o += `<g class="wave" style="animation-delay:${-row * 0.9}s">${sticks}</g><g fill="${coat}">${people}</g>`;
   });
-  o += '<path d="M0 300V278H1800V300Z" fill="var(--ground)"/><path d="M0 274H1800V280H0Z" fill="#8f7be8"/>';
-  return o + fill(Array.from({ length: 60 }, (_, i) => box(8 + i * 30, 275, 12, 4)).join(""), "#ffe66b");
+  // The edge of the stage lies over everyone, also at the sides.
+  return (
+    sides("land-concert", o) +
+    '<path d="M-1800 300V278H3600V300Z" fill="var(--ground)"/><path d="M-1800 274H3600V280H-1800Z" fill="#8f7be8"/>' +
+    fill(Array.from({ length: 180 }, (_, i) => box(i * 30 - 1792, 275, 12, 4)).join(""), "#ffe66b")
+  );
 }
 
 const CLOUD = ["000111100000", "001111111000", "011111111110", "111111111111", "111111111111"];
@@ -80,13 +95,13 @@ function y2k(night: boolean, hill: (d: string, color: string) => string): string
   const chrome = `url(#${id})`;
   const heart = (x: number, y: number, s: number, turn: number) => `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" d="${CHROME_HEART}" fill="${chrome}" stroke="${night ? "#1a1a5e" : "#5f63b8"}" stroke-width="1.6"/>`;
   o += `<g class="sky-high"><g class="deco heart-1">${heart(1000, 6, 1.5, -14)}</g>${heart(1540, 40, 1.4, 12)}<path class="twinkle" d="${[[430, 40, 20], [655, 96, 13], [1120, 30, 16], [1450, 110, 18], [180, 120, 14], [1690, 60, 22]].map(([x, y, r]) => sparkle(x, y, r)).join("")}" fill="#fff"/></g>`;
-  o += '<g class="hills">' + hill("M0 300V214Q170 146 370 206T780 196T1210 210T1560 176T1800 206V300Z", chrome) + hill("M0 300V246Q260 196 560 240T1130 232T1800 236V300Z", night ? "#5a3fb4" : "#ff9fd2") + "</g>";
+  o += sides(`land-${id}`, '<g class="hills">' + hill(flow([[0, 208], [200, 178], [560, 234], [975, 166], [1340, 240], [1640, 140], [1800, 176]]), chrome) + hill(flow([[0, 246], [290, 219], [830, 260], [1420, 208], [1800, 236]]), night ? "#5a3fb4" : "#ff9fd2") + "</g>");
   const rows = [254, 261, 271, 284, 300];
   const at = (x: number, y: number) => (900 + (x - 900) * ((y - 214) / 86)).toFixed(0);
   let tiles = "";
   for (let j = 0; j < 4; j++)
-    for (let i = -34; i < 64; i++) if ((i + j) % 2) tiles += `M${at(i * 60, rows[j])} ${rows[j]}H${at(i * 60 + 60, rows[j])}L${at(i * 60 + 60, rows[j + 1])} ${rows[j + 1]}H${at(i * 60, rows[j + 1])}Z`;
-  return o + `<path d="M0 300V254H1800V300Z" fill="${night ? "#1b1a5a" : "#fff"}"/><path d="${tiles}" fill="${night ? "#8f6be6" : "#a9b0f4"}"/>`;
+    for (let i = -52; i < 82; i++) if ((i + j) % 2) tiles += `M${at(i * 60, rows[j])} ${rows[j]}H${at(i * 60 + 60, rows[j])}L${at(i * 60 + 60, rows[j + 1])} ${rows[j + 1]}H${at(i * 60, rows[j + 1])}Z`;
+  return o + `<path d="M-1800 300V254H3600V300Z" fill="${night ? "#1b1a5a" : "#fff"}"/><path d="${tiles}" fill="${night ? "#8f6be6" : "#a9b0f4"}"/>`;
 }
 
 // The real sun, going up on the left and down on the right. At night it's the moon,
@@ -136,7 +151,7 @@ function clouds(look: Look, night: boolean, much: number, sun: Sun) {
       ? fill(bitmap(CLOUD, x, y, 12 * s), color)
       : `<g transform="translate(${x + 66 * s} ${y + 40 * s}) scale(${s})" fill="${color}"><circle r="34"/><circle cx="-42" cy="12" r="24"/><circle cx="44" cy="10" r="28"/><rect x="-66" y="6" width="138" height="32" rx="16"/></g>`
   );
-  return (grey ? `<path d="M0 -200H1800V300H0Z" fill="${night ? "#0a0d20" : "#6b7192"}" fill-opacity=".2"/>` : "") + `<g class="sky-high">${shapes.join("")}</g>`;
+  return (grey ? `<path d="M-1800 -200H3600V300H-1800Z" fill="${night ? "#0a0d20" : "#6b7192"}" fill-opacity=".2"/>` : "") + sides(`clouds-${look}`, `<g class="sky-high">${shapes.join("")}</g>`);
 }
 
 const NOON: Sun = { up: 10, across: 0, moon: 0.5 };
@@ -145,12 +160,15 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
   if (look === "concert" || stage) return concert();
   // Hills get a white edge: the same shape in white, just behind and a bit higher.
   const hill = (d: string, color: string) => (snow ? `<path d="${d}" fill="#fff" transform="translate(0 -9)"/>` : "") + `<path d="${d}" fill="${color}"/>`;
+  const land = `land-${look}-${night ? "night" : "day"}`;
   const r = seeded(77);
   let o = "";
   if (night && much !== 2) {
     const s = look === "pixel" ? 6 : 3;
     const many = Math.round(46 * Math.max(0.15, Math.min(1, (DARK - sun.up) / 8))); // more and more as it gets darker
-    o += `<g class="sky-high">${fill(Array.from({ length: many }, () => box(Math.round(r() * 224) * 8, Math.round(r() * 20) * 8, s, s)).join(""), "#fff")}</g>`;
+    const star = (q: () => number, left: number, wide: number) => box(left + Math.round(q() * wide) * 8, Math.round(q() * 20) * 8, s, s);
+    const more = seeded(1999); // the ones at the sides of a wide screen
+    o += `<g class="sky-high">${fill(Array.from({ length: many }, () => star(r, 0, 224)).join("") + Array.from({ length: many * 2 }, (_, i) => star(more, i % 2 ? 1808 : -1800, 223)).join(""), "#fff")}</g>`;
   }
   if (much !== 2) o += light(look, sun, night);
   if (look === "y2k") o += (much ? clouds(look, night, much, sun) : "") + y2k(night, hill);
@@ -165,34 +183,35 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
         fill(bitmap(HEART, 60, 80, 5), "#1fa2e6") +
         "</g>";
     if (much) o += clouds(look, night, much, sun);
-    o += night
+    o += sides(land, night
       ? houses(5, 70, 150, "#2d1a70", "#ffd45c", 0.65, snow) + houses(21, 30, 88, "#1e1050", "#ff86bd", 0.65, snow)
-      : houses(5, 70, 150, "#c89df0", "#e3c8fa", 0.5, snow) + houses(21, 30, 88, "#8d5fd9", "#c9a7f5", 0.5, snow);
+      : houses(5, 70, 150, "#c89df0", "#e3c8fa", 0.5, snow) + houses(21, 30, 88, "#8d5fd9", "#c9a7f5", 0.5, snow));
   }
   if (look === "bunny") {
     const cloud = (x: number, y: number, s: number) =>
       `<g transform="translate(${x} ${y}) scale(${s})" fill="${night ? "#4660b4" : "#fff"}"><ellipse cx="-20" cy="-46" rx="11" ry="34" transform="rotate(-9 -20 -46)"/><ellipse cx="20" cy="-46" rx="11" ry="34" transform="rotate(9 20 -46)"/><circle r="36"/><circle cx="-44" cy="14" r="25"/><circle cx="46" cy="14" r="27"/><rect x="-66" y="8" width="138" height="31" rx="15"/></g>`;
     if (much) o += clouds(look, night, much, sun);
     o += `<g class="sky-high">${cloud(170, 128, 0.9)}${cloud(790, 84, 0.62)}${cloud(1660, 120, 1)}</g>`;
-    o += hill("M0 300V236Q240 160 520 226T1020 214T1480 222T1800 196V300Z", night ? "#2c4189" : "#a9c3ff") + hill("M0 300V272Q300 226 640 266T1240 258T1800 262V300Z", "var(--ground)");
+    let ground = hill(flow([[0, 228], [270, 195], [765, 254], [1240, 178], [1610, 250], [1800, 212]]), night ? "#2c4189" : "#a9c3ff") + hill(flow([[0, 268], [330, 247], [930, 282], [1500, 237], [1800, 256]]), "var(--ground)");
     const petals = [0, 72, 144, 216, 288].map((a) => {
       const at = (f: (x: number) => number) => (7 * f((a * Math.PI) / 180)).toFixed(1);
       return `<circle cx="${at(Math.cos)}" cy="${at(Math.sin)}" r="5"/>`;
     });
     for (let i = 0; i < 15; i++) {
       const x = Math.round(60 + i * 122 + r() * 40);
-      o += `<g transform="translate(${x} ${Math.round(266 + r() * 14)})" fill="${night ? "#8ea9f5" : "#fff"}">${petals.join("")}<circle r="4" fill="#ff9dbb"/></g>`;
+      ground += `<g transform="translate(${x} ${Math.round(266 + r() * 14)})" fill="${night ? "#8ea9f5" : "#fff"}">${petals.join("")}<circle r="4" fill="#ff9dbb"/></g>`;
     }
+    o += sides(land, ground);
   }
   if (look === "garden") {
     if (much) o += clouds(look, night, much, sun);
-    o += hill("M0 300V230Q260 150 560 224T1160 210T1800 190V300Z", night ? "#22443f" : "#8fcf9b") + hill("M0 300V262Q400 222 860 260T1800 250V300Z", night ? "#1a352f" : "#5cae70") + hill("M0 300V286Q450 270 900 284T1800 282V300Z", "var(--ground)");
+    const ground = hill(flow([[0, 222], [280, 188], [836, 256], [1500, 160], [1800, 186]]), night ? "#22443f" : "#8fcf9b") + hill(flow([[0, 256], [424, 241], [1270, 277], [1800, 250]]), night ? "#1a352f" : "#5cae70") + hill(flow([[0, 284], [477, 277], [1323, 290], [1800, 282]]), "var(--ground)");
     let grass = "";
     for (let i = 0; i < 26; i++) {
       const x = Math.round(20 + i * 70 + r() * 30);
       grass += `M${x} 288q-9-16-15-19M${x} 288q0-18 1-26M${x} 288q9-16 15-19`;
     }
-    o += `<path d="${grass}" fill="none" stroke="${night ? "#3f7a55" : "#2f8a4a"}" stroke-width="5" stroke-linecap="round"/>`;
+    o += sides(land, ground + `<path d="${grass}" fill="none" stroke="${night ? "#3f7a55" : "#2f8a4a"}" stroke-width="5" stroke-linecap="round"/>`);
   }
   return o;
 }
