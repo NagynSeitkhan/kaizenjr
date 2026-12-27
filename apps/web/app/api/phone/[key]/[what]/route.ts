@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isApp } from "@/lib/apps";
 import { dayKey } from "@/lib/items";
 import { listChanged } from "@/lib/live";
 import { heardFrom, isPhone, justHeard } from "@/lib/phone";
-import { addPayment, addSteps, Sorry, stepsIn } from "@/lib/phoneNews";
+import { addPayment, addSteps, appNews, Sorry, stepsIn } from "@/lib/phoneNews";
 import { fellAsleep, wokeUp } from "@/lib/sleep";
 import { widgetFacts } from "@/lib/widget";
 
 export const dynamic = "force-dynamic";
 
 // Public in middleware.ts, because an iPhone's shortcuts and widgets can't log
-// in: the key in the address decides. Sleep and wake change something and are
+// in: the key in the address decides. Sleep, wake and the apps change something and are
 // still a GET, so in Shortcuts you only have to paste the link.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ key: string; what: string }> }) {
   const { key, what } = await params;
@@ -17,6 +18,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   if (!(await isPhone(key))) return new NextResponse("This link doesn't work anymore. Get a new one in Settings.", { status: 404, headers });
   if (what === "widget") return NextResponse.json(await widgetFacts(dayKey(new Date())), { headers });
   if (what === "steps" || what === "pay") return new NextResponse("The link works. Now set Method to POST and add the fields.", { headers });
+  const [, app, does] = /^([a-z]+)-(open|close)$/.exec(what) ?? [];
+  if (isApp(app)) return new NextResponse(await appNews(app, does === "open", Date.now()), { headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   if (what !== "sleep" && what !== "wake") return new NextResponse("Unknown link", { status: 404, headers });
   const said = await (what === "sleep" ? fellAsleep : wokeUp)(Date.now());
   await heardFrom(what, said);

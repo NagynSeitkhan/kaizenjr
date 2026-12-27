@@ -2,6 +2,7 @@ import { prisma } from "@course-dashboard/db";
 import { CHAT, pickMission, readChat, type ChatSave, type Facts, type Mission } from "@/lib/chat";
 import { dayKey, show } from "@/lib/items";
 import { jobOf, type Job } from "@/lib/jobs";
+import { nightsOf } from "@/lib/nights";
 import { PLAY, readPlay } from "@/lib/play";
 import { tasksOn } from "@/lib/pet";
 import { itemOf } from "@/lib/room";
@@ -61,7 +62,7 @@ export async function getChatter(now = new Date()): Promise<Chatter> {
   const worth = (s: any) => (s.band ? s.band / 9 : s.got / s.total);
   const before = latest ? scores.filter((s) => s !== latest && s.skill === latest.skill) : [];
   const essay = ((saves.get("essays")?.list ?? []) as any[]).filter((e) => e?.done && isDay(e.day) && e.day >= yesterday).sort((a, b) => b.done - a.done)[0];
-  const night = Object.values((saves.get("sleep")?.nights ?? {}) as Record<string, { to: number; minutes: number }>).find((n) => n?.to && n.minutes && dayKey(new Date(n.to)) === today);
+  const night = Object.values(nightsOf(saves.get("sleep"))).find((n) => dayKey(new Date(n.to)) === today);
 
   const play = readPlay(saves.get(PLAY));
   const caught = play.plush.filter((p) => p.day === today).at(-1);
@@ -78,7 +79,7 @@ export async function getChatter(now = new Date()): Promise<Chatter> {
       hour: Number(show(now, { hour: "numeric", hourCycle: "h23" })),
       left: exam ? Math.round((Date.parse(exam) - Date.parse(today)) / DAY) : null,
       mock: /mock/i.test(String(pet?.plan?.[today]?.title ?? "")),
-      slept: night?.minutes ?? null,
+      slept: night?.asleep ?? null,
       done: t.done,
       waiting: t.jobs.filter((j) => !t.done.includes(j) && j !== "sleep"),
       full: t.full,

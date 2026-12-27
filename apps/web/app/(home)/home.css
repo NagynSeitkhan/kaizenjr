@@ -755,6 +755,31 @@ button.said:hover { filter: brightness(1.03); }
 @media (prefers-reduced-motion: no-preference) { .story-in { animation: story-in .35s cubic-bezier(.2, 1.3, .4, 1); } @keyframes story-in { from { transform: translateY(18px); opacity: 0; } } }
 @media (max-width: 760px) { .walk-view { height: 170px; } .arrived .road-card { grid-template-columns: minmax(0, 1fr); gap: 0; } .walkers li { height: 66px; } .step-days { gap: .2rem; } .spend-kinds li { grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .8rem; } .kind-bar { grid-column: 1 / -1; grid-row: 2; } .payment { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .8rem; } .payment .sum { grid-column: 2; grid-row: 1; } .money-story { min-height: 70dvh; } .line-form label { flex-basis: 100%; } .choice legend { float: none; flex-basis: 100%; } }
 
+/* ---------- Falling asleep, phone time, Sunday Wrapped ---------- */
+.slept .link { font: inherit; font-size: .95rem; margin-left: .7rem; }
+.fell { margin: .5rem 0 .9rem; font-weight: 400; }
+.fell div { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .5rem; }
+.fell button { background: none; color: inherit; font: inherit; font-weight: 700; border: 0; border-radius: min(var(--radius), 12px); box-shadow: inset 0 0 0 2px var(--line); padding: .4rem .8rem; min-height: 42px; cursor: pointer; }
+.fell button:hover:enabled { background: var(--line); }
+.fell button:disabled { opacity: .5; cursor: default; }
+.fell [aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px currentColor; }
+.usual { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin: 1.1rem 0; }
+.usual label { flex: 1 1 12rem; }
+.usual .sub { flex-basis: 100%; }
+.app-rows { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.app-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; }
+.app-rows .bar { flex-basis: 100%; margin: .1rem 0; }
+.app-rows .bar[data-over] i { background: #e5303f; }
+.app-rows + .asks { margin-top: 1.1rem; }
+.sleep-week + .sub { margin-top: .9rem; }
+.app-limits { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.wrapped-ready { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.4rem; margin-top: 1rem; }
+.weeks { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
+.weeks button { width: 100%; height: 100%; display: grid; gap: .25rem; align-content: start; text-align: left; font: inherit; color: inherit; background: none; border: 2px solid var(--line); border-radius: min(var(--radius), 14px); padding: 1rem; cursor: pointer; }
+.weeks button:hover { background: var(--line); }
+.weeks b { font-size: 1.2rem; }
+.weeks small { color: var(--mute); font-size: .95rem; }
+
 /* ---------- Arranging Today ---------- */
 .arrange { margin-top: 1rem; text-align: right; } .arrange .more { padding-top: .2rem; color: inherit; } .arrange[data-on] { position: sticky; top: 10px; z-index: 16; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.4rem; text-align: left; background: var(--panel, #fff); color: var(--ink); padding: .8rem 1.1rem; border-radius: min(var(--radius), 16px); box-shadow: 0 0 0 3px var(--a), 0 8px 24px rgba(10, 5, 40, .35); } [data-look="garden"] .arrange[data-on] { background: var(--ground); } .arrange p { flex: 1 1 18rem; } .arrange .row { margin: 0; flex-wrap: nowrap; } .arrange .problem { flex-basis: 100%; } .arrange .put-back { margin-left: .9rem; } .arrange .link { color: inherit; font: inherit; font-weight: 700; padding: 0 .3rem; }
 .box-tools { position: absolute; inset: -7px; z-index: 3; cursor: grab; border: 3px dashed var(--a); border-radius: calc(min(var(--radius), 24px) + 6px); background: rgba(20, 12, 60, .3); } .box-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4rem; padding: 8px; background: #fff; color: #22124d; border-radius: calc(min(var(--radius), 24px) + 3px) calc(min(var(--radius), 24px) + 3px) 0 0; } .box-bar b { flex: 1 1 5rem; min-width: 0; line-height: 1.2; }

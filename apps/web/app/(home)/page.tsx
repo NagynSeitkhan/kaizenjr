@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { AddBar } from "@/components/AddBar";
+import { AppsToday } from "@/components/PhoneTime";
 import { ChatPanel } from "@/components/ChatPanel";
 import { ComingUp } from "@/components/ComingUp";
 import { ExamGate } from "@/components/ExamGate";
@@ -18,24 +19,27 @@ import { TodayBoxes } from "@/components/TodayBoxes";
 import { TodayPanel } from "@/components/TodayPanel";
 import { WalkToday } from "@/components/Walk";
 import { WordToday } from "@/components/WordToday";
+import { WrappedReady } from "@/components/Wrapped";
+import { APPS, lateOpen, NAMES, readApps } from "@/lib/apps";
 import { getBoard } from "@/lib/board";
 import { LAYOUT, readLayout, type BoxId } from "@/lib/boxes";
 import { GLOW, readGlow } from "@/lib/glow";
 import { askMonth, unanswered } from "@/lib/goals";
 import { getChatter } from "@/lib/chatter";
-import { DAY, dayKey, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
+import { DAY, dayKey, deadlineItem, GROUPS, groupOf, show, taskItem, when } from "@/lib/items";
 import { getPost, unopened } from "@/lib/mailbox";
 import { moodleStatus } from "@/lib/moodle";
 import { getNumbers } from "@/lib/numbers";
 import { getPlan } from "@/lib/pet";
 import { readRoom, ROOM } from "@/lib/room";
 import { getSave } from "@/lib/saves";
-import { getSleep, hoursText, lastNight } from "@/lib/sleep";
+import { getSleep, lastNight } from "@/lib/sleep";
 import { getSpeaking, speakingToday } from "@/lib/speaking";
 import { CHAT, readChat } from "@/lib/chat";
 import { hasSpotify } from "@/lib/spotify";
 import { readWalk, STEPS } from "@/lib/walk";
 import { readWords, WORDS_KEY } from "@/lib/words";
+import { freshSunday } from "@/lib/wrapped";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +63,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -86,9 +90,16 @@ export default async function DashboardPage({
     hasSpotify(),
     getSave(CHAT, readChat),
     getSave(LAYOUT, readLayout),
+    getSave(APPS, readApps),
   ]);
   const today = dayKey(now);
   const night = lastNight(sleep, now);
+  const late = night && lateOpen(apps.value, night.from, night.to);
+  const slept = night && {
+    asleep: night.asleep,
+    fell: night.fell ?? null,
+    opened: late ? `You opened ${NAMES[late[1]]} at ${show(new Date(late[0]), { hour: "numeric", minute: "2-digit" })}.` : "",
+  };
   const month = askMonth(today);
   const goals = month && !query ? await getBoard() : null;
 
@@ -106,6 +117,7 @@ export default async function DashboardPage({
   const soon = deadlines[0];
   const snack = soon?.title.replace(/\s+(closes|is due)$/i, "");
   const nextUp = !query && soon && soon.dueAt.getTime() - now.getTime() < 2 * DAY && snack.length <= 30 ? snack : null;
+  const wrapped = query ? null : freshSunday(now);
   const party = params.preview === "party";
   const recap = !query && (party || /-(12-31|01-01)$/.test(today)) ? await getRecap() : null;
   const news =
@@ -113,8 +125,9 @@ export default async function DashboardPage({
 
   // What's on the page today. Where each one is, is up to you (lib/boxes.ts).
   const boxes: { id: BoxId; node: ReactNode }[] = [
-    { id: "today", node: <TodayPanel slept={night && hoursText(night.minutes)} picks={Math.max(0, post.fullDays - room.value.own.length)} /> },
+    { id: "today", node: <TodayPanel slept={slept} picks={Math.max(0, post.fullDays - room.value.own.length)} /> },
     { id: "walk", node: <WalkToday first={walk} /> },
+    ...(Object.keys(apps.value.days).length ? [{ id: "apps" as const, node: <AppsToday first={apps} names={chat.value.names} /> }] : []),
     ...(spotify ? [{ id: "music" as const, node: <MusicToday names={chat.value.names} /> }] : []),
     { id: "chat", node: <ChatPanel facts={chatter.facts} first={chatter.first} /> },
     ...(plan.exam && today < plan.exam.day ? [{ id: "speak" as const, node: <SpeakToday {...speakingToday(speaking, today, plan.speaking(today))} /> }] : []),
@@ -163,6 +176,7 @@ export default async function DashboardPage({
         ) : (
           <>
             <AddBar courses={courses} />
+            {wrapped && <WrappedReady sunday={wrapped} />}
             <TodayBoxes first={layout} boxes={boxes} />
           </>
         )}

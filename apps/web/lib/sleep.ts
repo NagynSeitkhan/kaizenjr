@@ -2,24 +2,15 @@ import { prisma } from "@course-dashboard/db";
 import { USER_TIMEZONE } from "@course-dashboard/shared";
 import { dayKey } from "@/lib/items";
 import { petChanged } from "@/lib/live";
+import { asleep, hoursText, isGuess, nightsOf, readSleep, SLEEP, type Slept, type SleepLog } from "@/lib/nights";
 import { tasksOn } from "@/lib/pet";
+import { editSave } from "@/lib/saves";
 
 // What happens when Sleep Focus goes on and off on your iPhone. Going on tucks
 // the pet in, the same as the "Going to sleep" button. The time in between is
-// how long you slept, and it has its own save that only this file writes.
+// your time in bed (lib/nights.ts takes off the time until you fell asleep), and it
+// has its own save that only this file writes.
 const HOUR = 60 * 60 * 1000;
-const KEY = "sleep";
-
-interface Night {
-  from: number;
-  to: number;
-  minutes: number; // without the time you were up in between
-}
-interface SleepLog {
-  v: 1;
-  since: number; // Sleep Focus is on since then, 0 when it's off
-  nights: Record<string, Night>;
-}
 
 // A night belongs to the evening it started on, like on the pet page.
 const nightOf = (ms: number) => dayKey(new Date(ms - 12 * HOUR));
@@ -27,38 +18,54 @@ const minutesAfterNoon = (ms: number) => {
   const [h, m] = new Date(ms - 12 * HOUR).toLocaleTimeString("en-GB", { timeZone: USER_TIMEZONE, hour: "2-digit", minute: "2-digit" }).split(":").map(Number);
   return h * 60 + m;
 };
-export const hoursText = (minutes: number) => [Math.floor(minutes / 60) && `${Math.floor(minutes / 60)} h`, (minutes % 60 || minutes < 60) && `${minutes % 60} min`].filter(Boolean).join(" ");
 
 export async function getSleep(): Promise<SleepLog> {
-  const row = await prisma.funSave.findUnique({ where: { key: KEY }, select: { value: true } }).catch(() => null);
-  return row ? JSON.parse(row.value) : { v: 1, since: 0, nights: {} };
+  const row = await prisma.funSave.findUnique({ where: { key: SLEEP }, select: { value: true } }).catch(() => null);
+  return readSleep(row && JSON.parse(row.value));
 }
-async function keep(log: SleepLog) {
-  const value = JSON.stringify(log);
-  await prisma.funSave.upsert({ where: { key: KEY }, create: { key: KEY, value }, update: { value, version: { increment: 1 } } });
-}
+// Every change starts from what's really saved. If that can't be read, it fails instead of
+// starting an empty list over all your nights.
+const change = (edit: (log: SleepLog) => SleepLog) => editSave(SLEEP, readSleep, edit);
 
 export async function fellAsleep(now: number): Promise<string> {
-  const log = await getSleep();
-  await keep({ ...log, since: now });
+  await change((log) => ({ ...log, since: now }));
   return tuckIn(now);
 }
 export async function wokeUp(now: number): Promise<string> {
-  const log = await getSleep();
-  const { since } = log;
+  let since = 0;
+  let counts = false;
+  let minutes = 0;
+  const log = await change((old) => {
+    since = old.since;
+    if (!since) return old;
+    minutes = Math.round((now - since) / 60_000);
+    // Under 20 minutes is a try-out or a change of mind, over 16 hours means the "off" got lost once.
+    counts = minutes >= 20 && minutes <= 16 * 60;
+    if (!counts) return { ...old, since: 0 };
+    const day = nightOf(since);
+    const night = old.nights[day]; // up for a while and back to bed: it all counts together
+    return { ...old, since: 0, nights: { ...old.nights, [day]: { ...night, from: night?.from ?? since, to: now, minutes: (night?.minutes ?? 0) + minutes } } };
+  });
   if (!since) return "Good morning! Sleep Focus wasn't on, so there's nothing to count.";
-  const minutes = Math.round((now - since) / 60_000);
-  log.since = 0;
-  // Under 20 minutes is a try-out or a change of mind, over 16 hours means the "off" got lost once.
-  const counts = minutes >= 20 && minutes <= 16 * 60;
-  if (counts) {
-    const night = nightOf(since);
-    const old = log.nights[night]; // up for a while and back to bed: it all counts together
-    log.nights[night] = { from: old?.from ?? since, to: now, minutes: (old?.minutes ?? 0) + minutes };
-  }
-  await keep(log);
-  if (counts) await tellPet(now, log.nights[nightOf(since)].minutes).catch(() => undefined); // the hours are saved either way
-  return counts ? `Good morning! You slept ${hoursText(log.nights[nightOf(since)].minutes)}.` : minutes < 20 ? "That was too short to count as sleep." : "That was too long to be one night, so it isn't counted.";
+  const slept = counts ? asleep(log.nights[nightOf(since)], log.usual) : 0;
+  if (counts) await tellPet(now, slept).catch(() => undefined); // the hours are saved either way
+  return counts ? `Good morning! You slept about ${hoursText(slept)}.` : minutes < 20 ? "That was too short to count as sleep." : "That was too long to be one night, so it isn't counted.";
+}
+
+// "I fell asleep in ...", for the last night. And your usual time, for the nights you didn't say it.
+export async function sayFell(fell: unknown, now: Date): Promise<boolean> {
+  if (!isGuess(fell)) return false;
+  let day = "";
+  const log = await change((old) => {
+    day = lastNight(old, now)?.day ?? "";
+    return day ? { ...old, nights: { ...old.nights, [day]: { ...old.nights[day], fell } } } : old;
+  });
+  if (!day) return false;
+  await tellPet(now.getTime(), asleep(log.nights[day], log.usual)).catch(() => undefined);
+  return true;
+}
+export async function setUsual(usual: unknown) {
+  if (isGuess(usual)) await change((log) => ({ ...log, usual }));
 }
 
 // So the squad knows if it's a sleepy morning. The pet page reads "slept".
@@ -74,12 +81,14 @@ async function tellPet(now: number, minutes: number) {
 }
 
 // The last night, if you woke up from it today.
-export function lastNight(log: SleepLog, now: Date): Night | null {
-  const night = log.nights[nightOf(now.getTime() - 12 * HOUR)] ?? log.nights[nightOf(now.getTime())];
-  return night && dayKey(new Date(night.to)) === dayKey(now) ? night : null;
+export function lastNight(log: SleepLog, now: Date): (Slept & { day: string }) | null {
+  const nights = nightsOf(log);
+  const day = [nightOf(now.getTime() - 12 * HOUR), nightOf(now.getTime())].find((d) => nights[d] && dayKey(new Date(nights[d].to)) === dayKey(now));
+  return day ? { ...nights[day], day } : null;
 }
 export function lastNights(log: SleepLog, now: Date, count: number) {
-  return Array.from({ length: count }, (_, i) => dayKey(new Date(now.getTime() - (count - i) * 24 * HOUR))).map((day) => ({ day, minutes: log.nights[day]?.minutes ?? null }));
+  const nights = nightsOf(log);
+  return Array.from({ length: count }, (_, i) => dayKey(new Date(now.getTime() - (count - i) * 24 * HOUR))).map((day) => ({ day, minutes: nights[day]?.asleep ?? null }));
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

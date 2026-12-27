@@ -15,9 +15,11 @@ function baseOAuthClient() {
   );
 }
 
-export function getAuthUrl(): string {
+// "state" comes back with the answer, so it can be checked that the login was started here.
+export function getAuthUrl(state: string): string {
   const client = baseOAuthClient();
   return client.generateAuthUrl({
+    state,
     access_type: "offline",
     prompt: "consent",
     scope: GOOGLE_SCOPES,

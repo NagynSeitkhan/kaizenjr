@@ -7,8 +7,8 @@ import { secureCompare } from "@/lib/session";
 
 // The private link for your iPhone. Shortcuts and widgets can't log in, so the
 // key in the link is what lets them in. It can only do what app/api/phone does:
-// say when Sleep Focus goes on and off, add steps and payments, and read what the
-// widget shows. It can't read payments.
+// say when Sleep Focus goes on and off and which app opens, add steps and payments, and
+// read what the widget shows. It can't read payments.
 const KEY = "phoneKey";
 const HEARD = "phoneHeard";
 export interface Heard {

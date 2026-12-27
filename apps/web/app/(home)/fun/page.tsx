@@ -128,6 +128,8 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "wrapped", href: "/wrapped", name: "Sunday Wrapped", about: "Your week as a story: sleep, steps, tasks and words", icon: <Sprite art="stars" /> },
+  { file: "phone-time", href: "/phone-time", name: "Phone time", about: "How often you open Instagram and friends. Violet judges", icon: <Sprite art="apps" /> },
   { file: "music", href: "/music", name: "Music", about: "The squad dances to your Spotify and counts down your top five", icon: <Sprite art="vinyl" /> },
   { file: "walk", href: "/walk", name: "Walk to Seoul", about: "Your steps move the squad from Astana to Seoul", icon: <Sprite art="boot" /> },
   { file: "money", href: "/money", name: "Money", about: "What you bought, judged by a bunny, with a Wrapped every month", icon: <Sprite art="wallet" /> },
@@ -165,7 +167,7 @@ export default function FunPage() {
           ))}
         </div>
         <p className="aside">
-          The pet, your essays, the albums, your goals, words, sentences, timers, steps, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals, words, sentences, timers, steps, phone time, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

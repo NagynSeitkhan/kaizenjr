@@ -1,5 +1,6 @@
 import { prisma } from "@course-dashboard/db";
 import { dayKey } from "@/lib/items";
+import { nightsOf } from "@/lib/nights";
 import { tasksOn } from "@/lib/pet";
 import type { Practice } from "@/lib/speaking";
 
@@ -28,8 +29,8 @@ export async function getNumbers(): Promise<Numbers> {
   const saves = new Map<string, any>(rows.map((r) => [r.key, JSON.parse(r.value)]));
   const pet = saves.get("habit-pet");
   const today = dayKey(new Date());
-  const nights = Object.values<{ to: number; minutes: number }>(saves.get("sleep")?.nights ?? {});
-  const slept = new Map(nights.map((n) => [dayKey(new Date(n.to)), n.minutes]));
+  const nights = Object.values(nightsOf(saves.get("sleep")));
+  const slept = new Map(nights.map((n) => [dayKey(new Date(n.to)), n.asleep]));
 
   const share = (day: string) => {
     const ids = tasksOn(pet, day).map((t) => t.id);
@@ -64,7 +65,7 @@ export async function getNumbers(): Promise<Numbers> {
   const essays = ((saves.get("essays")?.list ?? []) as any[]).filter((e) => e?.done);
   const written = essays.reduce((sum, e) => sum + e.parts.reduce((n: number, p: any) => n + words(String(p?.text ?? "")), 0), 0);
   const spoken = ((saves.get("speaking")?.list ?? []) as Practice[]).reduce((sum, e) => sum + e.secs, 0) / 60;
-  const asleep = nights.reduce((sum, n) => sum + n.minutes, 0);
+  const asleep = nights.reduce((sum, n) => sum + n.asleep, 0);
   const totals = [
     ["Things eaten", whole(logged.reduce((sum, k) => sum + pet.log[k].done.length, 0))],
     ["Full days", whole(full)],

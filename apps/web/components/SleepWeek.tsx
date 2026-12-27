@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { hoursText } from "@/lib/sleep";
+import { hoursText } from "@/lib/nights";
 
 const DAY = { timeZone: "UTC" } as const;
-// How long you slept on each of the last nights, from Sleep Focus on your iPhone.
+// How long you slept on each of the last nights, from Sleep Focus on your iPhone and
+// without the time until you fell asleep.
 export function SleepWeek({ nights }: { nights: { day: string; minutes: number | null }[] }) {
   const known = nights.flatMap((n) => n.minutes ?? []);
   if (!known.length) return null;
@@ -15,7 +16,7 @@ export function SleepWeek({ nights }: { nights: { day: string; minutes: number |
         <Link href="/numbers">Sleep and scores</Link>
       </div>
       <p className="sub">
-        {hoursText(average)} a night on average{known.length < nights.length ? `, from ${known.length} ${known.length === 1 ? "night" : "nights"}` : ""}
+        About {hoursText(average)} a night{known.length < nights.length ? `, from ${known.length} ${known.length === 1 ? "night" : "nights"}` : ""}
       </p>
       <ol className="sleep-week">
         {nights.map(({ day, minutes }) => {
@@ -29,6 +30,9 @@ export function SleepWeek({ nights }: { nights: { day: string; minutes: number |
           );
         })}
       </ol>
+      <p className="sub">
+        Sleep Focus only knows when you went to bed, so the time until you fell asleep is taken off. <Link href="/settings#phone">Change how long that is</Link>
+      </p>
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { DAY, dayKey } from "@/lib/items";
 import { crew, jobMap, jobOf, type Job } from "@/lib/jobs";
 import { tasksOn } from "@/lib/pet";
 import { headRow, Paper, textWidth, type Color } from "@/lib/postcard-draw";
-import { hoursText } from "@/lib/sleep";
+import { hoursText, nightsOf } from "@/lib/nights";
 
 // Every Sunday evening the squad sends a postcard with your week to Telegram.
 // Called by the daily timer (app/api/backup/cron), so one that failed is tried
@@ -65,7 +65,7 @@ export async function getWeek(sunday: string): Promise<Week> {
   }
   const order = crew(pet, art);
   const [best] = [...worked].sort((a, b) => b[1].count - a[1].count || order.indexOf(a[0]) - order.indexOf(b[0]));
-  const slept = Object.values<{ to: number; minutes: number }>(saves.get("sleep")?.nights ?? {}).filter((n) => days.includes(dayKey(new Date(n.to))));
+  const slept = Object.values(nightsOf(saves.get("sleep"))).filter((n) => days.includes(dayKey(new Date(n.to))));
   const who = best?.[0] ?? order[0] ?? null;
   return {
     from,
@@ -73,7 +73,7 @@ export async function getWeek(sunday: string): Promise<Week> {
     things: eaten + finished,
     full,
     nights: slept.length,
-    minutes: slept.length ? Math.round(slept.reduce((sum, n) => sum + n.minutes, 0) / slept.length) : 0,
+    minutes: slept.length ? Math.round(slept.reduce((sum, n) => sum + n.asleep, 0) / slept.length) : 0,
     star: best ? { who: best[0], count: best[1].count, job: [...best[1].jobs].sort((a, b) => b[1] - a[1])[0][0] } : null,
     kind: who ?? pet?.look?.kind ?? "radish",
     picture: (pet?.look?.kind === "custom" && art?.parts?.find((p: any) => String(p?.id) === who)?.src) || null,
@@ -174,7 +174,7 @@ export function caption(week: Week, askGoals: boolean): string {
     week.full ? `and had ${many(week.full, "full day")}` : "",
   ].filter(Boolean);
   const star = week.star ? ` The one on ${DID[week.star.job]} worked the most.` : "";
-  return `${said.join(", ").replace(", and", " and")}.${star} Love, the squad${askGoals ? "\n\nP.S. How are your 2027 goals going? Tell us on the front page." : ""}`;
+  return `${said.join(", ").replace(", and", " and")}.${star} Your week is Wrapped too, on the Fun page. Love, the squad${askGoals ? "\n\nP.S. How are your 2027 goals going? Tell us on the front page." : ""}`;
 }
 
 // The week that ends this Sunday.

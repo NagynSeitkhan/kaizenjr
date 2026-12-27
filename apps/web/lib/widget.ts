@@ -5,7 +5,8 @@ import { LIST, PET } from "@/lib/live";
 import { getLook, type Look } from "@/lib/look";
 import { getPlan } from "@/lib/pet";
 import { heardFrom } from "@/lib/phone";
-import { getSleep, hoursText, lastNight } from "@/lib/sleep";
+import { hoursText } from "@/lib/nights";
+import { getSleep, lastNight } from "@/lib/sleep";
 
 const COLORS: Record<Look, { back: string; ink: string; mute: string; accent: string }> = {
   pixel: { back: "#2b1766", ink: "#ffffff", mute: "#c9b8f5", accent: "#ff8fc4" },
@@ -35,7 +36,7 @@ async function count(today: string) {
   return {
     days: days >= 0 ? { number: days, words: days === 0 ? `${what} is today` : `${days === 1 ? "day" : "days"} until ${what}` } : null,
     tasks,
-    slept: night ? hoursText(night.minutes) : null,
+    slept: night ? hoursText(night.asleep) : null,
     next: deadline && {
       title: deadline.title,
       when: group === "Today" || group === "Tomorrow" ? `${group}, ${show(deadline.dueAt, { hour: "numeric", minute: "2-digit" })}` : show(deadline.dueAt, { weekday: "short", month: "short", day: "numeric" }),

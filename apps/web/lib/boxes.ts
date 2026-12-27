@@ -5,6 +5,7 @@ export const LAYOUT = "layout"; // its row in FunSave
 export const BOXES = {
   today: "Feed the squad",
   walk: "Walk to Seoul",
+  apps: "Phone time",
   music: "Now playing",
   chat: "Squad chat",
   speak: "Speaking today",
@@ -34,8 +35,8 @@ export const HIGH = 1400;
 export const START: Layout = {
   v: 1,
   split: 50,
-  list: [...(["today", "walk", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "word", "glow"] as const).map((id) => ({ id, col: 1 as const }))],
-  phone: ["today", "walk", "music", "chat", "speak", "goals", "glow", "word", "next"],
+  list: [...(["today", "walk", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "word", "glow"] as const).map((id) => ({ id, col: 1 as const }))],
+  phone: ["today", "walk", "apps", "music", "chat", "speak", "goals", "glow", "word", "next"],
 };
 export const within = (x: number, from: number, to: number) => Math.min(to, Math.max(from, Math.round(x)));
 

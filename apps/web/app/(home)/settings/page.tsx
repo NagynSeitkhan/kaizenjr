@@ -13,7 +13,10 @@ import { isLate, lastBackup } from "@/lib/backup";
 import { LOOKS, getLook, type Look } from "@/lib/look";
 import { moodleStatus } from "@/lib/moodle";
 import { getPlan } from "@/lib/pet";
+import { APPS, NAMES, readApps } from "@/lib/apps";
 import { getPhone } from "@/lib/phone";
+import { getSave } from "@/lib/saves";
+import { getSleep } from "@/lib/sleep";
 import { spotifyStatus } from "@/lib/spotify";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +27,7 @@ export default async function SettingsPage({
   searchParams: Promise<{ saved?: string; added?: string; googleConnected?: string; googleError?: string; formError?: string; spotify?: string }>;
 }) {
   const params = await searchParams;
-  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan, backup, spotify] = await Promise.all([
+  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan, backup, spotify, sleep, apps] = await Promise.all([
     getLook(),
     prisma.integrationCredential.findUnique({ where: { provider: "google" } }),
     prisma.course.findMany({ orderBy: { name: "asc" } }),
@@ -33,7 +36,10 @@ export default async function SettingsPage({
     getPlan(),
     lastBackup(),
     spotifyStatus(),
+    getSleep(),
+    getSave(APPS, readApps),
   ]);
+  const lastApp = apps.value.recent.at(-1);
   const googleConnected = Boolean(google?.refreshTokenEnc);
   const googleReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const news =
@@ -155,7 +161,7 @@ export default async function SettingsPage({
             )}
           </section>
 
-          <PhonePanel phone={phone} bedtime={plan.bedtime} />
+          <PhonePanel phone={phone} bedtime={plan.bedtime} usual={sleep.usual} app={lastApp ? `${formatDate(new Date(lastApp[0]))}. ${NAMES[lastApp[1]]} opened.` : ""} />
 
           <SpotifyPanel
             client={spotify.client}

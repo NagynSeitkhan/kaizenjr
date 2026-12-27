@@ -1,13 +1,14 @@
 import { formatUserDateTime as formatDate } from "@course-dashboard/shared";
-import { PhoneLink } from "@/components/PhoneLink";
+import { AppLinks, PhoneLink } from "@/components/PhoneLink";
+import { GUESSES } from "@/lib/nights";
 import type { Heard } from "@/lib/phone";
 
-export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null }; bedtime: boolean }) {
+export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null }; bedtime: boolean; usual: number; app: string }) {
   const { key } = phone;
   return (
     <section className="panel" aria-labelledby="phone">
       <h2 id="phone">Your iPhone</h2>
-      <p className="sub">Sleep Focus can put the squad to bed and count how long you slept. It can also send your steps and what you pay with Apple Pay, and there’s a widget for your home screen.</p>
+      <p className="sub">Sleep Focus can put the squad to bed and count how long you slept. It can also send your steps, which apps you open and what you pay with Apple Pay, and there’s a widget for your home screen.</p>
       {!key ? (
         <form method="POST" action="/api/settings/phone" className="row">
           <button className="btn" name="do" value="new">
@@ -30,9 +31,25 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
             <dd>{phone.steps ? `${formatDate(new Date(phone.steps.at))}. ${phone.steps.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Apple Pay</dt>
             <dd>{phone.pay ? `Last heard ${formatDate(new Date(phone.pay.at))}.${phone.pay.said.startsWith("No amount") ? " No amount came with it." : ""}` : "Nothing from your iPhone yet."}</dd>
+            <dt>Apps</dt>
+            <dd>{app || "Nothing from your iPhone yet."}</dd>
             <dt>Widget</dt>
             <dd>{phone.widget ? "Connected" : "Not added yet."}</dd>
           </dl>
+          <form method="POST" action="/api/settings/sleep" className="usual">
+            <label>
+              I usually fall asleep
+              <select className="field" name="usual" defaultValue={usual} key={usual}>
+                {GUESSES.map(([minutes, name]) => (
+                  <option key={minutes} value={minutes}>
+                    {name[0].toLowerCase() + name.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn plain">Save</button>
+            <p className="sub">Your phone can’t tell when you fall asleep, so this is taken off every night. You can correct a night on Today in the morning.</p>
+          </form>
           <details className="fold">
             <summary>Set up Sleep Focus</summary>
             <ol className="steps">
@@ -72,6 +89,19 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
             </div>
           </details>
           <details className="fold">
+            <summary>Set up the app counter</summary>
+            <p className="sub">Try it with one app first. It saves the app’s name and the time, nothing else.</p>
+            <ol className="steps">
+              <li>Open this page on your iPhone, pick the app below and copy the link for “opened”.</li>
+              <li>In the Shortcuts app, make a new shortcut and add “Get Contents of URL”. Tap the grey “URL” and paste the link. You don’t need anything else in it.</li>
+              <li>Tap Automation in the shortcut and choose App, your app, and “Is Opened”. If you see “Confirm Before Run”, turn it off.</li>
+              <li>If this app already starts your steps, you can add the block to that shortcut instead.</li>
+              <li>Open the app. “Apps” on this page should show it.</li>
+              <li>For the minutes, make one more shortcut with the link for “closed” and “Is Closed”. Without it only the opens are counted.</li>
+            </ol>
+            <AppLinks secret={key} />
+          </details>
+          <details className="fold">
             <summary>Set up Apple Pay</summary>
             <p className="sub">This works for cards in your Wallet, when you pay with your iPhone. QR payments and transfers don’t come through, so write those on the Money page.</p>
             <ol className="steps">
@@ -103,7 +133,7 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
           </details>
           <details className="fold">
             <summary>Change or turn off the link</summary>
-            <p className="sub">Anyone with this link can see your tasks for today, put the squad to bed, and add steps or payments. They can’t see your payments. Still, keep it to yourself. If it got out, make a new one. The old one stops working right away.</p>
+            <p className="sub">Anyone with this link can see your tasks for today, put the squad to bed, and add steps, app opens or payments. They can’t see your payments. Still, keep it to yourself. If it got out, make a new one. The old one stops working right away.</p>
             <form method="POST" action="/api/settings/phone" className="row">
               <button className="btn plain" name="do" value="new">
                 Make a new link

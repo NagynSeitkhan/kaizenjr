@@ -4,9 +4,10 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bedtime } from "@/components/Bedtime";
 import { PetFrame } from "@/components/PetFrame";
+import { SleepAsk } from "@/components/SleepAsk";
 import { petStore } from "@/lib/stage";
 
-export function TodayPanel({ slept, picks }: { slept: string | null; picks: number }) {
+export function TodayPanel({ slept, picks }: { slept: { asleep: number; fell: number | null; opened: string } | null; picks: number }) {
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const full = !!pet && pet.total > 0 && pet.done >= pet.total;
   return (
@@ -17,11 +18,7 @@ export function TodayPanel({ slept, picks }: { slept: string | null; picks: numb
       </div>
       <div className="panel-body">
       {pet?.bed && pet.bed.text && (pet.bed.phase !== "awake" || pet.bed.tucked) && <Bedtime bed={pet.bed} />}
-      {slept && (
-        <p className="slept">
-          <Link href="/week#sleepH">You slept {slept} last night</Link>
-        </p>
-      )}
+      {slept && <SleepAsk {...slept} />}
       <p className="sub">{pet?.title || "Your habits for today"}</p>
       <div className="bar">
         <i style={{ width: pet && pet.total ? `${(100 * pet.done) / pet.total}%` : 0 }} />

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import Link from "next/link";
 import { useDash } from "@/components/Dash";
 import { Asks, memberOf, useMembers } from "@/components/Face";
+import { Story, type Slide } from "@/components/Story";
 import { HOME, money, readLine } from "@/lib/amounts";
 import { nameOf } from "@/lib/chat";
 import { toast } from "@/lib/stage";
@@ -31,7 +32,7 @@ export function MoneyPage({ first, names, phone }: { first: Saved<Money>; names:
     toast(`${p.name} removed.`, () => void change(paid(p)));
   };
 
-  if (story) return <Story month={months[at]} m={m} show={show} close={() => setStory(false)} />;
+  if (story) return <MonthStory month={months[at]} m={m} show={show} close={() => setStory(false)} />;
   return (
     <>
       {problem && (
@@ -213,67 +214,18 @@ function List({ list, day, show, drop, kind }: { list: Payment[]; day: string; s
 }
 
 /* ---------- Wrapped ---------- */
-const PAINT = ["#ff4f9e", "#7a52d1", "#ffd45c", "#2f86dc", "#ff9a4d", "#2f8f57", "#22124d"];
-function Story({ month, m, show, close }: { month: string; m: Money; show: (n: number, cur?: string) => string; close: () => void }) {
-  const [n, setN] = useState(0);
-  const members = useMembers();
-  const box = useRef<HTMLElement>(null);
-  useEffect(() => box.current?.focus(), []);
+function MonthStory({ month, m, show, close }: { month: string; m: Money; show: (n: number, cur?: string) => string; close: () => void }) {
   const s = monthOf(m, month);
   const title = monthName(month);
   const kind = s.kinds[0];
-  const slides: [string, ReactNode, string, number][] = [
+  const slides: Slide[] = [
     [`Your ${title}, Wrapped`, many(s.count, "purchase"), "Every single one was important. Bun checked.", 5],
     ["You spent", show(s.spent), "Mango put it in a spreadsheet. The spreadsheet says hi.", 4],
-    ...(s.often && s.often.count > 1 ? [["You kept coming back to", s.often.name, `${s.often.count} times. They probably know your name.`, 3] as [string, ReactNode, string, number]] : []),
+    ...(s.often && s.often.count > 1 ? [["You kept coming back to", s.often.name, `${s.often.count} times. They probably know your name.`, 3] as Slide] : []),
     ["The biggest one", s.biggest!.name, `${show(s.biggest!.amount)}, on ${dayText(s.biggest!.day, "")}. Violet calls it an investment in yourself.`, 2],
-    ...(s.food ? [["Food, drinks and boba", `${many(s.food, "time")}`, "Bun would like to know why Bun wasn’t invited.", 5] as [string, ReactNode, string, number]] : []),
+    ...(s.food ? [["Food, drinks and boba", `${many(s.food, "time")}`, "Bun would like to know why Bun wasn’t invited.", 5] as Slide] : []),
     ["Your loudest day of the week", s.weekday!.key, "SUNNY APPROVES. LOUD DAYS ARE THE BEST DAYS.", 1],
     ["So this month you were", TITLES[kind.key], `Most of it went to ${KINDS[kind.key].toLowerCase()}. No regrets, says Luna. Quietly.`, 0],
   ];
-  const [small, big, line, who] = slides[n];
-  const color = PAINT[n % PAINT.length];
-  return (
-    <section
-      ref={box}
-      tabIndex={-1}
-      className="money-story"
-      aria-label={`${title} Wrapped`}
-      style={{ background: color, color: ["#ffd45c", "#ff9a4d", "#ff4f9e"].includes(color) ? "#22124d" : "#fff" }}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") setN(Math.min(slides.length - 1, n + 1));
-        if (e.key === "ArrowLeft") setN(Math.max(0, n - 1));
-        if (e.key === "Escape") close();
-      }}
-    >
-      <ol className="story-bar" aria-hidden="true">
-        {slides.map((_, i) => (
-          <li key={i} data-on={i <= n || undefined} />
-        ))}
-      </ol>
-      <div className="story-in" key={n} aria-live="polite">
-        <h2>{small}</h2>
-        <p className="story-big">{big}</p>
-        <p className="story-line">{line}</p>
-      </div>
-      <div className="story-who">
-        <Asks who={memberOf(members, who)?.who}>{["ok.", "WOW!!!", "Iconic.", "so proud of you", "noted", "yum"][who]}</Asks>
-      </div>
-      <div className="row">
-        {n > 0 && (
-          <button className="story-btn" onClick={() => setN(n - 1)}>
-            Back
-          </button>
-        )}
-        <button className="story-btn" onClick={() => (n + 1 < slides.length ? setN(n + 1) : close())}>
-          {n + 1 < slides.length ? "Next" : "Done"}
-        </button>
-        {n + 1 < slides.length && (
-          <button className="story-link" onClick={close}>
-            Close
-          </button>
-        )}
-      </div>
-    </section>
-  );
+  return <Story label={`${title} Wrapped`} slides={slides} close={close} />;
 }

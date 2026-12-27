@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { parseUserLocalDateTime } from "@course-dashboard/shared";
@@ -51,6 +52,8 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Scene title={thisWeek ? "Next 7 days" : "Week"} sub={`${short(start)} to ${short(days[6])}`} />
+      {/* On its own, so React can wait for a part of this long page that comes late. */}
+      <Suspense>
       <main className="wrap">
         <nav className="week-nav" aria-label="Weeks">
           <Link href={link(-1)}>7 days back</Link>
@@ -99,6 +102,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
           </section>
         )}
       </main>
+      </Suspense>
     </>
   );
 }

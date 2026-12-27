@@ -1,7 +1,7 @@
 import { prisma } from "@course-dashboard/db";
 import { dayKey } from "@/lib/items";
 import { insideIn, readRoom, ROOM, type Inside } from "@/lib/room";
-import { hoursText } from "@/lib/sleep";
+import { hoursText, nightsOf } from "@/lib/nights";
 
 // Every month is an album: a photo, a title and a line that you add
 // (app/api/albums), and a tracklist counted from what you did that month.
@@ -59,7 +59,7 @@ export async function getAlbums(): Promise<Album[]> {
   const essays = ((saves.get("essays")?.list ?? []) as Written[]).filter((e) => e?.done && isDay(e.day));
   const nights = Object.entries<{ ok?: boolean }>(pet?.bed?.nights ?? {}).filter(([day, n]) => isDay(day) && n?.ok).map(([day]) => day);
 
-  const sleep = Object.entries<{ minutes: number }>(saves.get("sleep")?.nights ?? {});
+  const sleep = Object.entries(nightsOf(saves.get("sleep")));
 
   const room = readRoom(saves.get(ROOM));
 
@@ -87,7 +87,7 @@ export async function getAlbums(): Promise<Album[]> {
     const full = mine.filter(([, d]) => d.full).length;
     const written = essays.filter((e) => e.day.startsWith(month));
     const slept = nights.filter((n) => n.startsWith(month)).length;
-    const hours = sleep.filter(([day]) => day.startsWith(month)).map(([, n]) => n.minutes);
+    const hours = sleep.filter(([day]) => day.startsWith(month)).map(([, n]) => n.asleep);
     const finished = ticked.filter((d) => d.startsWith(month)).length;
     const total = written.reduce((sum, e) => sum + e.parts.reduce((n, p) => n + words(String(p?.text ?? "")), 0), 0);
     return [
