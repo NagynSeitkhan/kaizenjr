@@ -4,6 +4,7 @@ import { AddBar } from "@/components/AddBar";
 import { ChatPanel } from "@/components/ChatPanel";
 import { ComingUp } from "@/components/ComingUp";
 import { ExamGate } from "@/components/ExamGate";
+import { GlowToday } from "@/components/GlowUp";
 import { GoalAsk } from "@/components/GoalAsk";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { NewYear, type Recap } from "@/components/NewYear";
@@ -14,6 +15,7 @@ import { SpeakToday } from "@/components/SpeakToday";
 import { TodayPanel } from "@/components/TodayPanel";
 import { WordToday } from "@/components/WordToday";
 import { getBoard } from "@/lib/board";
+import { GLOW, readGlow } from "@/lib/glow";
 import { askMonth, unanswered } from "@/lib/goals";
 import { getChatter } from "@/lib/chatter";
 import { DAY, dayKey, deadlineItem, GROUPS, groupOf, taskItem, when } from "@/lib/items";
@@ -49,7 +51,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -71,6 +73,7 @@ export default async function DashboardPage({
     getSave(WORDS_KEY, readWords),
     getSave(ROOM, readRoom),
     getChatter(now),
+    getSave(GLOW, readGlow),
   ]);
   const today = dayKey(now);
   const night = lastNight(sleep, now);
@@ -138,6 +141,7 @@ export default async function DashboardPage({
                   <ComingUp groups={groups} />
                 </section>
                 <WordToday first={words} />
+                <GlowToday first={glow} />
               </div>
             </div>
           </>

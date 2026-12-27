@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Desktop } from "@/components/Desktop";
 import { RadioBar, Sounds } from "@/components/Sounds";
 import { Sparkles } from "@/components/Sparkles";
+import { Timers } from "@/components/Timers";
 import { Stickers } from "@/components/Stickers";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
@@ -136,7 +137,7 @@ export function Dash({
   return (
     <Info.Provider value={{ look, picture, crown, weather, ...time }}>
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
-        {children}
+        <Timers off={login}>{children}</Timers>
         {look === "y2k" && <Sparkles />}
         {look === "y2k" && !login && <Desktop />}
         {!login && <Sounds />}

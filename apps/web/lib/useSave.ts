@@ -58,22 +58,22 @@ export function useSave<T>(key: string, read: (x: unknown) => T, first: Saved<T>
   );
 
   // Coming back to the page brings what other devices saved.
-  useEffect(() => {
-    const look = async () => {
-      if (document.visibilityState !== "visible" || waiting.current) return;
-      try {
-        const data = await (await fetch(`${url}?since=${now.current.version}`)).json();
-        if (waiting.current || !("value" in data)) return;
-        setValue(take(data.version, data.value).value);
-      } catch {}
-    };
-    document.addEventListener("visibilitychange", look);
-    addEventListener("focus", look);
-    return () => {
-      document.removeEventListener("visibilitychange", look);
-      removeEventListener("focus", look);
-    };
+  const check = useCallback(async () => {
+    if (document.visibilityState !== "visible" || waiting.current) return;
+    try {
+      const data = await (await fetch(`${url}?since=${now.current.version}`)).json();
+      if (waiting.current || !("value" in data)) return;
+      setValue(take(data.version, data.value).value);
+    } catch {}
   }, [take, url]);
+  useEffect(() => {
+    document.addEventListener("visibilitychange", check);
+    addEventListener("focus", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      removeEventListener("focus", check);
+    };
+  }, [check]);
 
-  return { value, change, problem };
+  return { value, change, problem, check };
 }

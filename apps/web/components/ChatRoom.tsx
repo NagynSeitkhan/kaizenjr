@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useDash } from "@/components/Dash";
-import { memberOf, useFace, type Member } from "@/components/Face";
+import { Avatar, memberOf, useFace, type Member } from "@/components/Face";
 import { Sprite } from "@/components/Sprite";
 import { useChat } from "@/components/useChat";
 import { COLORS, FACES, heard, jobName, LONGEST_NAME, LONGEST_STATUS, missionText, react, rename, reply, setStatus, STATUSES, YOU, type ChatSave, type Facts, type Talk } from "@/lib/chat";
@@ -164,15 +164,6 @@ function TalkLines({ talk, upTo, chat, answer }: { talk: Talk; upTo: number; cha
 }
 
 // Just the face, with her color behind it.
-export function Avatar({ member }: { member: Member | undefined }) {
-  const face = useFace(member?.who);
-  if (!member) return <span className="avatar none" />;
-  return (
-    <span className="avatar" style={{ "--her": COLORS[member.n % COLORS.length] } as CSSProperties}>
-      {face}
-    </span>
-  );
-}
 
 export function MissionLine({ chat }: { chat: Chat }) {
   const { bias, facts, members, name } = chat;

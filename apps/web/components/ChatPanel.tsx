@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { memberOf } from "@/components/Face";
-import { Avatar, MissionLine } from "@/components/ChatRoom";
+import { Avatar, memberOf } from "@/components/Face";
+import { MissionLine } from "@/components/ChatRoom";
 import { useChat } from "@/components/useChat";
 import { YOU, type ChatSave, type Facts } from "@/lib/chat";
 import type { Saved } from "@/lib/useSave";

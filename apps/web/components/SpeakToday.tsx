@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Asks, usePet } from "@/components/Face";
 
 // Once a day, whoever has the speaking job asks you something. The answer
@@ -15,6 +16,9 @@ export function SpeakToday({ question, subjects, done }: { question: string; sub
       <a className={`btn${all ? " plain" : ""}`} href="/fun/speaking-roulette.html">
         {all ? "Listen back" : done.length ? "Do the rest" : "Answer"}
       </a>
+      <p className="or-show">
+        Or go on the <Link href="/talk-show">squad talk show</Link>.
+      </p>
     </section>
   );
 }

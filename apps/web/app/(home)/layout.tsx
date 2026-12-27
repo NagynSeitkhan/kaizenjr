@@ -6,6 +6,9 @@ import { cssUrl, getLook } from "@/lib/look";
 import { skyColors, sunAt } from "@/lib/sun";
 import "./home.css";
 
+// Every page shows the look you chose, so none may be made once at build time.
+export const dynamic = "force-dynamic";
+
 // Not preloaded, because each look uses only two of them.
 const jersey = Jersey_15({ weight: "400", subsets: ["latin"], display: "swap", preload: false, variable: "--f-jersey" });
 const mochiy = Mochiy_Pop_One({ weight: "400", subsets: ["latin"], display: "swap", preload: false, variable: "--f-mochiy" });

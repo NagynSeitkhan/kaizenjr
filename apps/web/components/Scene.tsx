@@ -12,6 +12,7 @@ import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { SoundButton } from "@/components/Sounds";
 import { StickerButton } from "@/components/Stickers";
+import { Road } from "@/components/Timers";
 import { play, useRadio } from "@/lib/sound";
 import { onFeed, type Pet, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
@@ -348,6 +349,7 @@ export function Scene({
   const scale = pet ? (squad ? pet.scale : 0.84 + (pet.scale - 0.62) * 0.5) : 1;
 
   return (
+    <>
     <header
       className={`scene${title && !tall ? " short" : ""}${picture ? " has-picture" : ""}${stage ? " on-stage" : ""}`}
       style={{ "--glow": glow.toFixed(2) } as CSSProperties}
@@ -473,6 +475,8 @@ export function Scene({
         )}
       </div>
     </header>
+    <Road />
+    </>
   );
 }
 

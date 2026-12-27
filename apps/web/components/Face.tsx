@@ -1,8 +1,8 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useDash } from "@/components/Dash";
-import { biasOf } from "@/lib/chat";
+import { biasOf, COLORS } from "@/lib/chat";
 import { artStore, petStore } from "@/lib/stage";
 
 export const usePet = () => useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
@@ -36,6 +36,17 @@ export const memberOf = (all: Member[], n: number) => all.find((m) => m.n === n)
 export function useBias(): Member | undefined {
   const { day } = useDash();
   return biasOf(useMembers(), day);
+}
+
+// A small square picture of someone.
+export function Avatar({ member }: { member: Member | undefined }) {
+  const face = useFace(member?.who);
+  if (!member) return <span className="avatar none" />;
+  return (
+    <span className="avatar" style={{ "--her": COLORS[member.n % COLORS.length] } as CSSProperties}>
+      {face}
+    </span>
+  );
 }
 
 // Someone says something in a bubble.

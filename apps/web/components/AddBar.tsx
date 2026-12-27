@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { DeadlineDateFields } from "@/components/DeadlineDateFields";
 import { TaskDueDateToggle } from "@/components/TaskDueDateToggle";
 
@@ -38,9 +39,14 @@ export function AddBar({ courses }: { courses: { id: string; name: string }[] })
         <input className="field" name="text" aria-label="Add something" placeholder="Add anything, like: call the dentist tomorrow 5pm" autoComplete="off" />
         <button className="btn">Add</button>
       </form>
-      <button className="more" onClick={open}>
-        Add with a course, photo or repeat
-      </button>
+      <div className="mores">
+        <button className="more" onClick={open}>
+          Add with a course, photo or repeat
+        </button>
+        <Link className="more" href="/timer">
+          Start a timer
+        </Link>
+      </div>
 
       <dialog ref={dialog} aria-labelledby="addH">
         <h2 id="addH">Add {kind === "deadline" ? "a deadline" : "a task"}</h2>
