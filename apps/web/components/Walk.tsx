@@ -40,6 +40,7 @@ export function WalkToday({ first }: { first: Saved<Walk> }) {
         <h2 id="walkH">Walk to Seoul</h2>
         <Link href="/walk">See the road</Link>
       </div>
+      <div className="panel-body">
       <div className="bar">
         <i style={{ width: `${Math.min(100, (100 * j.today) / w.goal)}%` }} />
       </div>
@@ -47,6 +48,7 @@ export function WalkToday({ first }: { first: Saved<Walk> }) {
         {num(j.today)} of {num(w.goal)} steps today
       </p>
       <p>{mail ? <Link href="/walk">You reached {mail.name}! There’s a postcard for you.</Link> : j.next ? `${num(Math.ceil(j.left))} km to ${j.next.name}.` : "You’re in Seoul."}</p>
+      </div>
     </section>
   );
 }

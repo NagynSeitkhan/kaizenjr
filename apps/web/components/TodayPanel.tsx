@@ -15,6 +15,7 @@ export function TodayPanel({ slept, picks }: { slept: string | null; picks: numb
         <h2 id="todayH">Feed {pet?.name.replace(/^The /, "the ") ?? "your pet"} today</h2>
         <a href="/fun/habit-pet.html">Open pet</a>
       </div>
+      <div className="panel-body">
       {pet?.bed && pet.bed.text && (pet.bed.phase !== "awake" || pet.bed.tucked) && <Bedtime bed={pet.bed} />}
       {slept && (
         <p className="slept">
@@ -40,6 +41,7 @@ export function TodayPanel({ slept, picks }: { slept: string | null; picks: numb
         </p>
       )}
       <PetFrame />
+      </div>
     </section>
   );
 }

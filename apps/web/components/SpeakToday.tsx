@@ -11,6 +11,7 @@ export function SpeakToday({ question, subjects, done }: { question: string; sub
   return (
     <section className="panel speak" aria-labelledby="speakH">
       <h2 id="speakH">Speaking today</h2>
+      <div className="panel-body">
       <Asks who={pet?.asks?.who}>{all ? "You did all three parts today. I’m so proud!" : `${question}. Tell me!`}</Asks>
       <p className="sub">{all ? "New questions tomorrow." : `Part 1 is about ${listOf(subjects.map((s) => s.toLowerCase()))}.${done.length ? ` Done so far: ${listOf(done.map((p) => `Part ${p}`))}.` : ""}`}</p>
       <a className={`btn${all ? " plain" : ""}`} href="/fun/speaking-roulette.html">
@@ -19,6 +20,7 @@ export function SpeakToday({ question, subjects, done }: { question: string; sub
       <p className="or-show">
         Or try the <Link href="/fan-call">fan call</Link> or the <Link href="/talk-show">talk show</Link>.
       </p>
+      </div>
     </section>
   );
 }

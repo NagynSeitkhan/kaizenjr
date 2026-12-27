@@ -19,6 +19,7 @@ export function ChatPanel({ facts: start, first }: { facts: Facts; first: Saved<
         <h2 id="chatH">Squad chat</h2>
         <Link href="/chat">{news.length ? `Read ${news.length} new` : "Open chat"}</Link>
       </div>
+      <div className="panel-body">
       {members.length > 0 && (
         <>
           <MissionLine chat={chat} />
@@ -34,6 +35,7 @@ export function ChatPanel({ facts: start, first }: { facts: Facts; first: Saved<
           </ul>
         </>
       )}
+      </div>
     </section>
   );
 }

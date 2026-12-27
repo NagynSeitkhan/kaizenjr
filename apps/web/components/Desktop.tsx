@@ -129,7 +129,7 @@ export function Desktop() {
   const here = gone.filter((g) => g.path === path);
   const small = here.filter((g) => g.how === "small");
   const thrownAway = gone.filter((g) => g.how === "trash");
-  const style = here.map((g) => `.dash main ${g.css}{display:none!important}`).join("") + (big?.path === path ? `.dash main ${big.css}{position:fixed!important;inset:10px 10px 56px!important;z-index:17;overflow:auto;margin:0!important;max-width:none!important;width:auto!important}` : "");
+  const style = here.map((g) => `.dash main ${g.css}{display:none!important}`).join("") + (big?.path === path ? `.dash main ${big.css}{position:fixed!important;inset:10px 10px 56px!important;z-index:17;overflow:auto;margin:0!important;max-width:none!important;width:auto!important;height:auto!important}` : "");
 
   return (
     <>

@@ -120,6 +120,7 @@ export function MusicToday({ names }: { names: Record<string, string> }) {
         <h2 id="musicH">Now playing</h2>
         <Link href="/music">{sunday ? "It’s chart day" : "Dance floor"}</Link>
       </div>
+      <div className="panel-body">
       {now && "song" in now ? <Playing now={now} /> : <p className="sub">{say(now)}</p>}
       {said && (now.is === "playing" || now.is === "paused") && (
         <p className="music-says">
@@ -129,6 +130,7 @@ export function MusicToday({ names }: { names: Record<string, string> }) {
           </span>
         </p>
       )}
+      </div>
     </section>
   );
 }

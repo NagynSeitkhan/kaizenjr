@@ -15,11 +15,13 @@ export function GlowToday({ first }: { first: Saved<GlowSave> }) {
   return (
     <section className="panel glow-today" aria-labelledby="glowH">
       <h2 id="glowH">Sentence glow-up</h2>
+      <div className="panel-body">
       <p className="boring">“{next.plain}”</p>
       <p className="sub">So boring. Two minutes?</p>
       <Link className="btn" href="/glow-up">
         Make it better
       </Link>
+      </div>
     </section>
   );
 }

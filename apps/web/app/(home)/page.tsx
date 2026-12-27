@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { AddBar } from "@/components/AddBar";
@@ -13,10 +14,12 @@ import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
 import { SpeakToday } from "@/components/SpeakToday";
+import { TodayBoxes } from "@/components/TodayBoxes";
 import { TodayPanel } from "@/components/TodayPanel";
 import { WalkToday } from "@/components/Walk";
 import { WordToday } from "@/components/WordToday";
 import { getBoard } from "@/lib/board";
+import { LAYOUT, readLayout, type BoxId } from "@/lib/boxes";
 import { GLOW, readGlow } from "@/lib/glow";
 import { askMonth, unanswered } from "@/lib/goals";
 import { getChatter } from "@/lib/chatter";
@@ -56,7 +59,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -82,6 +85,7 @@ export default async function DashboardPage({
     getSave(STEPS, readWalk),
     hasSpotify(),
     getSave(CHAT, readChat),
+    getSave(LAYOUT, readLayout),
   ]);
   const today = dayKey(now);
   const night = lastNight(sleep, now);
@@ -107,6 +111,34 @@ export default async function DashboardPage({
   const news =
     params.quickAdded ?? (params.added === "deadline" ? "Deadline added." : params.added === "task" ? "Task added." : null);
 
+  // What's on the page today. Where each one is, is up to you (lib/boxes.ts).
+  const boxes: { id: BoxId; node: ReactNode }[] = [
+    { id: "today", node: <TodayPanel slept={night && hoursText(night.minutes)} picks={Math.max(0, post.fullDays - room.value.own.length)} /> },
+    { id: "walk", node: <WalkToday first={walk} /> },
+    ...(spotify ? [{ id: "music" as const, node: <MusicToday names={chat.value.names} /> }] : []),
+    { id: "chat", node: <ChatPanel facts={chatter.facts} first={chatter.first} /> },
+    ...(plan.exam && today < plan.exam.day ? [{ id: "speak" as const, node: <SpeakToday {...speakingToday(speaking, today, plan.speaking(today))} /> }] : []),
+    ...(month && goals && unanswered(goals.value, month).length > 0 ? [{ id: "goals" as const, node: <GoalAsk first={goals} month={month} /> }] : []),
+    {
+      id: "next",
+      node: (
+        <section className="panel next" aria-labelledby="nextH">
+          <div className="panel-head">
+            <h2 id="nextH">Coming up</h2>
+            <Link href="/week">See the week</Link>
+          </div>
+          <div className="panel-body">
+            <p className="sub">{moodle.connected ? "Moodle and your own tasks, together" : "Your deadlines and tasks"}</p>
+            {moodle.error && <p className="sub">Moodle isn’t updating right now. See Settings.</p>}
+            <ComingUp groups={groups} />
+          </div>
+        </section>
+      ),
+    },
+    { id: "word", node: <WordToday first={words} /> },
+    { id: "glow", node: <GlowToday first={glow} /> },
+  ];
+
   return (
     <ExamGate exam={query ? null : plan.exam} preview={params.preview}>
       <Scene nextUp={nextUp} mail={unopened(post)} />
@@ -131,29 +163,7 @@ export default async function DashboardPage({
         ) : (
           <>
             <AddBar courses={courses} />
-            <div className="lists">
-              <div className="column">
-                <TodayPanel slept={night && hoursText(night.minutes)} picks={Math.max(0, post.fullDays - room.value.own.length)} />
-                <WalkToday first={walk} />
-                {spotify && <MusicToday names={chat.value.names} />}
-                <ChatPanel facts={chatter.facts} first={chatter.first} />
-                {plan.exam && today < plan.exam.day && <SpeakToday {...speakingToday(speaking, today, plan.speaking(today))} />}
-                {month && goals && unanswered(goals.value, month).length > 0 && <GoalAsk first={goals} month={month} />}
-              </div>
-              <div className="column">
-                <section className="panel next" aria-labelledby="nextH">
-                  <div className="panel-head">
-                    <h2 id="nextH">Coming up</h2>
-                    <Link href="/week">See the week</Link>
-                  </div>
-                  <p className="sub">{moodle.connected ? "Moodle and your own tasks, together" : "Your deadlines and tasks"}</p>
-                  {moodle.error && <p className="sub">Moodle isn’t updating right now. See Settings.</p>}
-                  <ComingUp groups={groups} />
-                </section>
-                <WordToday first={words} />
-                <GlowToday first={glow} />
-              </div>
-            </div>
+            <TodayBoxes first={layout} boxes={boxes} />
           </>
         )}
         <form className="search" method="GET" action="/" role="search">

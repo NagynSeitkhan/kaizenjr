@@ -34,8 +34,10 @@ export function WordToday({ first }: { first: Saved<WordSave> }) {
         <h2 id="wordH">Word of the day</h2>
         <Link href="/words">Your words</Link>
       </div>
+      <div className="panel-body">
       {problem && <NoSave />}
       <Today save={value} change={change} day={day} />
+      </div>
     </section>
   );
 }

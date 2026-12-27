@@ -22,6 +22,7 @@ export function GoalAsk({ first, month }: { first: SavedBoard; month: string }) 
         <h2 id="goalsH">Your 2027 goals</h2>
         <Link href="/goals">See the board</Link>
       </div>
+      <div className="panel-body">
       <Asks who={pet?.asks?.who}>{goal ? `“${goal.text}”. How did it go in ${monthName(month)}?` : "Thanks for telling us! We’ll ask again next month."}</Asks>
       {problem && (
         <p className="problem" role="alert">
@@ -29,6 +30,7 @@ export function GoalAsk({ first, month }: { first: SavedBoard; month: string }) 
         </p>
       )}
       {goal && <CheckForm key={goal.id} title={goals.length > 1 ? `${goals.length} goals to go` : "Last one"} save={(how, note) => (setAsked(true), change(setCheck(goal.id, month, { how, note })))} />}
+      </div>
     </section>
   );
 }
