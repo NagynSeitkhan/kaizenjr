@@ -12,13 +12,13 @@ const DAY = 24 * 60 * 60 * 1000;
 const EVERY = 6.5 * DAY; // the timer isn't exact to the minute, so not a full 7
 const TELEGRAM_MAX = 49 * 1024 * 1024; // bots can send files up to 50 MB
 
-export async function makeBackup({ pictures }: { pictures: boolean }): Promise<string> {
+export async function makeBackup({ pictures, money = true }: { pictures: boolean; money?: boolean }): Promise<string> {
   const [courses, deadlines, tasks, notes, funSaves] = await Promise.all([
     prisma.course.findMany(),
     prisma.deadline.findMany({ include: { course: true } }),
     prisma.task.findMany({ include: { status: true } }),
     prisma.note.findMany(),
-    prisma.funSave.findMany(pictures ? undefined : { where: { NOT: { key: { startsWith: "pic-" } } } }),
+    prisma.funSave.findMany({ where: { NOT: [...(pictures ? [] : [{ key: { startsWith: "pic-" } }]), ...(money ? [] : [{ key: "money" }])] } }),
   ]);
   return JSON.stringify(
     { exportedAt: new Date().toISOString(), courses, deadlines, tasks, notes, funSaves: funSaves.map((f) => ({ ...f, value: JSON.parse(f.value) })) },
@@ -54,9 +54,9 @@ export async function sendBackup({ now = false } = {}): Promise<boolean> {
   const mine = new Date().toISOString();
   if (!(await claim(old, mine))) return false;
   try {
-    let file = await makeBackup({ pictures: true });
+    let file = await makeBackup({ pictures: true, money: false }); // what you paid for doesn't go to a chat
     const fits = Buffer.byteLength(file) <= TELEGRAM_MAX;
-    if (!fits) file = await makeBackup({ pictures: false });
+    if (!fits) file = await makeBackup({ pictures: false, money: false });
     const day = new Date().toLocaleDateString("en", { timeZone: USER_TIMEZONE, month: "long", day: "numeric" });
     await sendTelegramFile(backupName(), file, `Your dashboard backup from ${day}. Keep it here, you only need it if something breaks.${fits ? "" : " Your pictures didn't fit this time."}`);
     return true;

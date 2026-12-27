@@ -13,6 +13,7 @@ import { PetFrame } from "@/components/PetFrame";
 import { Scene } from "@/components/Scene";
 import { SpeakToday } from "@/components/SpeakToday";
 import { TodayPanel } from "@/components/TodayPanel";
+import { WalkToday } from "@/components/Walk";
 import { WordToday } from "@/components/WordToday";
 import { getBoard } from "@/lib/board";
 import { GLOW, readGlow } from "@/lib/glow";
@@ -27,6 +28,7 @@ import { readRoom, ROOM } from "@/lib/room";
 import { getSave } from "@/lib/saves";
 import { getSleep, hoursText, lastNight } from "@/lib/sleep";
 import { getSpeaking, speakingToday } from "@/lib/speaking";
+import { readWalk, STEPS } from "@/lib/walk";
 import { readWords, WORDS_KEY } from "@/lib/words";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +53,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -74,6 +76,7 @@ export default async function DashboardPage({
     getSave(ROOM, readRoom),
     getChatter(now),
     getSave(GLOW, readGlow),
+    getSave(STEPS, readWalk),
   ]);
   const today = dayKey(now);
   const night = lastNight(sleep, now);
@@ -126,6 +129,7 @@ export default async function DashboardPage({
             <div className="lists">
               <div className="column">
                 <TodayPanel slept={night && hoursText(night.minutes)} picks={Math.max(0, post.fullDays - room.value.own.length)} />
+                <WalkToday first={walk} />
                 <ChatPanel facts={chatter.facts} first={chatter.first} />
                 {plan.exam && today < plan.exam.day && <SpeakToday {...speakingToday(speaking, today, plan.speaking(today))} />}
                 {month && goals && unanswered(goals.value, month).length > 0 && <GoalAsk first={goals} month={month} />}

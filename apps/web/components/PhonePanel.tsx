@@ -2,12 +2,12 @@ import { formatUserDateTime as formatDate } from "@course-dashboard/shared";
 import { PhoneLink } from "@/components/PhoneLink";
 import type { Heard } from "@/lib/phone";
 
-export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null }; bedtime: boolean }) {
+export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null }; bedtime: boolean }) {
   const { key } = phone;
   return (
     <section className="panel" aria-labelledby="phone">
       <h2 id="phone">Your iPhone</h2>
-      <p className="sub">Sleep Focus can put the squad to bed and count how long you slept. There’s also a widget for your home screen.</p>
+      <p className="sub">Sleep Focus can put the squad to bed and count how long you slept. It can also send your steps and what you pay with Apple Pay, and there’s a widget for your home screen.</p>
       {!key ? (
         <form method="POST" action="/api/settings/phone" className="row">
           <button className="btn" name="do" value="new">
@@ -26,6 +26,10 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
             <dd>{phone.sleep ? `${formatDate(new Date(phone.sleep.at))}. ${phone.sleep.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Sleep Focus turned off</dt>
             <dd>{phone.wake ? `${formatDate(new Date(phone.wake.at))}. ${phone.wake.said}` : "Nothing from your iPhone yet."}</dd>
+            <dt>Steps</dt>
+            <dd>{phone.steps ? `${formatDate(new Date(phone.steps.at))}. ${phone.steps.said}` : "Nothing from your iPhone yet."}</dd>
+            <dt>Apple Pay</dt>
+            <dd>{phone.pay ? `Last heard ${formatDate(new Date(phone.pay.at))}.${phone.pay.said.startsWith("No amount") ? " No amount came with it." : ""}` : "Nothing from your iPhone yet."}</dd>
             <dt>Widget</dt>
             <dd>{phone.widget ? "Connected" : "Not added yet."}</dd>
           </dl>
@@ -49,6 +53,41 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
             </div>
           </details>
           <details className="fold">
+            <summary>Set up steps</summary>
+            <p className="sub">The iPhone keeps health data closed while it’s locked. So it sends your steps when you open an app you use a lot, like Telegram.</p>
+            <ol className="steps">
+              <li>Open this page on your iPhone and copy the link.</li>
+              <li>In the Shortcuts app, open Automation, tap the plus and choose App. Pick one or two apps you open every evening, “Is Opened”, and “Run Immediately”.</li>
+              <li>Add the action “Find Health Samples”. Set Type to Steps and Start Date to “is today”. Leave the limit off.</li>
+              <li>Add “Calculate Statistics” and set it to Sum. It should take the health samples by itself.</li>
+              <li>Add “Get Contents of URL” and paste the link. Tap the small arrow, set Method to POST and Request Body to JSON.</li>
+              <li>Add a new field of the kind Text. Its key is <b>steps</b>, and its value is the result of the sum (“Statistics”).</li>
+              <li>Tap play once to try it, and allow it to read your steps. If you have an Apple Watch too, compare the number with the Health app: if it’s much too high, add the filter “Source” and pick only one of them.</li>
+            </ol>
+            <div className="row">
+              <PhoneLink secret={key} what="steps">
+                Copy link for steps
+              </PhoneLink>
+            </div>
+          </details>
+          <details className="fold">
+            <summary>Set up Apple Pay</summary>
+            <p className="sub">This works for cards in your Wallet, when you pay with your iPhone. QR payments and transfers don’t come through, so write those on the Money page.</p>
+            <ol className="steps">
+              <li>Open this page on your iPhone and copy the link.</li>
+              <li>In the Shortcuts app, open Automation, tap the plus and choose Transaction (or Wallet). Pick your cards, and “Run Immediately”.</li>
+              <li>Add “Get Contents of URL” and paste the link. Tap the small arrow, set Method to POST and Request Body to JSON.</li>
+              <li>Add a new field of the kind Text. Its key is <b>amount</b>. For its value pick “Shortcut Input”, tap it and choose Amount.</li>
+              <li>Add a second one. Its key is <b>shop</b>, and its value is “Shortcut Input” with Merchant.</li>
+              <li>Save it and buy something small. Then look at the Money page.</li>
+            </ol>
+            <div className="row">
+              <PhoneLink secret={key} what="pay">
+                Copy link for Apple Pay
+              </PhoneLink>
+            </div>
+          </details>
+          <details className="fold">
             <summary>Set up the widget</summary>
             <ol className="steps">
               <li>Get the free app Scriptable from the App Store.</li>
@@ -63,7 +102,7 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
           </details>
           <details className="fold">
             <summary>Change or turn off the link</summary>
-            <p className="sub">Anyone with this link can see your tasks for today and put the squad to bed, so keep it to yourself. If it got out, make a new one. The old one stops working right away.</p>
+            <p className="sub">Anyone with this link can see your tasks for today, put the squad to bed, and add steps or payments. They can’t see your payments. Still, keep it to yourself. If it got out, make a new one. The old one stops working right away.</p>
             <form method="POST" action="/api/settings/phone" className="row">
               <button className="btn plain" name="do" value="new">
                 Make a new link

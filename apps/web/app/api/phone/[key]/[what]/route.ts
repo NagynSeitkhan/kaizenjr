@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dayKey } from "@/lib/items";
 import { listChanged } from "@/lib/live";
-import { heardFrom, isPhone } from "@/lib/phone";
+import { heardFrom, isPhone, justHeard } from "@/lib/phone";
+import { addPayment, addSteps, Sorry } from "@/lib/phoneNews";
 import { fellAsleep, wokeUp } from "@/lib/sleep";
 import { widgetFacts } from "@/lib/widget";
 
@@ -15,11 +16,41 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   const headers = { "Cache-Control": "no-store" };
   if (!(await isPhone(key))) return new NextResponse("This link doesn't work anymore. Get a new one in Settings.", { status: 404, headers });
   if (what === "widget") return NextResponse.json(await widgetFacts(dayKey(new Date())), { headers });
+  if (what === "steps" || what === "pay") return new NextResponse("The link works. Now set Method to POST and add the fields.", { headers });
   if (what !== "sleep" && what !== "wake") return new NextResponse("Unknown link", { status: 404, headers });
   const said = await (what === "sleep" ? fellAsleep : wokeUp)(Date.now());
   await heardFrom(what, said);
   listChanged(); // so an open page shows the new hours
   return new NextResponse(said, { headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+}
+// Steps and payments bring something along, as the "Request Body" of the shortcut.
+export async function POST(req: NextRequest, { params }: { params: Promise<{ key: string; what: string }> }) {
+  const { key, what } = await params;
+  const say = (text: string, status = 200) => new NextResponse(text, { status, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
+  if (!(await isPhone(key))) return say("This link doesn't work anymore. Get a new one in Settings.", 404);
+  if (what !== "steps" && what !== "pay") return say("Unknown link", 404);
+  const text = await req.text();
+  if (text.length > 4000) return say("Too long", 413);
+  let body: Record<string, unknown>;
+  try {
+    const x: unknown = req.headers.get("content-type")?.includes("form-urlencoded") ? Object.fromEntries(new URLSearchParams(text)) : JSON.parse(text);
+    if (!x || typeof x !== "object" || Array.isArray(x)) throw new Error("Not fields");
+    body = Object.fromEntries(Object.entries(x).map(([k, v]) => [k.trim().toLowerCase(), v]));
+  } catch {
+    return say("Set Request Body to JSON and add the fields.", 400);
+  }
+  try {
+    // Opening an app sends the steps, which can be a hundred times a day. Most of those don't need the database.
+    const known = what === "steps" ? await justHeard("steps") : null;
+    if (known) return say(known);
+    const said = await (what === "steps" ? addSteps : addPayment)(body, Date.now());
+    await heardFrom(what, said);
+    return say(said);
+  } catch (err) {
+    if (!(err instanceof Sorry)) throw err;
+    await heardFrom(what, err.message);
+    return say(err.message, 400);
+  }
 }
 // Next.js would answer HEAD by running GET, and just looking at a link shouldn't put anyone to bed.
 export const HEAD = () => new NextResponse(null, { status: 405 });
