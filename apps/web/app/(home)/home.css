@@ -703,9 +703,24 @@ button.said:hover { filter: brightness(1.03); }
 @media (prefers-reduced-motion: no-preference) { .hosts li { transition: opacity .3s, height .3s cubic-bezier(.3, 1.7, .5, 1); } }
 .show-start > p { margin-top: 1rem; } .host-says { margin-top: 1rem; } .question { font-size: clamp(1.35rem, 1rem + 1.4vw, 1.9rem); font-weight: 800; line-height: 1.3; margin-top: .4rem; text-wrap: balance; overflow-wrap: anywhere; }
 .parts-bar { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; grid-template-columns: 12fr 16fr 18fr 14fr; gap: 6px; color: var(--mute); } .parts-bar [data-now] { color: inherit; font-weight: 700; color: var(--ink); } .parts-bar .fill { display: block; height: 14px; background: var(--line); border-radius: min(var(--radius), 7px); overflow: hidden; margin-bottom: .3rem; } .parts-bar i { display: block; height: 100%; background: var(--a); }
+.parts-bar[data-push] { grid-template-columns: 9fr 16fr; } .asked { margin-top: .4rem; color: var(--mute); overflow-wrap: anywhere; }
+.push { display: flex; align-items: flex-start; gap: .7rem; margin-top: 1rem; } .push input { width: 22px; height: 22px; margin-top: .15rem; flex: none; accent-color: var(--a); }
 .nudge { margin-top: .7rem; font-size: 1.15rem; font-weight: 700; min-height: 1.7em; } .show .row { margin-top: .8rem; } .show > .sub { margin-top: 1rem; }
 .found { margin-top: 1.2rem; } .found li { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; padding: .7rem 0; border-top: 2px solid var(--line); } .found span { overflow-wrap: anywhere; min-width: 0; } .found .link { flex: none; } .where { margin-top: 1.1rem; }
 @media (max-width: 760px) { .hosts { height: 108px; } .hosts li { height: 76px; } .show .hosts li[data-on] { height: 90px; } .parts-bar { font-size: .88rem; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Fan call ---------- */
+.fan > p, .fan > ul { margin-top: 1rem; } .fan .row, .call .row { margin-top: .9rem; } .call > .sub { margin-top: .8rem; }
+.call-screen { position: relative; margin: 1.1rem -1.5rem 0; height: 320px; overflow: hidden; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--her), #fff 45%), color-mix(in srgb, var(--her), #2a1250 62%) 78%); } [data-look="garden"] .call-screen { margin-inline: 0; border-radius: 18px; }
+.caller { position: absolute; left: 50%; bottom: -26px; width: 250px; height: 250px; translate: -50% 0; } .caller :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; overflow: visible; }
+.clock { position: absolute; top: 14px; right: 18px; z-index: 1; font: 700 1.7rem/1 var(--body); font-variant-numeric: tabular-nums; color: #fff; background: #22124d; padding: .4rem .65rem; border-radius: min(var(--radius), 12px); } .clock[data-soon] { background: #c4164f; }
+.call-screen .says { position: absolute; top: 14px; left: 18px; z-index: 1; margin: 0; max-width: min(17rem, calc(100% - 130px)); background: #fff; color: #22124d; font-weight: 700; line-height: 1.35; padding: .6rem .9rem; border-radius: max(var(--radius), 4px); } .call-screen .says::before, .call-screen .says::after { content: none; }
+.up { position: absolute; inset: auto 0 34px; z-index: 1; text-align: center; font: 700 clamp(2.2rem, 1.4rem + 3vw, 3.4rem)/1.15 var(--display); color: #fff; background: #c4164f; padding: .25rem 0; rotate: -3deg; scale: 1.05 1; }
+.call[data-over] .question { opacity: .45; } .left-bar { height: 14px; margin-top: 1.1rem; background: var(--line); border-radius: min(var(--radius), 7px); overflow: hidden; } .left-bar i { display: block; height: 100%; background: var(--a); } .call .question { margin-top: 1.1rem; }
+.autographs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; } .autographs li { text-align: center; background: color-mix(in srgb, var(--her), #fff 62%); padding: .8rem .4rem .7rem; border-radius: min(var(--radius), 14px); } .autographs :is(img, svg) { display: block; width: 100%; height: 92px; object-fit: contain; }
+.autographs b { display: block; margin-top: .5rem; font: 700 1.5rem/1.1 var(--display); color: #22124d; rotate: var(--turn); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { .caller { animation: calling 2.4s ease-in-out infinite; transform-origin: 50% 100%; } .call[data-over] .caller { animation: waving .5s ease-in-out infinite alternate; } .up { animation: slam .25s ease-out; } @keyframes calling { 50% { transform: translateY(-5px); } } @keyframes waving { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } } @keyframes slam { from { scale: 1.6; opacity: 0; } } }
+@media (max-width: 760px) { .call-screen { height: 250px; } .caller { width: 195px; height: 195px; bottom: -20px; } .autographs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---------- Stickers ---------- */
 .dash { position: relative; }

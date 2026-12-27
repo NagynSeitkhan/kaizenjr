@@ -17,7 +17,7 @@ export function SpeakToday({ question, subjects, done }: { question: string; sub
         {all ? "Listen back" : done.length ? "Do the rest" : "Answer"}
       </a>
       <p className="or-show">
-        Or go on the <Link href="/talk-show">squad talk show</Link>.
+        Or try the <Link href="/fan-call">fan call</Link> or the <Link href="/talk-show">talk show</Link>.
       </p>
     </section>
   );

@@ -5,7 +5,7 @@ import { useDash } from "@/components/Dash";
 import { memberOf, useFace, useMembers, type Member } from "@/components/Face";
 import { COLORS, nameOf } from "@/lib/chat";
 import { toast } from "@/lib/stage";
-import { addOwn, beforeOf, dropOwn, readShow, script, SHOW, showDone, split, TALK, todaysShow, type Ask, type Episode, type ShowSave } from "@/lib/talkshow";
+import { addOwn, beforeOf, dropOwn, PUSH, pushOf, readShow, script, setPush, SHOW, showDone, split, TALK, todaysShow, type Ask, type Episode, type ShowSave } from "@/lib/talkshow";
 import { useSave, type Saved } from "@/lib/useSave";
 
 // What a good answer has, and when to go on to the next part of it.
@@ -15,10 +15,15 @@ const PARTS = [
   { name: "Example", from: 28, say: "Now an example, from your life or your country." },
   { name: "Other side", from: 46, say: "What would someone else say? Then finish." },
 ];
+const AFTER = [
+  { name: "Your answer", from: 0, say: "Quick! Say the first thing you think." },
+  { name: "And why", from: 9, say: "Now say why." },
+];
 interface Live {
   episode: Episode;
   asks: Ask[];
   n: number;
+  push: boolean; // they've heard the answer, and ask more
   since: number | null; // when you started to talk
   secs: number; // from the questions before
   over: boolean;
@@ -33,12 +38,13 @@ export function TalkShow({ first, names }: { first: Saved<ShowSave>; names: Reco
   const name = (n: number) => nameOf({ names }, n);
   const waiting = value.mine.filter((q) => !q.asked).length;
 
-  const start = (e: Episode) => setLive({ episode: e, asks: script(e, value), n: 0, since: null, secs: 0, over: false });
+  const start = (e: Episode) => setLive({ episode: e, asks: script(e, value), n: 0, push: false, since: null, secs: 0, over: false });
   const next = (skip = false) => {
     if (!live) return;
     const secs = live.secs + (live.since && !skip ? (performance.now() - live.since) / 1000 : 0);
+    if (!skip && !live.push && value.push && live.asks[live.n].push) return setLive({ ...live, push: true, since: performance.now(), secs });
     const over = live.n + 1 >= live.asks.length;
-    setLive({ ...live, n: over ? live.n : live.n + 1, since: null, secs, over });
+    setLive({ ...live, n: over ? live.n : live.n + 1, push: false, since: null, secs, over });
     if (over) void change(showDone(live.episode.id, Math.round(secs), day, live.asks.flatMap((a) => a.own ?? [])));
   };
 
@@ -47,7 +53,7 @@ export function TalkShow({ first, names }: { first: Saved<ShowSave>; names: Reco
       That didn’t save. Check your internet and try again.
     </p>
   );
-  if (live && !live.over) return <Stage key={live.n} live={live} day={day} name={name} talk={() => setLive({ ...live, since: performance.now() })} next={next} quit={() => setLive(null)} />;
+  if (live && !live.over) return <Stage key={`${live.n}${live.push}`} live={live} day={day} name={name} talk={() => setLive({ ...live, since: performance.now() })} pushes={value.push} next={next} quit={() => setLive(null)} />;
 
   return (
     <>
@@ -65,6 +71,12 @@ export function TalkShow({ first, names }: { first: Saved<ShowSave>; names: Reco
             {today ? `The next one is about ${episode.name.toLowerCase()}. ` : ""}Four questions like in Part 3{waiting ? `, ${waiting === 1 ? "1 of your own" : "2 of your own"}` : ""}, and a bonus from {name(5)}. Answer out loud, about a minute each.
           </p>
         )}
+        <label className="push">
+          <input type="checkbox" checked={value.push} onChange={(e) => void change(setPush(e.target.checked))} />
+          <span>
+            <b>But why?</b> After each answer they ask one more thing, and you have no time to think.
+          </span>
+        </label>
         <div className="row">
           <button className="btn" onClick={() => start(episode)}>
             {live || today ? `Next: ${episode.name.toLowerCase()}` : "Go on stage"}
@@ -102,7 +114,7 @@ function Host({ member, on }: { member: Member; on: boolean }) {
   );
 }
 
-function Stage({ live, day, name, talk, next, quit }: { live: Live; day: string; name: (n: number) => string; talk: () => void; next: (skip?: boolean) => void; quit: () => void }) {
+function Stage({ live, day, name, talk, pushes, next, quit }: { live: Live; day: string; name: (n: number) => string; talk: () => void; pushes: boolean; next: (skip?: boolean) => void; quit: () => void }) {
   const ask = live.asks[live.n];
   const host = memberOf(useMembers(), ask.by);
   const [secs, setSecs] = useState(0);
@@ -112,23 +124,26 @@ function Stage({ live, day, name, talk, next, quit }: { live: Live; day: string;
     const t = setInterval(() => setSecs((performance.now() - since) / 1000), 200);
     return () => clearInterval(t);
   }, [since]);
-  const part = PARTS.findLastIndex((p) => secs >= p.from);
+  const parts = live.push ? AFTER : PARTS;
+  const full = live.push ? PUSH : TALK;
+  const part = parts.findLastIndex((p) => secs >= p.from);
   return (
     <section className="panel show" aria-labelledby="showH">
       <div className="panel-head">
-        <h2 id="showH">{ask.bonus ? "Bonus question" : ask.own ? "A question from the audience" : `${live.episode.name}`}</h2>
+        <h2 id="showH">{live.push ? "But why?" : ask.bonus ? "Bonus question" : ask.own ? "A question from the audience" : `${live.episode.name}`}</h2>
         <button className="link" onClick={quit}>
           Leave
         </button>
       </div>
       <Hosts on={host} />
       <p className="host-says">
-        <b>{name(ask.by)}:</b> {ask.own ? (ask.by === 1 ? "SOMEONE SENT US THIS ONE!!!" : "someone sent us this one, sweetie") : beforeOf(ask.by, day, live.n)}
+        <b>{name(ask.by)}:</b> {live.push ? pushOf(ask.by, day, live.n) : ask.own ? (ask.by === 1 ? "SOMEONE SENT US THIS ONE!!!" : "someone sent us this one, sweetie") : beforeOf(ask.by, day, live.n)}
       </p>
-      <p className="question">{ask.text}</p>
-      <ol className="parts-bar" aria-label="Parts of an answer">
-        {PARTS.map((p, i) => {
-          const end = PARTS[i + 1]?.from ?? TALK;
+      {live.push && <p className="asked">{ask.text}</p>}
+      <p className="question">{live.push ? ask.push : ask.text}</p>
+      <ol className="parts-bar" data-push={live.push || undefined} aria-label="Parts of an answer">
+        {parts.map((p, i) => {
+          const end = parts[i + 1]?.from ?? full;
           return (
             <li key={p.name} data-now={since !== null && i === part ? "" : undefined}>
               <span className="fill">
@@ -140,7 +155,7 @@ function Stage({ live, day, name, talk, next, quit }: { live: Live; day: string;
         })}
       </ol>
       <p className="nudge" aria-live="polite">
-        {since === null ? "Think for a moment, then start." : secs >= TALK ? "That’s a full answer. Stop when you’re ready." : PARTS[part].say}
+        {since === null ? "Think for a moment, then start." : secs >= full ? (live.push ? "That’s enough. Next!" : "That’s a full answer. Stop when you’re ready.") : parts[part].say}
       </p>
       <div className="row">
         {since === null ? (
@@ -149,7 +164,7 @@ function Stage({ live, day, name, talk, next, quit }: { live: Live; day: string;
           </button>
         ) : (
           <button className="btn" onClick={() => next()}>
-            {live.n + 1 < live.asks.length ? "Done, next question" : "Done, end the show"}
+            {pushes && ask.push && !live.push ? "Done" : live.n + 1 < live.asks.length ? "Done, next question" : "Done, end the show"}
           </button>
         )}
         {since === null && (
@@ -159,7 +174,7 @@ function Stage({ live, day, name, talk, next, quit }: { live: Live; day: string;
         )}
       </div>
       <p className="sub">
-        Question {live.n + 1} of {live.asks.length}
+        {live.push ? "Still question" : "Question"} {live.n + 1} of {live.asks.length}
       </p>
     </section>
   );
