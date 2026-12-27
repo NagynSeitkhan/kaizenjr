@@ -5,36 +5,13 @@ import { useDash } from "@/components/Dash";
 import { useArt, useBias, useFace, useMembers, usePet, type Member } from "@/components/Face";
 import { COLORS, nameOf } from "@/lib/chat";
 import { BEATS, BPM, drawFancam, type Star } from "@/lib/fancam";
+import { pictureOf } from "@/lib/portrait";
 import { loadSounds, startSong, stopSong } from "@/lib/sound";
-import { toast, type Character } from "@/lib/stage";
+import { toast } from "@/lib/stage";
 
 const SONG = 2; // Candy shop
 const SEED = 33;
 const LONG = (BEATS * 60_000) / BPM;
-
-const load = (src: string) =>
-  new Promise<HTMLImageElement>((done, fail) => {
-    const i = new Image();
-    i.onload = () => done(i);
-    i.onerror = () => fail(new Error("no picture"));
-    i.src = src;
-  });
-// Your own picture, or a drawn one made into a picture.
-async function pictureOf(member: Member, art: Character | undefined, face: string | undefined): Promise<Pick<Star, "picture" | "w" | "h" | "eyes" | "far">> {
-  if (art) {
-    const picture = await load(art.src);
-    const [a, b] = art.eyes ?? [];
-    return {
-      picture,
-      w: picture.naturalWidth,
-      h: picture.naturalHeight,
-      eyes: a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : { x: 0.5, y: 0.3 },
-      far: a && b ? Math.max(0.12, Math.abs(b.x - a.x)) : 0.3,
-    };
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -248 240 262" width="960" height="1048">${face ?? ""}</svg>`;
-  return { picture: await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), w: 960, h: 1048, eyes: { x: 0.5, y: 0.61 }, far: 0.26 };
-}
 
 export function Fancam({ names }: { names: Record<string, string> }) {
   const members = useMembers();

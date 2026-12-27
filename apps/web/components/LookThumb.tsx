@@ -10,7 +10,7 @@ export function LookThumb({ look }: { look: Look }) {
   const drawing = useMemo(() => ({ __html: backdrop(look, false) }), [look]);
   return (
     <span className="thumb" data-look={look}>
-      <svg viewBox="150 0 460 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={drawing} />
+      <svg viewBox={look === "brutal" ? "0 0 460 300" : "150 0 460 300"} preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={drawing} />
     </span>
   );
 }

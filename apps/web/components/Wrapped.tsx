@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useCold } from "@/components/Brutal";
 import { Story } from "@/components/Story";
 import { hoursText } from "@/lib/nights";
 import type { Week } from "@/lib/wrapped";
@@ -17,13 +18,14 @@ const seen = () => {
 };
 
 export function WrappedReady({ sunday }: { sunday: string }) {
+  const cold = useCold();
   const [on, setOn] = useState(false);
   useEffect(() => setOn(seen() < sunday), [sunday]);
   return on ? (
     <section className="panel wrapped-ready" aria-labelledby="readyH">
       <div>
-        <h2 id="readyH">Your week is Wrapped</h2>
-        <p className="sub">Sleep, steps, tasks, and a title you didn’t ask for.</p>
+        <h2 id="readyH">{cold("Your week is Wrapped")}</h2>
+        <p className="sub">{cold("Sleep, steps, tasks, and a title you didn’t ask for.")}</p>
       </div>
       <Link className="btn" href={`/wrapped?week=${sunday}`}>
         Open it

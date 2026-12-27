@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { parseUserLocalDateTime } from "@course-dashboard/shared";
+import { Cover } from "@/components/Brutal";
 import { ComingUp } from "@/components/ComingUp";
 import { Scene } from "@/components/Scene";
 import { SleepWeek } from "@/components/SleepWeek";
@@ -94,7 +95,11 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
             );
           })}
         </ol>
-        {thisWeek && <SleepWeek nights={lastNights(sleep, now, 7)} />}
+        {thisWeek && (
+          <Cover what="Sleep is covered." empty={!lastNights(sleep, now, 7).some((n) => n.minutes)}>
+            <SleepWeek nights={lastNights(sleep, now, 7)} />
+          </Cover>
+        )}
         {anytime.length > 0 && (
           <section className="panel week-extra" aria-labelledby="anyH">
             <h2 id="anyH">Anytime</h2>

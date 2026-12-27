@@ -10,8 +10,8 @@ export interface Recap {
 // What you did so far, on January 1. A page left open the evening before shows it
 // at midnight by itself.
 export function NewYear({ recap, preview }: { recap: Recap; preview: boolean }) {
-  const { day } = useDash();
-  if (!preview && !day.endsWith("-01-01")) return null;
+  const { day, brutal } = useDash();
+  if (brutal || (!preview && !day.endsWith("-01-01"))) return null;
   return (
     <section className="panel new-year" aria-labelledby="yearH">
       <h2 id="yearH">Happy New Year!</h2>

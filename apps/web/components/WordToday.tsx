@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useCold } from "@/components/Brutal";
 import { useDash } from "@/components/Dash";
 import { Asks, useFace, usePet } from "@/components/Face";
 import { answer, dueWords, forget, gapped, hasWord, LONGEST, nextWord, readWords, USES, wordOf, WORDS, WORDS_KEY, write, type Mine, type Word, type WordSave } from "@/lib/words";
@@ -26,12 +27,13 @@ const NoSave = () => (
 
 // On the front page.
 export function WordToday({ first }: { first: Saved<WordSave> }) {
+  const cold = useCold();
   const { day } = useDash();
   const { value, change, problem } = useSave(WORDS_KEY, readWords, first);
   return (
     <section className="panel word" aria-labelledby="wordH">
       <div className="panel-head">
-        <h2 id="wordH">Word of the day</h2>
+        <h2 id="wordH">{cold("Word of the day")}</h2>
         <Link href="/words">Your words</Link>
       </div>
       <div className="panel-body">

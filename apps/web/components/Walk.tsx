@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
+import { useCold } from "@/components/Brutal";
 import { useDash } from "@/components/Dash";
 import { Avatar, memberOf, useBias, useFace, useMembers, type Member } from "@/components/Face";
 import { Pixels } from "@/components/Sprite";
@@ -29,6 +30,7 @@ function useHour() {
 
 // Small, for the front page.
 export function WalkToday({ first }: { first: Saved<Walk> }) {
+  const cold = useCold();
   const { day } = useDash();
   const w = first.value;
   if (!Object.keys(w.days).length) return null;
@@ -37,7 +39,7 @@ export function WalkToday({ first }: { first: Saved<Walk> }) {
   return (
     <section className="panel walk-today" aria-labelledby="walkH">
       <div className="panel-head">
-        <h2 id="walkH">Walk to Seoul</h2>
+        <h2 id="walkH">{cold("Walk to Seoul")}</h2>
         <Link href="/walk">See the road</Link>
       </div>
       <div className="panel-body">
@@ -55,13 +57,13 @@ export function WalkToday({ first }: { first: Saved<Walk> }) {
 
 export function WalkPage({ first, names, phone }: { first: Saved<Walk>; names: Record<string, string>; phone: boolean }) {
   const { value: w, change, problem } = useSave(STEPS, readWalk, first);
-  const { day } = useDash();
+  const { day, brutal } = useDash();
   const hour = useHour();
   const members = useMembers();
   const j = journey(w, day);
   const said = mood(j.today / w.goal, hour, day);
   const mail = j.reached.find((s) => s.id !== "astana" && !w.seen.includes(s.id));
-  const name = (n: number) => nameOf({ names }, n);
+  const name = (n: number) => (brutal ? `Unit 0${n}` : nameOf({ names }, n));
   return (
     <>
       {problem && (
@@ -83,15 +85,17 @@ export function WalkPage({ first, names, phone }: { first: Saved<Walk>; names: R
       <section className="panel road-view" aria-labelledby="todayWalkH">
         <h2 id="todayWalkH">{j.next ? `${j.last.name} to ${j.next.name}` : "You’re in Seoul!"}</h2>
         <View land={j.last.land} lazy={said.lazy || j.today === 0} members={members} />
-        <p className="host-says">
-          <b>{name(memberOf(members, said.by)?.n ?? said.by)}:</b> {said.text}
-        </p>
+        {!brutal && (
+          <p className="host-says">
+            <b>{name(memberOf(members, said.by)?.n ?? said.by)}:</b> {said.text}
+          </p>
+        )}
         <div className="bar" role="img" aria-label={`${num(j.today)} of ${num(w.goal)} steps today`}>
           <i style={{ width: `${Math.min(100, (100 * j.today) / w.goal)}%` }} />
         </div>
         <p className="walk-now">
           <b>{num(j.today)}</b> of {num(w.goal)} steps today
-          {j.today > 0 && `, that’s ${(kmOf(j.today) * WALKERS).toFixed(1)} km for the squad`}
+          {j.today > 0 && `, that’s ${(kmOf(j.today) * WALKERS).toFixed(1)} km for ${brutal ? "six units" : "the squad"}`}
         </p>
         {j.next && (
           <p>

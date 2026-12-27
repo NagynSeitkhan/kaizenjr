@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime } from "@course-dashboard/shared";
+import { Cover } from "@/components/Brutal";
 import { NoteCard } from "@/components/NoteCard";
 import { Notice } from "@/components/Notice";
 import { Scene } from "@/components/Scene";
@@ -89,6 +90,7 @@ export default async function NotesPage({
           </datalist>
         </form>
 
+        <Cover empty={!total} what={total === 1 ? "1 note is covered." : `${total} notes are covered.`}>
         {categories.length > 0 && (
           <nav className="pills" aria-label="Categories">
             <Link href="/notes" aria-current={!activeCategory && !query ? "page" : undefined}>
@@ -116,6 +118,7 @@ export default async function NotesPage({
             ))}
           </ul>
         )}
+        </Cover>
 
         <form className="search" method="GET" action="/notes" role="search">
           <input className="field" name="q" aria-label="Search notes" placeholder="Search notes" defaultValue={query ?? ""} key={query} />

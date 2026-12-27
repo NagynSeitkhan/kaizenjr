@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDash } from "@/components/Dash";
+import { savePicture } from "@/lib/portrait";
 import type { Inside } from "@/lib/room";
 import { drawRoom, drawWallpaper, peopleIn } from "@/lib/roomPhoto";
 import { toast } from "@/lib/stage";
@@ -45,12 +46,7 @@ export function RoomPhoto({ room, dark }: { room: Inside; dark: boolean }) {
 
   function save() {
     if (!photo) return;
-    // Phones have a share menu with "Save Image". Computers just download it.
-    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [photo.file] })) {
-      void navigator.share({ files: [photo.file] }).catch((e: Error) => e.name !== "AbortError" && toast("That didn’t work. Hold your finger on the picture to save it."));
-      return;
-    }
-    Object.assign(document.createElement("a"), { href: photo.url, download: photo.file.name }).click();
+    savePicture(photo.file, photo.url, () => toast("That didn’t work. Hold your finger on the picture to save it."));
   }
 
   return (

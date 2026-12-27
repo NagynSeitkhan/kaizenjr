@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useCold } from "@/components/Brutal";
 
 // The pixel button in the top left corner. The games in public/fun have the
 // same one as a picture (public/fun/back.svg).
@@ -24,6 +27,10 @@ const PARENTS: Record<string, { href: string; name: string }> = {
   "/wrapped": FUN,
   "/music": FUN,
   "/fancam": FUN,
+  "/patch-notes": FUN,
+  "/badges": FUN,
+  "/photobooth": FUN,
+  "/cookies": { href: "/", name: "Today" },
   "/claw": FUN,
   "/karaoke": FUN,
   "/lightsticks": FUN,
@@ -34,12 +41,13 @@ export const parentOf = (path: string) => PARENTS[path] ?? { href: "/", name: "T
 type Props = { name: string; label?: string } & ({ href: string } | { onClick: () => void });
 
 export function Back({ name, label = `Back to ${name}`, ...to }: Props) {
+  const cold = useCold();
   const inside = (
     <>
       <svg viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true">
         {ARROW.flatMap((row, y) => [...row].map((on, x) => on === "1" && <rect key={`${x}${y}`} x={x} y={y} width="1" height="1" />))}
       </svg>
-      {name}
+      {cold(name)}
     </>
   );
   return "href" in to ? (

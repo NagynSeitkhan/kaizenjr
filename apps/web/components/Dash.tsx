@@ -2,11 +2,13 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { Reveal, TADA } from "@/components/Brutal";
 import { Desktop } from "@/components/Desktop";
 import { RadioBar, Sounds } from "@/components/Sounds";
 import { Sparkles } from "@/components/Sparkles";
 import { Timers } from "@/components/Timers";
 import { Stickers } from "@/components/Stickers";
+import { isCute } from "@/lib/brutal";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
 import { DARK, skyCss, sunAt, type Sun } from "@/lib/sun";
@@ -14,6 +16,9 @@ import type { Weather } from "@/lib/weather";
 
 interface DashInfo {
   look: Look;
+  before: Look; // the one the brutal look turns back into
+  brutal: boolean; // cold words and nobody cute. Not on the pages about the squad itself
+  cover: boolean; // private things are covered
   night: boolean; // it's dark outside, which in winter is at 5 already
   late: boolean; // time to sleep
   sun: Sun;
@@ -99,6 +104,8 @@ function useWeather() {
 
 export function Dash({
   look,
+  before,
+  cover,
   crown,
   picture,
   now,
@@ -107,6 +114,8 @@ export function Dash({
   children,
 }: {
   look: Look;
+  before: Look;
+  cover: boolean;
   crown: boolean;
   picture: string | null;
   now: number;
@@ -134,15 +143,28 @@ export function Dash({
   const weather = useWeather();
   const login = path === "/login"; // nothing to hear there, and the sounds are behind it
 
+  // Your friends are still looking right after the surprise, so what was covered stays
+  // covered until the page loads again.
+  const [guests, setGuests] = useState(false);
+  useEffect(() => {
+    const here = () => setGuests(true);
+    window.addEventListener(TADA, here);
+    return () => window.removeEventListener(TADA, here);
+  }, []);
+
+  const cute = isCute(path);
+  const info = { look, before, brutal: look === "brutal" && !cute, cover: (look === "brutal" || guests) && cover, picture: look === "brutal" ? null : picture };
+
   return (
-    <Info.Provider value={{ look, picture, crown, weather, ...time }}>
-      <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
+    <Info.Provider value={{ ...info, crown, weather, ...time }}>
+      <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} data-cute={cute || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
         <Timers off={login}>{children}</Timers>
         {look === "y2k" && <Sparkles />}
         {look === "y2k" && !login && <Desktop />}
         {!login && <Sounds />}
         {!login && <RadioBar />}
-        {!login && <Stickers />}
+        {!login && look !== "brutal" && <Stickers />}
+        {!login && <Reveal />}
         <Toast />
       </div>
     </Info.Provider>
@@ -168,7 +190,7 @@ function Toast() {
                 message.undo?.();
               }}
             >
-              Undo
+              {message.label ?? "Undo"}
             </button>
           )}
         </div>

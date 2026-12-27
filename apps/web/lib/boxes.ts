@@ -13,6 +13,7 @@ export const BOXES = {
   next: "Coming up",
   word: "Word of the day",
   glow: "Sentence glow-up",
+  cookie: "Fortune cookie",
 } as const;
 export type BoxId = keyof typeof BOXES;
 export interface Place {
@@ -35,8 +36,8 @@ export const HIGH = 1400;
 export const START: Layout = {
   v: 1,
   split: 50,
-  list: [...(["today", "walk", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "word", "glow"] as const).map((id) => ({ id, col: 1 as const }))],
-  phone: ["today", "walk", "apps", "music", "chat", "speak", "goals", "glow", "word", "next"],
+  list: [...(["today", "walk", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "cookie", "word", "glow"] as const).map((id) => ({ id, col: 1 as const }))],
+  phone: ["today", "walk", "apps", "music", "chat", "speak", "goals", "glow", "word", "next", "cookie"],
 };
 export const within = (x: number, from: number, to: number) => Math.min(to, Math.max(from, Math.round(x)));
 

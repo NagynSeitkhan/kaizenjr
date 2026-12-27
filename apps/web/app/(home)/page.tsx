@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { AddBar } from "@/components/AddBar";
+import { BadgeCheck } from "@/components/Badges";
+import { Cold } from "@/components/Brutal";
 import { AppsToday } from "@/components/PhoneTime";
 import { ChatPanel } from "@/components/ChatPanel";
+import { CookieToday } from "@/components/Cookie";
 import { ComingUp } from "@/components/ComingUp";
 import { ExamGate } from "@/components/ExamGate";
 import { GlowToday } from "@/components/GlowUp";
@@ -36,6 +39,7 @@ import { getSave } from "@/lib/saves";
 import { getSleep, lastNight } from "@/lib/sleep";
 import { getSpeaking, speakingToday } from "@/lib/speaking";
 import { CHAT, readChat } from "@/lib/chat";
+import { COOKIE, readCookies } from "@/lib/cookies";
 import { hasSpotify } from "@/lib/spotify";
 import { readWalk, STEPS } from "@/lib/walk";
 import { readWords, WORDS_KEY } from "@/lib/words";
@@ -63,7 +67,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -91,6 +95,7 @@ export default async function DashboardPage({
     getSave(CHAT, readChat),
     getSave(LAYOUT, readLayout),
     getSave(APPS, readApps),
+    getSave(COOKIE, readCookies),
   ]);
   const today = dayKey(now);
   const night = lastNight(sleep, now);
@@ -137,8 +142,12 @@ export default async function DashboardPage({
       node: (
         <section className="panel next" aria-labelledby="nextH">
           <div className="panel-head">
-            <h2 id="nextH">Coming up</h2>
-            <Link href="/week">See the week</Link>
+            <h2 id="nextH">
+              <Cold>Coming up</Cold>
+            </h2>
+            <Link href="/week">
+              <Cold>See the week</Cold>
+            </Link>
           </div>
           <div className="panel-body">
             <p className="sub">{moodle.connected ? "Moodle and your own tasks, together" : "Your deadlines and tasks"}</p>
@@ -148,6 +157,7 @@ export default async function DashboardPage({
         </section>
       ),
     },
+    { id: "cookie", node: <CookieToday first={cookies} /> },
     { id: "word", node: <WordToday first={words} /> },
     { id: "glow", node: <GlowToday first={glow} /> },
   ];
@@ -164,6 +174,7 @@ export default async function DashboardPage({
         )}
         {recap && <NewYear recap={recap} preview={party} />}
         {moodle.stale && <MoodleRefresh />}
+        <BadgeCheck />
         {query ? (
           <section className="panel results" aria-labelledby="foundH">
             <div className="panel-head">

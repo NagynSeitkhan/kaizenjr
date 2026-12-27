@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useCold } from "@/components/Brutal";
 import { useDash } from "@/components/Dash";
 import { Avatar, memberOf, useFace, useMembers } from "@/components/Face";
 import { COLORS, nameOf } from "@/lib/chat";
@@ -108,6 +109,8 @@ const say = (now: Now | null) =>
 
 // Small, for the front page.
 export function MusicToday({ names }: { names: Record<string, string> }) {
+  const cold = useCold();
+  const { brutal } = useDash();
   const now = useNow(60);
   const { day } = useDash();
   const members = useMembers();
@@ -117,12 +120,12 @@ export function MusicToday({ names }: { names: Record<string, string> }) {
   return (
     <section className="panel music-today" aria-labelledby="musicH">
       <div className="panel-head">
-        <h2 id="musicH">Now playing</h2>
-        <Link href="/music">{sunday ? "It’s chart day" : "Dance floor"}</Link>
+        <h2 id="musicH">{cold("Now playing")}</h2>
+        <Link href="/music">{cold(sunday ? "It’s chart day" : "Dance floor")}</Link>
       </div>
       <div className="panel-body">
       {now && "song" in now ? <Playing now={now} /> : <p className="sub">{say(now)}</p>}
-      {said && (now.is === "playing" || now.is === "paused") && (
+      {said && !brutal && (now.is === "playing" || now.is === "paused") && (
         <p className="music-says">
           <Avatar member={memberOf(members, said.by)} />
           <span>
@@ -137,13 +140,13 @@ export function MusicToday({ names }: { names: Record<string, string> }) {
 
 export function MusicPage({ names }: { names: Record<string, string> }) {
   const now = useNow(30);
-  const { day } = useDash();
-  const said = now && now.is !== "off" ? reaction(now, day) : null;
+  const { day, brutal } = useDash();
+  const said = !brutal && now && now.is !== "off" ? reaction(now, day) : null;
   const text = say(now);
   return (
     <>
       <section className="panel dance" aria-labelledby="nowH">
-        <h2 id="nowH">{now?.is === "paused" ? "Freeze!" : "The dance floor"}</h2>
+        <h2 id="nowH">{now?.is === "paused" ? (brutal ? "Paused" : "Freeze!") : brutal ? "Now playing" : "The dance floor"}</h2>
         <Floor now={now} />
         {now && "song" in now && <Playing now={now} />}
         <div aria-live="polite">
@@ -164,6 +167,7 @@ export function MusicPage({ names }: { names: Record<string, string> }) {
 }
 
 function Tops({ names }: { names: Record<string, string> }) {
+  const { brutal } = useDash();
   const [range, setRange] = useState<Range>("short_term");
   const [tops, setTops] = useState<Partial<Record<Range, Top | "no">>>({});
   const [tries, setTries] = useState(0);
@@ -183,7 +187,7 @@ function Tops({ names }: { names: Record<string, string> }) {
   const month = tops.short_term;
   return (
     <>
-      {month && month !== "no" && month.songs.length >= 5 && <Countdown songs={month.songs.slice(0, 5)} names={names} />}
+      {!brutal && month && month !== "no" && month.songs.length >= 5 && <Countdown songs={month.songs.slice(0, 5)} names={names} />}
       <section className="panel" aria-labelledby="topH">
         <h2 id="topH">Your top songs</h2>
         <fieldset className="choice">

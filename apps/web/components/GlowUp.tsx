@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useCold } from "@/components/Brutal";
 import { useDash } from "@/components/Dash";
 import { Asks, useBias } from "@/components/Face";
 import { GLOW, glowed, glowOf, GLOWS, LONGEST, nextGlow, notYet, pieces, readGlow, type Glow, type GlowSave } from "@/lib/glow";
@@ -9,17 +10,18 @@ import { useSave, type Saved } from "@/lib/useSave";
 
 // On the front page, until today's is done.
 export function GlowToday({ first }: { first: Saved<GlowSave> }) {
+  const cold = useCold();
   const { day } = useDash();
   const next = nextGlow(first.value);
   if (!next || first.value.list.some((m) => m.day === day)) return null;
   return (
     <section className="panel glow-today" aria-labelledby="glowH">
-      <h2 id="glowH">Sentence glow-up</h2>
+      <h2 id="glowH">{cold("Sentence glow-up")}</h2>
       <div className="panel-body">
       <p className="boring">“{next.plain}”</p>
-      <p className="sub">So boring. Two minutes?</p>
+      <p className="sub">{cold("So boring. Two minutes?")}</p>
       <Link className="btn" href="/glow-up">
-        Make it better
+        {cold("Make it better")}
       </Link>
       </div>
     </section>

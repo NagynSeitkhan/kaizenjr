@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { Hide, useCold } from "@/components/Brutal";
+import { useDash } from "@/components/Dash";
 import { Menu } from "@/components/Menu";
 import { act } from "@/lib/act";
 import { doneHere, feed, newsStore, toast } from "@/lib/stage";
@@ -24,6 +26,9 @@ export interface Item {
 // "bare" is for the week, where the day is already the heading.
 export function ComingUp({ groups, bare }: { groups: { name: string; items: Item[] }[]; bare?: boolean }) {
   const router = useRouter();
+  const { cover } = useDash();
+  const cold = useCold();
+  const about = (text: string, item: Item) => (cover ? `${text}.` : `${text}: ${item.title}`); // no covered titles in messages
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const queue = useRef(Promise.resolve());
   const box = useRef<HTMLDivElement>(null);
@@ -62,7 +67,7 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
         for (const action of actions) await act(`/api/${item.type}/${item.id}/${action}`);
       } catch {
         failed?.();
-        toast(`Couldn't save that: ${item.title}. Check your internet and try again.`);
+        toast(`${about("Couldn't save that", item)}${cover ? "" : "."} Check your internet and try again.`);
       }
       router.refresh();
     });
@@ -103,7 +108,7 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
     const at = button.closest("li")?.querySelector(".name")?.getBoundingClientRect();
     if (at) feed({ text: item.title, left: at.left, top: at.top });
     // Finishing a repeating task already creates the next one, so there's no simple undo.
-    void takeAway(item, "complete", item.type === "tasks" && item.repeats ? null : [back], `Done: ${item.title}`);
+    void takeAway(item, "complete", item.type === "tasks" && item.repeats ? null : [back], about("Done", item));
   }
 
   function choices(item: Item): [string, () => void][] {
@@ -111,7 +116,7 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
       label,
       () => {
         send(item, [action]);
-        toast(`${text}: ${item.title}`);
+        toast(about(text, item));
       },
     ];
     const list: [string, () => void][] = [];
@@ -126,14 +131,14 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
       );
     // Restoring always turns reminders on, so turn them off again if they were.
     const back = item.notify === false ? ["restore", "toggle-notify"] : ["restore"];
-    list.push(["Delete", () => void takeAway(item, "delete", back, `Moved to trash: ${item.title}`)]);
+    list.push(["Delete", () => void takeAway(item, "delete", back, about("Moved to trash", item))]);
     return list;
   }
 
   const shown = groups.map((g) => ({ ...g, items: g.items.filter((i) => !gone.has(i.id)) })).filter((g) => g.items.length);
   return (
     <div ref={box}>
-      {!shown.length && !bare && <p className="empty">Nothing here. Enjoy it!</p>}
+      {!shown.length && !bare && <p className="empty">{cold("Nothing here. Enjoy it!")}</p>}
       {shown.map((g) => (
         <div key={g.name}>
           {!bare && <h3 className="day">{g.name}</h3>}
@@ -148,12 +153,14 @@ export function ComingUp({ groups, bare }: { groups: { name: string; items: Item
                   </i>
                 </button>
                 <div>
-                  <span className="name">{item.title}</span>
+                  <span className="name">
+                    <Hide>{item.title}</Hide>
+                  </span>
                   <span className="meta">
                     {item.color && <b className="course" style={{ background: item.color }} />}
                     {item.about}
                   </span>
-                  {item.note && <span className="meta">{item.note}</span>}
+                  {item.note && !cover && <span className="meta">{item.note}</span>}
                 </div>
                 <Menu about={item.title} items={choices(item)} />
               </li>

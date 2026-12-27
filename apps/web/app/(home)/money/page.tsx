@@ -1,3 +1,4 @@
+import { Cover } from "@/components/Brutal";
 import { MoneyPage } from "@/components/Money";
 import { Scene } from "@/components/Scene";
 import { CHAT, readChat } from "@/lib/chat";
@@ -13,7 +14,9 @@ export default async function Page() {
     <>
       <Scene title="Money" sub="Bun judges, nobody else sees it." />
       <main className="wrap stack">
-        <MoneyPage first={first} names={chat.value.names} phone={!!phone.pay} />
+        <Cover what="Money is covered.">
+          <MoneyPage first={first} names={chat.value.names} phone={!!phone.pay} />
+        </Cover>
       </main>
     </>
   );

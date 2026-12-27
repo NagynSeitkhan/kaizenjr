@@ -19,7 +19,7 @@ export default async function Page() {
           <section className="panel" aria-labelledby="offH">
             <h2 id="offH">The dance floor is empty</h2>
             <p>
-              Connect your Spotify once, and the squad dances to whatever you’re listening to. <Link href="/settings#spotify">Connect it in Settings</Link>.
+              Connect your Spotify once, and this page shows whatever you’re listening to. <Link href="/settings#spotify">Connect it in Settings</Link>.
             </p>
           </section>
         )}

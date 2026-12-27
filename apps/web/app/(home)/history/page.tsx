@@ -1,6 +1,7 @@
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime, USER_TIMEZONE } from "@course-dashboard/shared";
 import { Notice } from "@/components/Notice";
+import { Hide } from "@/components/Brutal";
 import { Scene } from "@/components/Scene";
 
 export const dynamic = "force-dynamic";
@@ -101,12 +102,18 @@ export default async function HistoryPage({
               {group.items.map((item) => (
                 <li key={`${item.type}:${item.id}`} className="item plain-item">
                   <div>
-                    <span className="name">{item.title}</span>
+                    <span className="name">
+                      <Hide>{item.title}</Hide>
+                    </span>
                     <span className="meta">
                       {item.courseColor && <b className="course" style={{ background: item.courseColor }} />}
                       {[item.type === "deadline" ? "Deadline" : "Task", item.courseName, `done ${formatUserDateTime(item.doneAt)}`].filter(Boolean).join(", ")}
                     </span>
-                    {item.context && <span className="meta">{item.context}</span>}
+                    {item.context && (
+                      <span className="meta">
+                        <Hide>{item.context}</Hide>
+                      </span>
+                    )}
                   </div>
                   <form method="POST" action={item.type === "deadline" ? `/api/deadlines/${item.id}/uncomplete` : `/api/tasks/${item.id}/reopen`}>
                     <button className="small" aria-label={`Not done: ${item.title}`}>

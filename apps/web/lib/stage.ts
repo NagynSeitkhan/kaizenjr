@@ -96,9 +96,10 @@ export const doneHere = new Set<string>(); // ticked on this page, so it isn't n
 export interface Message {
   text: string;
   undo?: () => void;
+  label?: string; // on the button, "Undo" without one
 }
 export const toastStore = store<Message | null>(null);
-export const toast = (text: string, undo?: () => void) => toastStore.set({ text, undo });
+export const toast = (text: string, undo?: () => void, label?: string) => toastStore.set({ text, undo, label });
 
 export interface Meal {
   text: string;

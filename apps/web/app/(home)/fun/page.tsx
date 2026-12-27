@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
+import { FunIndex } from "@/components/FunIndex";
 import { Scene } from "@/components/Scene";
 import { Sprite } from "@/components/Sprite";
+
+import { getLook } from "@/lib/look";
 
 export const dynamic = "force-dynamic";
 
@@ -128,6 +131,9 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "photobooth", href: "/photobooth", name: "Photobooth", about: "Four poses, one strip, like the ones in Seoul", icon: <Sprite art="strip" /> },
+  { file: "badges", href: "/badges", name: "Secret badges", about: "Hidden badges. You find them by living your life", icon: <Sprite art="medal" /> },
+  { file: "patch-notes", href: "/patch-notes", name: "Patch notes", about: "What changed on the dashboard, told like a game update", icon: <Sprite art="scroll" /> },
   { file: "wrapped", href: "/wrapped", name: "Sunday Wrapped", about: "Your week as a story: sleep, steps, tasks and words", icon: <Sprite art="stars" /> },
   { file: "phone-time", href: "/phone-time", name: "Phone time", about: "How often you open Instagram and friends. Violet judges", icon: <Sprite art="apps" /> },
   { file: "music", href: "/music", name: "Music", about: "The squad dances to your Spotify and counts down your top five", icon: <Sprite art="vinyl" /> },
@@ -148,7 +154,17 @@ const NEW: typeof PAGES = [
   { file: "words", href: "/words", name: "Words", about: "A useful IELTS word a day, and your sentences", icon: <Sprite item="dictionary" /> },
 ];
 
-export default function FunPage() {
+export default async function FunPage() {
+  const { look } = await getLook();
+  if (look === "brutal")
+    return (
+      <>
+        <Scene title="Fun" sub="Breaks count too." />
+        <main className="wrap">
+          <FunIndex pages={[...NEW, ...PAGES].map(({ file, href, name, about }) => ({ href: href ?? `/fun/${file}.html`, name, about }))} />
+        </main>
+      </>
+    );
   return (
     <>
       <Scene title="Fun" sub="Breaks count too." />

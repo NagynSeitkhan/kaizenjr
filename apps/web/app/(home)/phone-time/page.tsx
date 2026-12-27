@@ -1,3 +1,4 @@
+import { Cover } from "@/components/Brutal";
 import { PhoneTimePage } from "@/components/PhoneTime";
 import { Scene } from "@/components/Scene";
 import { APPS, readApps } from "@/lib/apps";
@@ -12,7 +13,9 @@ export default async function Page() {
     <>
       <Scene title="Phone time" sub="Sunny counts. Violet judges." />
       <main className="wrap stack">
-        <PhoneTimePage first={first} names={chat.value.names} />
+        <Cover what="Phone time is covered.">
+          <PhoneTimePage first={first} names={chat.value.names} />
+        </Cover>
       </main>
     </>
   );

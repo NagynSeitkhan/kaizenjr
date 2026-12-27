@@ -234,7 +234,9 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
         result = {};
         let hint = "";
         if (tall) {
-          const high = within(start.height + dy, LOW, HIGH);
+          // From where its top is now: the boxes above change their height too when the
+          // columns do, and the corner should stay under your finger.
+          const high = within(m.clientY - box.getBoundingClientRect().top + start.bottom - e.clientY, LOW, HIGH);
           result.high = Math.abs(high - natural) < 14 ? null : high; // back to its own height
           hint = result.high === null ? "Fits what’s inside" : "";
         }

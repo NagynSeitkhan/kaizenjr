@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime as formatDate } from "@course-dashboard/shared";
+import { BrutalPanel } from "@/components/Brutal";
 import { LookThumb } from "@/components/LookThumb";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
@@ -84,8 +85,10 @@ export default async function SettingsPage({
             The sky follows the real sun, moon and weather in Astana (<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>). You can also <a href="/fun/habit-pet.html#change">change your pet</a>, set <a href="/fun/habit-pet.html#bed">a bedtime</a>, or{" "}
             <a href="/dressing-room">dress everyone up</a>.
           </p>
+          <p className="sub">Brutal is for showing off: no squad anywhere, until someone holds the header for 2 seconds.</p>
         </section>
 
+        <BrutalPanel />
         <div className="settings">
           <SoundPanel />
 

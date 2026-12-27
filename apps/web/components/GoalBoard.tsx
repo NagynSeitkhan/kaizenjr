@@ -35,7 +35,7 @@ export function GoalBoard({ first, month }: { first: SavedBoard; month: string }
             <h2>{board.list.length ? "Add another goal" : "What do you want from 2027?"}</h2>
           </label>
           <p className="sub">
-            {board.list.length ? `Room for ${left} more.` : "Pick 3 to 5. At the end of every month the squad asks how each one is going."}
+            {board.list.length ? `Room for ${left} more.` : "Pick 3 to 5. At the end of every month you’ll be asked how each one is going."}
           </p>
           <div className="new-note-end">
             <input id="goal" className="field" value={text} onChange={(e) => setText(e.target.value)} maxLength={140} placeholder="Like: read 12 books" autoComplete="off" />

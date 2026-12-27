@@ -1,0 +1,71 @@
+// The brutal look has nobody cute in it. Pages keep their normal words in the code,
+// and this says what they turn into. Words that aren't here stay as they are.
+export const COLD: Record<string, string> = {
+  // The menu
+  Today: "Status",
+  Week: "Schedule",
+  Notes: "Files",
+  Fun: "Index",
+  History: "Archive",
+  Settings: "Control",
+  // Titles and the line under them
+  "Next 7 days": "Schedule",
+  "Ideas, links, anything.": "Nothing on file.",
+  "Breaks count too.": "All systems.",
+  "Everything you finished.": "Completed work.",
+  "Looks, connections and your data.": "All switches.",
+  "Squad chat": "Reports",
+  "They saw everything.": "Six units. No small talk.",
+  "Walk to Seoul": "Astana to Seoul",
+  "Phone time": "Screen exposure",
+  "Sunny counts. Violet judges.": "Monitored at all times.",
+  "Bun judges, nobody else sees it.": "Restricted file.",
+  "Everything we counted.": "The facts.",
+  "Sunday Wrapped": "Weekly report",
+  "Your week, with commentary.": "Every Sunday at 18:00.",
+  "Sentence glow-up": "Sentence upgrade",
+  "2027 board": "2027 targets",
+  Mailbox: "Messages",
+  "Four pictures. No second chances. Okay, some.": "Four pictures.",
+  "Patch notes": "Changelog",
+  "Everything we changed, and who to blame.": "Every change, on record.",
+  "Secret badges": "Achievements",
+  "You can’t look for them. Well, you can try.": "Awarded without warning.",
+  "Old fortunes": "Past forecasts",
+  "Bun bakes them. Nobody checks them.": "Accuracy is under review.",
+  "You walk, they come along.": "Every step is counted.",
+  // Boxes on the front page
+  "Your habits for today": "Orders for today",
+  "Coming up": "Incoming",
+  "See the week": "Full schedule",
+  "Speaking today": "Voice check",
+  "Word of the day": "Word",
+  "Now playing": "Audio",
+  "Dance floor": "Open",
+  "It’s chart day": "Chart day",
+  "So boring. Two minutes?": "Below standard. Fix it in two minutes.",
+  "Make it better": "Upgrade it",
+  "Your week is Wrapped": "The weekly report is ready",
+  "Sleep, steps, tasks, and a title you didn’t ask for.": "Seven days, measured.",
+  "Bun’s fortune cookie": "Forecast",
+  "Nothing here. Enjoy it!": "Nothing incoming.",
+  // The list of pages
+  "Study pet": "Study plan",
+  "The IELTS plan, with a pet that grows when you do it": "The IELTS plan, day by day",
+  "Your week as a story: sleep, steps, tasks and words": "Seven days, measured",
+  "How often you open Instagram and friends. Violet judges": "Every app, every open",
+  "The squad dances to your Spotify and counts down your top five": "What is playing, and the top five",
+  "Your steps move the squad from Astana to Seoul": "On foot, one day at a time",
+  "What you bought, judged by a bunny, with a Wrapped every month": "What was bought, and when",
+  "Food, laundry, friends. The squad waits with you": "Counts down. Does not negotiate",
+  "The six of them talk about your day": "Six units report on the day",
+  "3 to 5 goals, and the squad asks about them once a month": "3 to 5 goals, checked monthly",
+  "What changed on the dashboard, told like a game update": "Every change, on record",
+  "Hidden badges. You find them by living your life": "Awarded without warning",
+};
+export const cold = (text: string) => COLD[text] ?? text;
+
+// Pages that are about the squad itself. In the brutal look they wait behind
+// "Restricted", and when you open one everyone is there, only without color.
+export const CUTE = ["/room", "/claw", "/karaoke", "/lightsticks", "/fancam", "/dressing-room", "/fan-call", "/talk-show", "/mail", "/shelf", "/photobooth"];
+export const isCute = (path: string) => CUTE.includes(path) || path.startsWith("/fun/habit-pet");

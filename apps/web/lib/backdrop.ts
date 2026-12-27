@@ -156,7 +156,22 @@ function clouds(look: Look, night: boolean, much: number, sun: Sun) {
 
 const NOON: Sun = { up: 10, across: 0, moon: 0.5 };
 // "clouds" is null while the weather isn't known.
+// Only for the small picture in Settings. The real lines move (components/Brutal.tsx).
+function lines(): string {
+  let o = `<path d="M0 0H460V300H0Z" fill="#0a0a0a"/>`;
+  for (let i = 0; i < 13; i++) {
+    let d = "";
+    for (let x = 0; x <= 460; x += 8) {
+      const near = Math.exp(-(((x - 285) / 85) ** 2));
+      d += `${x ? "L" : "M"}${x} ${(100 + i * 15 - near * (Math.abs(Math.sin(x * 0.04 + i * 1.7)) * 0.6 + Math.abs(Math.sin(x * 0.09 - i * 2.3)) * 0.4) ** 1.7 * 105).toFixed(1)}`;
+    }
+    o += `<path d="${d}V310H0Z" fill="#0a0a0a" stroke="${i === 8 ? "#ff2a1f" : "#fff"}" stroke-width="${i === 8 ? 6 : 3}"/>`;
+  }
+  return o;
+}
+
 export function backdrop(look: Look, night: boolean, { snow = false, stage = false, clouds: much = null, sun = NOON }: { snow?: boolean; stage?: boolean; clouds?: number | null; sun?: Sun } = {}): string {
+  if (look === "brutal") return lines();
   if (look === "concert" || stage) return concert();
   // Hills get a white edge: the same shape in white, just behind and a bit higher.
   const hill = (d: string, color: string) => (snow ? `<path d="${d}" fill="#fff" transform="translate(0 -9)"/>` : "") + `<path d="${d}" fill="${color}"/>`;
@@ -218,7 +233,7 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
 
 // One piece of what flies around when everything for today is done.
 export function confetti(look: Look, i: number): string {
-  const colors = { pixel: ["#ff4f9e", "#1fa2e6", "#4fb53c", "#ffd45c"], bunny: ["#ff9dbb", "#fff", "#8fd6b4"], garden: ["#6cc283", "#ffd45c", "#f0567f"], concert: ["#ff8fd0", "#7fe3ff", "#ffe66b", "#fff"], y2k: ["#fff", "#ff8ac6", "#a9b0f4", "#c9f26b"] }[look];
+  const colors = { brutal: ["#ff2a1f", "#fff", "#8a8a86", "#0a0a0a"], pixel: ["#ff4f9e", "#1fa2e6", "#4fb53c", "#ffd45c"], bunny: ["#ff9dbb", "#fff", "#8fd6b4"], garden: ["#6cc283", "#ffd45c", "#f0567f"], concert: ["#ff8fd0", "#7fe3ff", "#ffe66b", "#fff"], y2k: ["#fff", "#ff8ac6", "#a9b0f4", "#c9f26b"] }[look];
   const c = colors[i % colors.length];
   if (look === "pixel") return fill(bitmap(i % 2 ? HEART : STAR, 0, 0, 3), c);
   if (look === "bunny")

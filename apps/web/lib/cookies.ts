@@ -1,0 +1,160 @@
+// Bun's fortune cookies: one a day, very specific and never about the exam or money.
+// No database in here, the browser uses it too.
+export const COOKIE = "cookie"; // its row in FunSave
+
+export const FORTUNES = [
+  "Today a door will say “push”. You will pull. So will the next person.",
+  "Someone will say “long time no see” and you will not know who it is until Thursday.",
+  "The next song that starts by itself will be the right one.",
+  "You will find a pen. It will work. Treat this as a sign.",
+  "A cat will look at you as if you owe it something. You do.",
+  "Your next elevator will already be there. Enjoy it, this happens four times a year.",
+  "You will say “you too” to a waiter. He will think about it as well.",
+  "Something you lost is in the pocket you checked twice.",
+  "Between 4 and 5 PM, a snack will find you. Do not run.",
+  "Someone near you is about to tell you a dream. Be strong.",
+  "The shorter line will become the longer line the moment you join it.",
+  "You will laugh at something in public and have to explain nothing.",
+  "A sock will leave you this week. It has been planning this for a while.",
+  "Your tea will be the right temperature for exactly 40 seconds. Be ready.",
+  "Today you will be someone’s “I saw a person with a really cool coat”.",
+  "A stranger’s dog will prefer you. Keep this quiet.",
+  "You will open the fridge three times. On the third time there will be something.",
+  "The next person who calls you could have written it.",
+  "You will remember the name of that actor at 11:40 PM.",
+  "A small child will stare at you. You will lose.",
+  "Today your shoelace stays tied. You are free.",
+  "Someone will use your joke. It will go better for them.",
+  "Your charger will only work at one angle. You already know the angle.",
+  "You will walk into a room and forget why. The room will be glad to see you.",
+  "A bus will come exactly when you stop looking.",
+  "The number 7 will be important today. Not to you, but it will be important.",
+  "Someone has just changed their mind about you. It went up.",
+  "You will take a photo today and look at it again in 2031.",
+  "Your umbrella knows something about tomorrow.",
+  "Today, the last piece is yours. Take it before anyone says “no, you”.",
+  "A notification will make you smile. The one after it will be an app update.",
+  "You will hear your name and it will be for someone else.",
+  "There is a coin under something heavy in your home. It is not worth it.",
+  "Somebody is wearing the same socks as you right now. You would get along.",
+  "Your next yawn will travel at least six people.",
+  "Today you will find out how to spell a word you have been avoiding for years.",
+  "The microwave will reach 1 second and you will stop it. A clean victory.",
+  "You will be early. Do not get used to it.",
+  "A pigeon will not move for you. Respect it.",
+  "The blanket will be on the correct side on the first try.",
+  "Someone is about to send you a video that is 40 seconds too long.",
+  "A plan will be cancelled and everyone will be secretly happy.",
+  "You will think of the perfect answer while brushing your teeth. Say it anyway.",
+  "Your next sneeze will come alone. Unusual. Stay careful.",
+  "Tonight a pillow has a cold side. It is saving it for you.",
+  "You will hold a door for someone who is a little too far away. They will run. You will both be sorry.",
+  "Something orange will bring you luck. This has nothing to do with who bakes these.",
+  "You will win a small argument with a machine.",
+  "The Wi-Fi will be fine. It just wants to be asked nicely.",
+  "Today your hair makes its own decisions. Two of them are good.",
+  "You will find a photo from 2019 and defend that haircut.",
+  "An old song will know more words of you than you know of it.",
+  "The next cloud you look at will look like a rabbit. If it doesn’t, look longer.",
+  "You will save something for later. This time later will come.",
+  "Somebody will ask “are you listening?” at the only moment you were.",
+  "A chair will be warmer than it should be.",
+  "Your left pocket is the lucky one until Sunday.",
+  "You will get the good seat. You will know which one it is.",
+  "Someone will say “quick question”. Sit down.",
+  "A pocket you haven’t opened since last winter has news.",
+  "You will drop your phone. It will land on its back and live.",
+  "Today you will be understood on the first try. Speak slowly, enjoy it.",
+  "The number of dumplings will be right.",
+  "Something will arrive two days early. It may be you.",
+  "Your next cup of tea was already decided. By whom, we can’t say.",
+  "You will see the same person twice in one day. They are wondering about you too.",
+  "A button will fall off something. It was time.",
+  "Someone will finally laugh at the thing you say every winter.",
+  "You will find the end of the tape without a fingernail. Tell people.",
+  "Your next step will be a normal one. The one after it, watch the ice.",
+  "A compliment is on its way. It took the long road.",
+  "You will hear a word today for the first time, then four more times before Friday.",
+  "Today the volume will be right without touching it.",
+  "Someone left the last cookie for you. This is it.",
+  "You will fold something perfectly and nobody will be there.",
+  "The sticker will come off in one piece.",
+  "A stranger will know the way. You will nod and not remember it.",
+  "Today you’ll be brave for about nine seconds. Nine is enough.",
+  "Something in your bag has been there since spring. It has feelings now.",
+  "Your handwriting will look good for one whole line.",
+  "The next red light will be short. The person next to you will not deserve it.",
+  "You will make someone’s day and never find out.",
+  "You will be offered a sticker. Accept it. Never refuse a sticker.",
+  "Today you will zip your jacket on the first try, in front of witnesses.",
+  "Your phone is at 34%. Or it will be. It’s about the journey.",
+  "You will almost say something, then not say it, and be right.",
+  "The moon will be out. It isn’t doing anything special, it just hopes you look.",
+  "Someone will copy your order. You have influence.",
+  "An apple will be louder than you wanted.",
+  "You will wake up one minute before the alarm and feel very powerful.",
+  "Two of your friends are about to discover that they know each other.",
+  "The word on the tip of your tongue is “colander”.",
+  "Today you’ll guess the time without looking, and miss by three minutes. Impressive.",
+  "Your shadow looks good today. Nobody ever says that.",
+  "A tiny spoon will come into your life.",
+  "You will press “close door” and it will work. Tell no one, they won’t believe it.",
+  "A smell will take you back to when you were nine.",
+  "You will recognize someone by the way they walk.",
+  "The next chocolate will not have a nut in it, or it will, whichever you want.",
+  "Today you’ll be the calm one. Someone has to, and you’re dressed for it.",
+  "You will learn one fact about octopuses. You will tell it to at least two people.",
+  "There will be exactly enough milk.",
+  "Something will be easier than you feared and shorter than you planned.",
+  "You will choose the squeaky chair. Make it part of your personality.",
+  "Someone will say “remember when” and you will, actually.",
+  "Your favorite cup is clean. Go now.",
+  "A leaf, a feather or a receipt will follow you for a while. Let it.",
+  "You will be asked for directions by someone more local than you.",
+  "Today the first pancake is the good one.",
+  "Something you made will be used by someone you’ll never meet.",
+  "The light will turn green the moment you believe in it.",
+  "You will scroll past the thing you were looking for. Go back three.",
+  "You will clap once, and the timing will be perfect.",
+  "Someone’s “five minutes” will be eleven.",
+  "Your next nap will be 14 minutes long and change everything.",
+  "Today you will meet a very serious sparrow.",
+  "The sleeve will get wet. You will wash your hands anyway, because you are strong.",
+  "You will find two matching things that were never a pair.",
+  "The joke you don’t get will come to you tomorrow, on the stairs.",
+  "Someone is saving a seat for you, and pretending it’s for a bag.",
+  "You will say goodbye and then walk in the same direction. Tie your shoe. It works.",
+  "A very old message is about to become funny.",
+  "Today you’ll be right about the weather. Mention it twice, not three times.",
+  "The universe has seen your list. It is doing number four for you.",
+  "This cookie was broken before you opened it. So nothing here is your fault.",
+];
+
+// Mixed up, but always in the same way: 47 shares nothing with the number of cookies.
+const N = FORTUNES.length;
+export const fortuneAt = (i: number) => (i * 47 + 11) % N;
+
+export interface Cracked {
+  n: number; // which fortune
+  day: string;
+  true?: true; // it really happened
+}
+export interface CookieSave {
+  v: 1;
+  list: Cracked[];
+}
+export function readCookies(x: unknown): CookieSave {
+  const list = (x as Partial<CookieSave> | null)?.list;
+  const seen = new Set<string>();
+  return {
+    v: 1,
+    list: (Array.isArray(list) ? list : [])
+      .filter((c) => c && Number.isInteger(c.n) && c.n >= 0 && c.n < N && /^\d{4}-\d\d-\d\d$/.test(c.day) && !seen.has(c.day) && seen.add(c.day))
+      .map((c) => ({ n: c.n, day: c.day, ...(c.true && { true: true as const }) })),
+  };
+}
+export const crack = (day: string) => (s: CookieSave): CookieSave => (s.list.some((c) => c.day === day) ? s : { v: 1, list: [...s.list, { n: fortuneAt(s.list.length), day }] });
+export const cameTrue = (day: string) => (s: CookieSave): CookieSave => ({
+  v: 1,
+  list: s.list.map((c) => (c.day !== day ? c : c.true ? { n: c.n, day } : { ...c, true: true })),
+});

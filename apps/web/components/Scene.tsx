@@ -4,12 +4,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArtPet, type ArtHandle } from "@/components/ArtPet";
+import { Clock, Lines, TADA, Ticker } from "@/components/Brutal";
 import { Back, parentOf } from "@/components/Back";
 import { useDash } from "@/components/Dash";
 import { MailButton } from "@/components/Mailbox";
 import { useBias } from "@/components/Face";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
+import { cold } from "@/lib/brutal";
 import { SoundButton } from "@/components/Sounds";
 import { StickerButton } from "@/components/Stickers";
 import { Road } from "@/components/Timers";
@@ -76,6 +78,7 @@ export function Sky({ stage }: { stage?: boolean }) {
   // It only snows or rains here when it does outside. The petals in spring are just for fun.
   const falls = weather?.falls ?? (season === "blossom" ? "blossom" : null);
   const indoors = !picture && (stage || look === "concert"); // no weather in there
+  if (look === "brutal") return <Lines />;
   return (
     <>
       {picture ? (
@@ -163,7 +166,8 @@ export function Scene({
       : cheer
         ? CHEERS[round % CHEERS.length]
         : (kind ?? (newYear ? wish : (pet?.line ?? ""))));
-  const stage = !picture && look !== "concert" && (pet ? !!pet.wear.stage : stageBefore);
+  const brutal = look === "brutal";
+  const stage = !picture && look !== "concert" && !brutal && (pet ? !!pet.wear.stage : stageBefore);
 
   const still = useRef(true);
   still.current = !!sleeping || !!cheer;
@@ -319,6 +323,26 @@ export function Scene({
     return () => clearTimeout(t);
   }, [rested, own, day]);
 
+  // After the brutal look, everyone is awake and very happy.
+  const jump = useRef(() => {});
+  jump.current = () => {
+        setAwake(true);
+        say("Surprise!!!", 7000);
+        party();
+        play("party");
+        art.current?.cheer();
+        if (!calm()) button.current?.animate([{ transform: "translateY(110%)" }, { transform: "translateY(-14%) scale(.97, 1.05)", offset: 0.6 }, { transform: "scale(1.05, .92)", offset: 0.8 }, { transform: "none" }], { duration: 900, easing: "ease-out" });
+  };
+  useEffect(() => {
+    let t = 0;
+    const tada = () => void (t = window.setTimeout(() => jump.current(), 500));
+    window.addEventListener(TADA, tada);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener(TADA, tada);
+    };
+  }, []);
+
   // The eyes follow the mouse.
   useEffect(() => {
     const look = (e: PointerEvent) => {
@@ -360,14 +384,14 @@ export function Scene({
         <nav aria-label="Pages">
           {PAGES.map(([href, name]) => (
             <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
-              {name}
+              {brutal ? cold(name) : name}
             </Link>
           ))}
         </nav>
         {title && !tall && (
           <div className="top-left">
             <Back {...(back ?? parentOf(path))} />
-            <StickerButton />
+            {!brutal && <StickerButton />}
           </div>
         )}
         {!title && (
@@ -378,19 +402,33 @@ export function Scene({
                 <span> in Astana</span>
               </a>
             )}
-            {mail !== undefined && <MailButton waiting={mail} />}
+            {mail !== undefined && !brutal && <MailButton waiting={mail} />}
             <span className="corner-pair">
               <SoundButton />
-              <StickerButton />
+              {!brutal && <StickerButton />}
             </span>
           </div>
         )}
         <div className="hello">
-          <h1>{title ?? date}</h1>
-          <p>{title ? sub : pet?.facts}</p>
-
+          {brutal ? (
+            <>
+              <h1>{title ? cold(title) : date.split(", ")[0]}</h1>
+              {title ? (
+                <p>{sub && cold(sub)}</p>
+              ) : (
+                <p>
+                  {date.split(", ")[1]} <Clock />
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <h1>{title ?? date}</h1>
+              <p>{title ? sub : pet?.facts}</p>
+            </>
+          )}
         </div>
-        {pet && (
+        {pet && !brutal && (
           <>
             <p className="bubble" key={words}>
               {words}
@@ -475,6 +513,7 @@ export function Scene({
         )}
       </div>
     </header>
+    {brutal && !title && <Ticker />}
     <Road />
     </>
   );

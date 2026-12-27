@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Cover, useCold } from "@/components/Brutal";
 import { useDash } from "@/components/Dash";
 import { Asks, memberOf, useMembers } from "@/components/Face";
 import { APPS, comment, LIMITS, minutes, NAMES, readApps, rowsOf, setLimit, times, type App, type AppSave } from "@/lib/apps";
@@ -10,10 +11,11 @@ import { useSave, type Saved } from "@/lib/useSave";
 const moveDay = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
 function Said({ s, day, names }: { s: AppSave; day: string; names: Record<string, string> }) {
+  const { brutal } = useDash();
   const members = useMembers();
   const line = comment(s, day);
   const who = line && memberOf(members, line.by);
-  return line && who ? (
+  return line && who && !brutal ? (
     <Asks who={who.who}>
       <b>{nameOf({ names }, who.n)}:</b> {line.text}
     </Asks>
@@ -49,15 +51,18 @@ function Rows({ s, day }: { s: AppSave; day: string }) {
 export function AppsToday({ first, names }: { first: Saved<AppSave>; names: Record<string, string> }) {
   const { value: s } = useSave(APPS, readApps, first);
   const { day } = useDash();
+  const cold = useCold();
   return (
     <section className="panel apps-today" aria-labelledby="appsH">
       <div className="panel-head">
-        <h2 id="appsH">Phone time</h2>
+        <h2 id="appsH">{cold("Phone time")}</h2>
         <Link href="/phone-time">See the week</Link>
       </div>
       <div className="panel-body">
-        <Rows s={s} day={day} />
-        <Said s={s} day={day} names={names} />
+        <Cover line what="Show today">
+          <Rows s={s} day={day} />
+          <Said s={s} day={day} names={names} />
+        </Cover>
       </div>
     </section>
   );
@@ -65,7 +70,7 @@ export function AppsToday({ first, names }: { first: Saved<AppSave>; names: Reco
 
 export function PhoneTimePage({ first, names }: { first: Saved<AppSave>; names: Record<string, string> }) {
   const { value: s, change, problem } = useSave(APPS, readApps, first);
-  const { day } = useDash();
+  const { day, brutal } = useDash();
   const week = Array.from({ length: 7 }, (_, i) => moveDay(day, i - 6)).map((d) => {
     const rows = rowsOf(s.days[d]);
     return { day: d, n: rows.reduce((a, r) => a + r.n, 0), secs: rows.reduce((a, r) => a + r.secs, 0), known: !!s.days[d] };
@@ -115,7 +120,7 @@ export function PhoneTimePage({ first, names }: { first: Saved<AppSave>; names: 
       </section>
       <section className="panel" aria-labelledby="limitH">
         <h2 id="limitH">Limits</h2>
-        <p className="sub">Only if you want one. After it the squad gets dramatic. Nothing gets blocked.</p>
+        <p className="sub">{brutal ? "Only if you want one. Nothing gets blocked." : "Only if you want one. After it the squad gets dramatic. Nothing gets blocked."}</p>
         <ul className="app-limits">
           {used.map((app) => (
             <li key={app}>

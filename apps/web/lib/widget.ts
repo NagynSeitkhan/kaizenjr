@@ -13,6 +13,7 @@ const COLORS: Record<Look, { back: string; ink: string; mute: string; accent: st
   bunny: { back: "#24346f", ink: "#ffffff", mute: "#c3d0ff", accent: "#ff9dbb" },
   garden: { back: "#47272f", ink: "#fff2f5", mute: "#e3c3cc", accent: "#ffd45c" },
   concert: { back: "#0e1346", ink: "#ffffff", mute: "#bcc6f4", accent: "#7fe3ff" },
+  brutal: { back: "#0a0a0a", ink: "#ffffff", mute: "#b0b0ad", accent: "#ff3b30" },
   y2k: { back: "#1f2069", ink: "#ffffff", mute: "#c5c9ff", accent: "#ff9ad0" },
 };
 

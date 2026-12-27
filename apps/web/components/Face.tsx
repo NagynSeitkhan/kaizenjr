@@ -11,8 +11,10 @@ export const useArt = () => useSyncExternalStore(artStore.subscribe, artStore.ge
 // One member of the squad or of your own picture. Nobody when the pet is alone.
 export function useFace(who: string | undefined): ReactNode {
   const pet = usePet();
+  const { brutal } = useDash();
   const src = useArt().find((c) => c.id === who)?.src;
   const face = who ? pet?.faces[who] : undefined;
+  if (brutal) return null;
   // eslint-disable-next-line @next/next/no-img-element
   if (src) return <img src={src} alt="" />;
   if (face) return <svg className="asker" viewBox="-120 -248 240 262" aria-hidden="true" dangerouslySetInnerHTML={{ __html: face }} />;

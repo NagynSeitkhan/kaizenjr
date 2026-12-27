@@ -1,6 +1,7 @@
 import { prisma } from "@course-dashboard/db";
 import { formatUserDateTime } from "@course-dashboard/shared";
 import { Notice } from "@/components/Notice";
+import { Hide } from "@/components/Brutal";
 import { Scene } from "@/components/Scene";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,9 @@ export default async function TrashPage({
               {list.items.map((item) => (
                 <li key={item.id} className="item plain-item">
                   <div>
-                    <span className="name">{item.title}</span>
+                    <span className="name">
+                      <Hide>{item.title}</Hide>
+                    </span>
                     <span className="meta">Deleted {formatUserDateTime(item.deletedAt)}</span>
                   </div>
                   <div className="pair">
