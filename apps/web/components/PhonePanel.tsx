@@ -54,15 +54,16 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
           </details>
           <details className="fold">
             <summary>Set up steps</summary>
-            <p className="sub">The iPhone keeps health data closed while it’s locked. So it sends your steps when you open an app you use a lot, like Telegram.</p>
+            <p className="sub">The iPhone keeps health data closed while it’s locked. So it sends your steps when you open an app you use a lot, like Instagram.</p>
             <ol className="steps">
               <li>Open this page on your iPhone and copy the link.</li>
-              <li>In the Shortcuts app, open Automation, tap the plus and choose App. Pick one or two apps you open every evening, “Is Opened”, and “Run Immediately”.</li>
-              <li>Add the action “Find Health Samples”. Set Type to Steps and Start Date to “is today”. Leave the limit off.</li>
+              <li>In the Shortcuts app, make a new shortcut and add “Find Health Samples”. Set Type to Steps and Start Date to “is today”. Leave the limit off.</li>
               <li>Add “Calculate Statistics” and set it to Sum. It should take the health samples by itself.</li>
               <li>Add “Get Contents of URL” and paste the link. Tap the small arrow, set Method to POST and Request Body to JSON.</li>
-              <li>Add a new field of the kind Text. Its key is <b>steps</b>, and its value is the result of the sum (“Statistics”).</li>
-              <li>Tap play once to try it, and allow it to read your steps. If you have an Apple Watch too, compare the number with the Health app: if it’s much too high, add the filter “Source” and pick only one of them.</li>
+              <li>Add a new field of the kind Text. Its key is <b>steps</b>. For its value tap the word Text, then “Select Variable” above the keyboard, and pick the result of the sum.</li>
+              <li>Tap play to try it, and allow it to read your steps. It should answer with your number.</li>
+              <li>Now it needs something that starts it. Tap Automation in the shortcut and choose App, the app you use a lot, and “Is Opened”. The first block should say “When Instagram is Opened”. If you see “Confirm Before Run”, turn it off. Before iOS 27 this is in the Automation tab: tap the plus, choose App and “Run Immediately”, and pick your shortcut.</li>
+              <li>Close that app, wait a minute and open it again. The time next to Steps on this page should be new. If you have an Apple Watch too, compare the number with the Health app: if it’s much too high, add the filter “Source” and pick only one of them.</li>
             </ol>
             <div className="row">
               <PhoneLink secret={key} what="steps">
@@ -75,9 +76,9 @@ export function PhonePanel({ phone, bedtime }: { phone: { key: string | null; sl
             <p className="sub">This works for cards in your Wallet, when you pay with your iPhone. QR payments and transfers don’t come through, so write those on the Money page.</p>
             <ol className="steps">
               <li>Open this page on your iPhone and copy the link.</li>
-              <li>In the Shortcuts app, open Automation, tap the plus and choose Transaction (or Wallet). Pick your cards, and “Run Immediately”.</li>
+              <li>In the Shortcuts app, open Automation, tap the plus and choose Wallet (it was called Transaction before). Pick your cards. If you see “Confirm Before Run”, turn it off, and if you see “Run Immediately”, choose it. Then make a new shortcut there.</li>
               <li>Add “Get Contents of URL” and paste the link. Tap the small arrow, set Method to POST and Request Body to JSON.</li>
-              <li>Add a new field of the kind Text. Its key is <b>amount</b>. For its value pick “Shortcut Input”, tap it and choose Amount.</li>
+              <li>Add a new field of the kind Text. Its key is <b>amount</b>. For its value tap the word Text, pick “Shortcut Input” above the keyboard, then tap it and choose Amount.</li>
               <li>Add a second one. Its key is <b>shop</b>, and its value is “Shortcut Input” with Merchant.</li>
               <li>Save it and buy something small. Then look at the Money page.</li>
             </ol>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { dayKey } from "@/lib/items";
 import { listChanged } from "@/lib/live";
 import { heardFrom, isPhone, justHeard } from "@/lib/phone";
-import { addPayment, addSteps, Sorry } from "@/lib/phoneNews";
+import { addPayment, addSteps, Sorry, stepsIn } from "@/lib/phoneNews";
 import { fellAsleep, wokeUp } from "@/lib/sleep";
 import { widgetFacts } from "@/lib/widget";
 
@@ -40,8 +40,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ key
     return say("Set Request Body to JSON and add the fields.", 400);
   }
   try {
-    // Opening an app sends the steps, which can be a hundred times a day. Most of those don't need the database.
-    const known = what === "steps" ? await justHeard("steps") : null;
+    // Opening an app sends the steps, which can be twice in a few seconds. The same number again doesn't need the database.
+    const known = what === "steps" ? await justHeard("steps", stepsIn(body)) : null;
     if (known) return say(known);
     const said = await (what === "steps" ? addSteps : addPayment)(body, Date.now());
     await heardFrom(what, said);

@@ -45,11 +45,13 @@ export async function heardFrom(what: Heard["what"], said: string) {
   await save(`${HEARD}-${what}`, JSON.stringify({ what, at: new Date().toISOString(), said }));
   if (what === "steps") revalidateTag(HEARD);
 }
-// What it said last, if that's only a few minutes ago. From the cache, so asking costs nothing.
-const QUIET = 10 * 60 * 1000;
+// What it said last, if that's less than a minute ago and there's nothing new. From the cache, so asking costs nothing.
+const QUIET = 60 * 1000;
 const lastSteps = unstable_cache(async () => (await prisma.setting.findUnique({ where: { key: `${HEARD}-steps` } }))?.value ?? null, [HEARD], { tags: [HEARD] });
-export async function justHeard(what: "steps"): Promise<string | null> {
+export async function justHeard(what: "steps", steps: number | null): Promise<string | null> {
   const last: Heard | null = JSON.parse((await lastSteps()) ?? "null");
   const ago = last && last.what === what ? Date.now() - Date.parse(last.at) : Infinity;
-  return last && ago >= 0 && ago < QUIET && /^[\d,]+ steps today/.test(last.said) && dayKey(new Date(last.at)) === dayKey(new Date()) ? last.said : null;
+  if (!last || steps === null || ago < 0 || ago > QUIET || dayKey(new Date(last.at)) !== dayKey(new Date())) return null;
+  const known = /^([\d,]+) steps today/.exec(last.said)?.[1].replace(/,/g, "");
+  return known && Math.round(steps) <= Number(known) ? last.said : null;
 }

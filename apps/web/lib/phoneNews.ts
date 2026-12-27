@@ -32,8 +32,9 @@ async function edit<T>(key: string, read: (x: unknown) => T, change: (x: T) => T
 }
 const text = (x: unknown) => (typeof x === "string" || typeof x === "number" ? String(x).replace(/[\s\u00a0\u202f]+/g, " ").trim().slice(0, 200) : "");
 
+export const stepsIn = (body: Record<string, unknown>) => toNumber(text(body.steps));
 export async function addSteps(body: Record<string, unknown>, now: number): Promise<string> {
-  const steps = toNumber(text(body.steps));
+  const steps = stepsIn(body);
   if (steps === null) throw new Sorry("No steps came with it. Check that the key is called steps and its value is the sum.");
   if (!isSteps(steps)) throw new Sorry("That's too many steps for one day, so they aren't counted.");
   const today = dayKey(new Date(now));
