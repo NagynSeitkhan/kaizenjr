@@ -7,22 +7,24 @@ import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { Notice } from "@/components/Notice";
 import { PhonePanel } from "@/components/PhonePanel";
 import { Scene } from "@/components/Scene";
+import { SpotifyPanel } from "@/components/SpotifyPanel";
 import { SoundPanel } from "@/components/Sounds";
 import { isLate, lastBackup } from "@/lib/backup";
 import { LOOKS, getLook, type Look } from "@/lib/look";
 import { moodleStatus } from "@/lib/moodle";
 import { getPlan } from "@/lib/pet";
 import { getPhone } from "@/lib/phone";
+import { spotifyStatus } from "@/lib/spotify";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; added?: string; googleConnected?: string; googleError?: string; formError?: string }>;
+  searchParams: Promise<{ saved?: string; added?: string; googleConnected?: string; googleError?: string; formError?: string; spotify?: string }>;
 }) {
   const params = await searchParams;
-  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan, backup] = await Promise.all([
+  const [{ look, backgroundUrl, skyPicture }, google, courses, moodle, phone, plan, backup, spotify] = await Promise.all([
     getLook(),
     prisma.integrationCredential.findUnique({ where: { provider: "google" } }),
     prisma.course.findMany({ orderBy: { name: "asc" } }),
@@ -30,6 +32,7 @@ export default async function SettingsPage({
     getPhone(),
     getPlan(),
     lastBackup(),
+    spotifyStatus(),
   ]);
   const googleConnected = Boolean(google?.refreshTokenEnc);
   const googleReady = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -153,6 +156,15 @@ export default async function SettingsPage({
           </section>
 
           <PhonePanel phone={phone} bedtime={plan.bedtime} />
+
+          <SpotifyPanel
+            client={spotify.client}
+            connected={spotify.connected}
+            problem={spotify.problem}
+            ends={spotify.ends && spotify.ends.toLocaleDateString("en-US", { timeZone: "Asia/Almaty", month: "long", day: "numeric", year: "numeric" })}
+            soon={!!spotify.ends && spotify.ends.getTime() - Date.now() < 14 * 24 * 60 * 60 * 1000}
+            news={params.spotify}
+          />
 
           <section className="panel" aria-labelledby="courseH">
             <h2 id="courseH">Courses</h2>

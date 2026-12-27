@@ -128,6 +128,7 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "music", href: "/music", name: "Music", about: "The squad dances to your Spotify and counts down your top five", icon: <Sprite art="vinyl" /> },
   { file: "walk", href: "/walk", name: "Walk to Seoul", about: "Your steps move the squad from Astana to Seoul", icon: <Sprite art="boot" /> },
   { file: "money", href: "/money", name: "Money", about: "What you bought, judged by a bunny, with a Wrapped every month", icon: <Sprite art="wallet" /> },
   { file: "fan-call", href: "/fan-call", name: "Fan call", about: "Speaking Part 1. Six calls, 30 seconds each, then time’s up", icon: <Sprite art="phone" /> },
