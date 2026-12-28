@@ -133,6 +133,7 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "kazakh", href: "/kazakh", name: "Kazakh words", about: "A Kazakh word a day with its Korean twin. True sentence or total nonsense?", icon: <Sprite art="yurt" /> },
   { file: "news", href: "/news", name: "News", about: "Headlines about what you like: K-pop, AI, Astana, or your own words", icon: <Sprite art="paper" /> },
   { file: "space", href: "/space", name: "Space", about: "When the space station flies over Astana, and NASA’s photo of the day", icon: <Sprite art="station" /> },
   { file: "quakes", href: "/quakes", name: "Earthquake desk", about: "Real earthquakes, read by a very serious newsroom", icon: <Sprite art="globe" /> },
@@ -168,7 +169,7 @@ const GROUPS: [name: string, files: string][] = [
   ["The squad", "chat room dressing-room mail photobooth fancam"],
   ["Games", "claw lightsticks badges"],
   ["Your numbers", "numbers walk phone-time money qc twins wrapped youtube-wrapped"],
-  ["The world", "news space quakes music"],
+  ["The world", "kazakh news space quakes music"],
   ["Memories and plans", "year goals shelf life-in-weeks time-capsule"],
   ["Small helpers", "timer patch-notes"],
 ];
@@ -199,7 +200,7 @@ export default async function FunPage() {
       <main className="wrap">
         <FunGroups groups={groups} />
         <p className="aside">
-          The pet, your essays, the albums, your goals, words, sentences, timers, steps, phone time, inspections, the year in pixels, news topics, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals, words, Kazakh words, sentences, timers, steps, phone time, inspections, the year in pixels, news topics, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

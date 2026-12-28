@@ -13,6 +13,7 @@ export const BOXES = {
   next: "Coming up",
   word: "Word of the day",
   glow: "Sentence glow-up",
+  kazakh: "Kazakh word",
   cookie: "Fortune cookie",
   pixel: "Today’s pixel",
   qc: "QC department",
@@ -48,8 +49,8 @@ export const START: Layout = {
   v: 2,
   split: 50,
   cuts: CUTS,
-  list: [...(["today", "qc", "twin", "walk", "space", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "news", "pixel", "cookie", "word", "glow", "desk"] as const).map((id) => ({ id, col: 1 as const }))],
-  phone: ["today", "qc", "twin", "pixel", "walk", "news", "space", "apps", "music", "chat", "speak", "goals", "glow", "word", "next", "cookie", "desk"],
+  list: [...(["today", "qc", "twin", "walk", "space", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "news", "pixel", "cookie", "kazakh", "word", "glow", "desk"] as const).map((id) => ({ id, col: 1 as const }))],
+  phone: ["today", "qc", "twin", "pixel", "walk", "news", "space", "apps", "music", "chat", "speak", "goals", "kazakh", "glow", "word", "next", "cookie", "desk"],
 };
 export const within = (x: number, from: number, to: number) => Math.min(to, Math.max(from, Math.round(x)));
 

@@ -35,6 +35,8 @@ import { APPS, lateOpen, NAMES, readApps } from "@/lib/apps";
 import { getBoard } from "@/lib/board";
 import { LAYOUT, readLayout, type BoxId } from "@/lib/boxes";
 import { GLOW, readGlow } from "@/lib/glow";
+import { KazakhToday } from "@/components/Kazakh";
+import { KAZAKH, readKazakh } from "@/lib/kazakh";
 import { askMonth, unanswered } from "@/lib/goals";
 import { NEWS, readNews } from "@/lib/news";
 import { getChatter } from "@/lib/chatter";
@@ -83,7 +85,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -116,6 +118,7 @@ export default async function DashboardPage({
     getSave(NEWS, readNews),
     pixels ? getTile(today) : null,
     getDays(now),
+    getSave(KAZAKH, readKazakh),
   ]);
   const night = lastNight(sleep, now);
   const late = night && lateOpen(apps.value, night.from, night.to);
@@ -188,6 +191,7 @@ export default async function DashboardPage({
       ),
     },
     { id: "cookie", node: <CookieToday first={cookies} /> },
+    { id: "kazakh", node: <KazakhToday first={kazakh} names={chat.value.names} /> },
     { id: "word", node: <WordToday first={words} /> },
     { id: "glow", node: <GlowToday first={glow} /> },
     { id: "desk", node: <QuakesToday names={chat.value.names} /> },
