@@ -92,9 +92,17 @@ export function WorldRadio() {
             <span>
               {station.place === "online" ? `Online, ${station.plays}` : `${station.place[0].toUpperCase()}${station.place.slice(1)}, ${station.plays}`}
               {on && live.is === "tuning" && ". Tuning in…"}
-              {on && live.is === "silent" && ". It doesn’t answer right now, try another one."}
+              {on && live.is === "silent" && (live.blocked ? ". Your browser blocked the sound. Allow sound for this site in its settings, then press Stop and Play." : ". It doesn’t play right now, try another one.")}
             </span>
           </p>
+          {on && live.is === "silent" && (
+            <p className="sub dial-why">
+              The browser says: {live.why}.{" "}
+              <a href={station.url} target="_blank" rel="noreferrer">
+                Open the station by itself
+              </a>
+            </p>
+          )}
           <div className="row">
             <button className="btn" onClick={() => (clearTimeout(turn.current), on ? stopLive() : playLive(station))}>
               {on ? "Stop" : "Play"}

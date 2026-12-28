@@ -7,7 +7,9 @@ import { store } from "@/lib/stage";
 // another page, and there's never more than one kind of music at a time.
 export interface Live {
   station: Station;
-  is: "tuning" | "on" | "silent"; // silent: it doesn't answer
+  is: "tuning" | "on" | "silent"; // silent: it doesn't play
+  why?: string; // what the browser said about that
+  blocked?: boolean; // the browser didn't want any sound at all, so it's not the station
   air: OnAir; // so the squad can dance. Nobody knows the real beat
 }
 const live = store<Live | null>(null);
@@ -20,13 +22,18 @@ export function useMusic(): OnAir | null {
 
 let sound: HTMLAudioElement | null = null;
 let patience = 0;
-const now = (is: Live["is"]) => {
+const now = (is: "tuning" | "on") => {
   const l = live.get();
-  if (l && l.is !== is) live.set({ ...l, is });
+  if (l && l.is !== is) live.set({ ...l, is, why: undefined, blocked: undefined });
+};
+const fail = (why: string, blocked = false) => {
+  clearTimeout(patience);
+  const l = live.get();
+  if (l) live.set({ ...l, is: "silent", why, blocked });
 };
 const wait = () => {
   clearTimeout(patience);
-  patience = window.setTimeout(() => now("silent"), 15_000);
+  patience = window.setTimeout(() => fail(`nothing came for 15 seconds (network ${sound?.networkState}, ready ${sound?.readyState})`), 15_000);
 };
 function speaker() {
   if (sound) return sound;
@@ -35,7 +42,7 @@ function speaker() {
   sound.volume = 0.7;
   sound.addEventListener("playing", () => (clearTimeout(patience), now("on")));
   sound.addEventListener("waiting", () => live.get() && (now("tuning"), wait()));
-  sound.addEventListener("error", () => live.get() && (clearTimeout(patience), now("silent")));
+  sound.addEventListener("error", () => live.get() && fail(`error ${sound?.error?.code ?? "without a number"}${sound?.error?.message ? `, ${sound.error.message}` : ""}`));
   // Stopped from the lock screen or the headphones.
   sound.addEventListener("pause", () => live.get()?.is === "on" && stopLive());
   // The room's own songs and the games want to be alone.
@@ -59,7 +66,11 @@ export function playLive(station: Station) {
   s.src = station.url;
   s.play().catch((e: unknown) => {
     // Turning the dial again stops the last one, which isn't a mistake.
-    if (live.get()?.station.id === station.id && !(e instanceof DOMException && e.name === "AbortError")) now("silent");
+    const l = live.get();
+    if (l?.station.id !== station.id || (e instanceof DOMException && e.name === "AbortError")) return;
+    const name = e instanceof Error || e instanceof DOMException ? e.name : "";
+    if (name === "NotAllowedError") fail(`${name}, ${(e as Error).message}`, true);
+    else if (l.is !== "silent") fail(e instanceof Error || e instanceof DOMException ? `${name}, ${e.message}` : "nothing"); // the error itself says more
   });
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: station.name, artist: `${station.place}, ${station.plays}` });
 }
