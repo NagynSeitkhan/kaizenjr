@@ -87,7 +87,10 @@ html:has(.dash[data-look="y2k"][data-night]) { background: #232368; }
 [data-look="y2k"] .bar i { background: repeating-linear-gradient(90deg, var(--a) 0 10px, transparent 10px 13px); }
 [data-look="y2k"] .field { border: 2px solid #1d1650; box-shadow: inset 2px 2px 0 #cfcbeb; }
 [data-look="y2k"] .hello h1 { font-weight: 700; letter-spacing: .01em; line-height: .98; background: linear-gradient(#5a3fd0, #2a1c80 48%, #b0187a 54%, #5a3fd0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .08em; }
-.dash[data-look="y2k"][data-night] .hello h1, [data-look="y2k"] :is(.has-picture, .on-stage) .hello h1 { background-image: linear-gradient(#fff, #cfd6ff 48%, #ffb3dc 54%, #fff); } [data-look="y2k"] .hello h1 { text-shadow: none; } [data-look="y2k"] .on-stage .hello h1 { filter: drop-shadow(0 2px 3px #070c33) drop-shadow(0 0 8px #070c33); }
+.dash[data-look="y2k"][data-night] .hello h1, [data-look="y2k"] :is(.has-picture, .on-stage) .hello h1 { background-image: linear-gradient(#f6ffd9, #cdf56a 48%, #8edb3c 54%, #efffb8); filter: drop-shadow(0 2px 0 #14114a); }
+/* The snow on the hills is white too, so the words over it get an outline. */
+.dash:is([data-look="y2k"], [data-look="pixel"])[data-night] .hello p { font-weight: 700; -webkit-text-stroke: 6px var(--line-on-sky, #17144f); paint-order: stroke fill; stroke-linejoin: round; } .dash[data-look="pixel"][data-night] { --line-on-sky: #21125a; }
+ [data-look="y2k"] .hello h1 { text-shadow: none; } [data-look="y2k"] .on-stage .hello h1 { filter: drop-shadow(0 2px 3px #070c33) drop-shadow(0 0 8px #070c33); }
 [data-look="y2k"] .bubble { box-shadow: 0 0 0 2px #1d1650, 4px 4px 0 2px rgba(29, 22, 80, .22); }
 [data-look="y2k"] .bubble::after { right: -12px; width: 12px; height: 8px; border: 0; background: #fff; box-shadow: 0 -2px 0 #1d1650, 0 2px 0 #1d1650, 2px 0 0 #1d1650; }
 /* The Fun page is a desktop full of icons. */
@@ -952,6 +955,7 @@ textarea.field { display: block; resize: vertical; }
   .corner { left: auto; right: 0; top: 4.1rem; flex-direction: column; align-items: flex-end; gap: .1rem; } .speaker { padding: .6rem; margin-right: -.6rem; }
   .outside { width: 6rem; text-align: right; font-size: .95rem; line-height: 1.25; } .outside span { display: none; }
   .hello p { font-size: 1.05rem; }
+  .dash[data-look="y2k"][data-night] .scene:not(.short) .hello p { font-size: .88rem; letter-spacing: -.01em; }
   .deco { transform: translate(175px, -40px); } .deco.sun { transform: translate(100px, calc(36px - 60px * var(--low))) scale(.8); transform-box: fill-box; transform-origin: center; } .deco.heart-1 { display: none; }
   .deco.far { transform: translate(245px, -30px); }
   .pet { right: -8px; width: 190px; }
@@ -959,7 +963,7 @@ textarea.field { display: block; resize: vertical; }
   .bubble { right: auto; left: 0; bottom: 74px; max-width: calc(100% - 195px); font-size: 1rem; }
   .bubble:has(+ .squad) { right: auto; bottom: 134px; max-width: calc(100% - 150px); }
   .scene:has(.own) { height: 430px; }
-  .bubble:has(+ .own) { bottom: 172px; }
+  .bubble:has(+ .own) { bottom: 160px; max-width: calc(100% - 10px); } .scene:not(.short) .bubble:has(+ .own)::after { right: 25%; bottom: -12px; rotate: 90deg; }
   .short, .short:has(.own) { height: 310px; }
   .short .hello { top: 6.9rem; max-width: 100%; }
   .top-left { top: 3.4rem; }
