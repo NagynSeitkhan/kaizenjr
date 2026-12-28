@@ -604,7 +604,7 @@ function girl(m, trail, wear = {}) {
     <g class="face f-asleep"><path class="ink" d="M-48-88q16 13 32 0M16-88q16 13 32 0M-8-52q8 6 16 0" fill="none"/></g>
     <path class="ink" d="M-79-98C-84-152-42-168 0-168C42-168 84-152 79-98C70-116 56-126 42-130C22-116-8-114-28-130C-50-126-68-116-79-98Z" fill="${m.hair}"/>
     <path d="M-62-136Q0-184 62-136" fill="none" stroke="#2b1420" stroke-width="15" stroke-linecap="round"/><path d="M-62-136Q0-184 62-136" fill="none" stroke="${m.c}" stroke-width="8" stroke-linecap="round"/>
-    ${on("party", () => wearOne("party", 0, -148, .92, 5, c))}${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, warm)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, warm)))}
+    ${on("party", () => wearOne("party", 0, -148, .92, 5, c))}${on("hat", () => outdoor(wearOne("hat", 0, -146, 1.32, 0, warm)))}${on("scarf", () => outdoor(wearOne("scarf", 0, -34, .84, 0, warm)))}${on("mask", () => outdoor(wearOne("mask", 0, -51, .74, 0, c)))}
     ${ear(-31, -1)}${ear(31, 1)}
     ${on("ornament", () => wearOne("ornament", 0, -32, .8, 0, "#c9284a"))}${on("saukele", () => wearOne("saukele", 0, -146, .98, 0, c))}
     ${on("stars", () => wearOne("star", -32, -88, .27, 0, own("stars")) + wearOne("star", 32, -88, .27, 0, own("stars")))}${on("crown", () => wearOne("crown", 0, -160, .62, 0, own("crown", GOLD), false, c))}${on("bow", () => wearOne("bow", 62, -134, .52, 26, own("bow")))}${on("stick", () => wearOne("stick", 54, -22, .62, 17, own("stick")))}`;
@@ -632,7 +632,7 @@ function petSvg(look, uid, wear = {}) {
       <g class="face f-wilted"><path class="line" d="M-42-82q11 9 22 0M20-82q11 9 22 0M-46-98l22-10M46-98l-22-10M-17-48q17-18 34 0"/><path d="M-32-70c9 13 9 21 0 21s-9-8 0-21Z" fill="#8fd0f0"/></g>
       <g class="face f-asleep"><path class="line" d="M-42-84q11 11 22 0M20-84q11 11 22 0M-9-52q9 8 18 0"/></g>
     </g>
-    <g class="over">${on("ornament", () => wearOne("ornament", 0, k.face - 18, 1.05, 0, "#c9284a"))}${on("takiya", () => wearOne("takiya", 0, k.top + 8, 1.1, 0, "#2f6fd0"))}${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, warm)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, own("stars")) + wearOne("star", 33, k.face - 85, .28, 0, own("stars")))}${on("party", () => wearOne("party", 0, k.top + 8, .85, 5, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, own("crown", GOLD), false, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, own("bow")))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, own("stick")))}</g>`;
+    <g class="over">${on("ornament", () => wearOne("ornament", 0, k.face - 18, 1.05, 0, "#c9284a"))}${on("takiya", () => wearOne("takiya", 0, k.top + 8, 1.1, 0, "#2f6fd0"))}${on("scarf", () => outdoor(wearOne("scarf", 0, k.face - 16, 1.2, 0, warm)))}${on("mask", () => outdoor(wearOne("mask", 0, k.face - 56, .95, 0, c)))}${on("stars", () => wearOne("star", -33, k.face - 85, .28, 0, own("stars")) + wearOne("star", 33, k.face - 85, .28, 0, own("stars")))}${on("party", () => wearOne("party", 0, k.top + 8, .85, 5, c))}${on("crown", () => wearOne("crown", 0, k.top + 6, .85, 0, own("crown", GOLD), false, c))}${on("bow", () => wearOne("bow", 66, k.top + 34, .7, 24, own("bow")))}${on("stick", () => wearOne("stick", 100, -34, .9, 14, own("stick")))}</g>`;
 }
 /* Puts a drawn pet into the right pose for how healthy and grown it is. */
 function pose(root, kind, v) {
@@ -870,7 +870,9 @@ const wearing = () => {
   return { ...Object.fromEntries(open.filter(id => state.wear[id]).map(id => [id, true])), ...(Object.keys(who).length && { who }) };
 };
 /* What it's like outside. The dashboard keeps the last answer about the weather in this browser. */
+const smogNow = () => { try { return !!small && parent.location.search.includes("preview=smog"); } catch { return false; } };
 function outside() {
+  if (smogNow()) return { temp: 3, falls: null, air: 168 };
   if (onDashboard) try { const k = JSON.parse(localStorage.getItem("dash-weather")); if (k?.weather && Date.now() - k.at < 2 * 36e5) return k.weather; } catch {}
   return null;
 }
@@ -888,6 +890,7 @@ function nauryzWear(w) {
 function dressed() {
   const w = wearing(), o = outside(), each = Object.values(w.who || {});
   if (partyNow()) { w.party = true; delete w.crown; each.forEach(x => delete x.crown); }
+  if (o?.air > 100 && !w.stage && bedNow()?.phase !== "asleep") w.mask = true;
   if (nauryzNow()) { nauryzWear(w); if (o?.falls === "rain" && !w.stage && bedNow()?.phase !== "asleep") { w.umbrella = true; delete w.stick; each.forEach(x => delete x.stick); } return w; } // no winter hat over a saukele
   if (!o || w.stage || bedNow()?.phase === "asleep") return w;
   if (o.temp <= 0) w.scarf = true;
@@ -1011,6 +1014,7 @@ function renderPet(newLine) {
     line = bed?.phase === "asleep" ? "Zzz..." : bed?.phase === "yawn" ? one(["*yawn* Almost bedtime.", "So sleepy. Are you sleepy?", "Phone down soon, okay?", bed.text])
       : rest === "short" && (!line || Math.random() < .7) ? one([`*yawn* Only ${slept}. Go easy today, okay?`, "*yawn* Small steps today.", "Five more minutes? No? Okay...", `${slept} of sleep. Early night tonight?`])
       : rest === "well" && (!line || Math.random() < .3) ? one([`Good morning! ${slept} of sleep! We feel amazing!`, `${slept}! Give us the hard stuff!`, "So rested. Let's gooo!"])
+      : drawPet.wear.includes('"mask"') && Math.random() < .3 ? one(["Mmf mmf. That means wear a mask.", "The air is bad today. Mask on, windows closed!", "You can't see it, but we're smiling."])
       : cold && Math.random() < .2 ? one([`It's ${String(cold.temp).replace("-", "−")}° out there. Take a hat!`, "Scarves on. It's freezing!"]) : outside()?.falls === "rain" && Math.random() < .2 ? one(["It's raining. Take an umbrella!", "We love our umbrellas."])
       : bed?.phase === "morning" && bed.text && !line ? `Good morning! ${bed.text}` : alone.length && v.r < 1 && Math.random() < .5 ? one(alone) || alone[0] : one(k.says[v.r === 1 ? "full" : v.mood]);
   }

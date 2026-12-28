@@ -1,3 +1,5 @@
+import { airWords } from "@/lib/air";
+
 // The real weather in Astana, for the sky. From Open-Meteo, which is free and needs no key.
 const ASTANA = "latitude=51.13&longitude=71.43";
 export const WEATHER_URL = `https://api.open-meteo.com/v1/forecast?${ASTANA}&current=temperature_2m,weather_code,wind_speed_10m,snow_depth&timezone=Asia%2FAlmaty`;
@@ -10,6 +12,7 @@ export interface Weather {
   ground: boolean; // snow is lying outside
   wind: number; // km/h
   temp: number;
+  air?: number | null; // see lib/air.ts. Missing in an answer kept from before
 }
 
 const LITTLE = [51, 56, 61, 66, 71, 77, 80, 85];
@@ -39,5 +42,5 @@ export function weatherWords(w: Weather, night: boolean): string {
     : w.fog
       ? "foggy"
       : [night ? "clear" : "sunny", "a few clouds", "cloudy"][w.clouds];
-  return `${String(w.temp).replace("-", "−")}°, ${sky}${w.wind >= WINDY ? " and windy" : ""}`;
+  return `${String(w.temp).replace("-", "−")}°, ${sky}${w.wind >= WINDY ? " and windy" : ""}${airWords(w.air) && `, ${airWords(w.air)}`}`;
 }

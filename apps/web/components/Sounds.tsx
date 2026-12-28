@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useDash } from "@/components/Dash";
+import { stopLive, useLive } from "@/lib/liveRadio";
 import { loadSounds, play, radio, useRadio, useSoundOn, type SoundName } from "@/lib/sound";
 import { lastFed, petStore } from "@/lib/stage";
 import { WINDY } from "@/lib/weather";
@@ -98,6 +99,15 @@ export function SoundPanel() {
 // ever starts from a button.
 export function RadioBar() {
   const now = useRadio();
+  const live = useLive();
+  if (live)
+    return (
+      <div className="radio-bar" role="group" aria-label="World radio">
+        <Note />
+        <span>{live.is === "on" ? live.station.name : live.is === "tuning" ? "Tuning in…" : "No answer"}</span>
+        <button onClick={stopLive}>Stop</button>
+      </div>
+    );
   if (!now || now.game) return null;
   return (
     <div className="radio-bar" role="group" aria-label="Room radio">

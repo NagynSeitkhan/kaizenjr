@@ -15,7 +15,7 @@ const WAYS: [Way, string][] = [["spent", "I bought something"], ["sent", "I sent
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const dayText = (day: string, today: string) => (day === today ? "Today" : new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "long", day: "numeric" }));
 
-export function MoneyPage({ first, names, phone }: { first: Saved<Money>; names: Record<string, string>; phone: boolean }) {
+export function MoneyPage({ first, names, phone, kaspi }: { first: Saved<Money>; names: Record<string, string>; phone: boolean; kaspi: boolean }) {
   const { value: m, change, problem } = useSave(MONEY, readMoney, first);
   const { day } = useDash();
   const [month, setMonth] = useState(day.slice(0, 7));
@@ -102,14 +102,16 @@ export function MoneyPage({ first, names, phone }: { first: Saved<Money>; names:
         </section>
       )}
       <p className="aside">
-        {phone ? (
+        {kaspi ? (
+          "Apple Pay and Kaspi messages come from your iPhone. Kaspi sends no message for QR payments, bills, orders in its shop and transfers to other Kaspi clients, so write those yourself."
+        ) : phone ? (
           "Apple Pay payments come from your iPhone. QR payments and transfers don’t, so write those yourself."
         ) : (
           <>
             Your iPhone can add Apple Pay payments by itself. <Link href="/settings#phone">Set it up in Settings</Link>.
           </>
         )}{" "}
-        This isn’t in the weekly backup on Telegram, only in the file you download in Settings. {nameOf({ names }, 5)} is a bunny and not a financial advisor.
+        A price in won? <Link href="/won">See it in tenge</Link>. This isn’t in the weekly backup on Telegram, only in the file you download in Settings. {nameOf({ names }, 5)} is a bunny and not a financial advisor.
       </p>
     </>
   );
@@ -183,7 +185,7 @@ function List({ list, day, show, drop, kind }: { list: Payment[]; day: string; s
             <div className="payment">
               <span className="what">
                 <b>{p.way === "sent" ? `To ${p.name}` : p.name}</b>
-                {p.phone && <small>Apple Pay</small>}
+                {p.phone && <small>{p.via === "kaspi" ? "Kaspi" : "Apple Pay"}</small>}
               </span>
               {p.way === "spent" ? (
                 <select value={p.kind} onChange={(e) => kind(p.id, e.target.value as Kind)} aria-label={`Kind of ${p.name}`}>

@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 import { currencyOf, money, toNumber } from "@/lib/amounts";
 import { APPS, closed, heardApp, opened, readApps, type App } from "@/lib/apps";
 import { dayKey } from "@/lib/items";
+import { readKaspi } from "@/lib/kaspi";
 import { editSave } from "@/lib/saves";
 import { isSteps, kmOf, heardSteps, journey, readWalk, STEPS, WALKERS } from "@/lib/walk";
-import { judge, kindFor, MONEY, MOST, paid, readMoney, type Payment } from "@/lib/spending";
+import { heardShot, readShots, shot, SHOTS } from "@/lib/shots";
+import { judge, kindFor, MONEY, MOST, paid, readMoney, type Payment, type Way } from "@/lib/spending";
 
 // What your iPhone sends by itself: steps, payments with Apple Pay, and which app you open. It says a
 // sentence back, or throws a Sorry with what's wrong.
@@ -30,21 +32,46 @@ export async function appNews(app: App, opens: boolean, now: number): Promise<st
   return heardApp(s, app, dayOf(now));
 }
 
+export async function shotNews(now: number): Promise<string> {
+  const day = dayKey(new Date(now));
+  return heardShot(await editSave(SHOTS, readShots, shot(day)), day);
+}
+
 const AGAIN = 90 * 1000; // the phone sometimes says the same payment twice
+const PAIR = 4 * 60 * 1000; // Apple Pay with a Kaspi card comes from both sides
+const NAMELESS = ["Apple Pay", "Kaspi"];
+type From = "pay" | "kaspi";
+async function save(p: { name: string; amount: number; cur: string; way: Way }, from: From, now: number): Promise<string> {
+  const { name, amount, cur, way } = p;
+  let said = "Already saved.";
+  await editSave(MONEY, readMoney, (m) => {
+    said = "Already saved.";
+    const near = m.list.filter((q) => q.phone && q.amount === amount && q.cur === cur && q.way === way && Math.abs(now - q.at) < PAIR);
+    if (near.some((q) => q.via !== (from === "pay" ? "kaspi" : undefined) && (q.name === name || q.via === "both") && Math.abs(now - q.at) < AGAIN)) return m;
+    // The other side already told us, so it's the same one. The better name stays.
+    const other = near.find((q) => q.via === (from === "pay" ? "kaspi" : undefined));
+    if (other) return { ...m, list: m.list.map((q) => (q !== other ? q : { ...q, via: "both" as const, ...(NAMELESS.includes(q.name) && !NAMELESS.includes(name) ? { name, kind: kindFor(name, m.list) } : {}) })) };
+    if (m.list.length >= MOST) throw new Sorry("The list is full.");
+    const mine: Payment = { id: randomUUID().slice(0, 13), at: now, day: dayKey(new Date(now)), name, amount, cur, way, kind: way === "spent" ? kindFor(name, m.list) : "other", phone: true, ...(from === "kaspi" ? { via: "kaspi" as const } : {}) };
+    said = `Saved: ${money(amount, cur)} ${way === "got" ? "from" : way === "sent" ? "to" : "at"} ${name.replace(/\.$/, "")}. Bun says: ${judge(mine)}`;
+    return paid(mine)(m);
+  });
+  return said;
+}
+
+// A push message from Kaspi. Null means that it was a sign-in code, and then nothing about it is kept.
+export async function kaspiNews(body: Record<string, unknown>, now: number): Promise<{ said: string; note: string } | null> {
+  const part = (x: unknown) => (typeof x === "string" ? x.slice(0, 1000) : "");
+  const h = readKaspi([part(body.title), part(body.text)].filter(Boolean).join("\n"));
+  if (h.is === "code") return null;
+  if (h.is === "skip") return { said: `Nothing saved. ${h.why}`, note: h.why };
+  if (h.is === "unknown") return { said: "I didn’t understand this one, so nothing was saved.", note: `I didn’t understand this one: “${h.shape}”` };
+  return { said: await save(h, "kaspi", now), note: "It was a payment." };
+}
 export async function addPayment(body: Record<string, unknown>, now: number): Promise<string> {
   const said = text(body.amount);
   const amount = toNumber(said);
   if (!amount || amount > 1e9) throw new Sorry("No amount came with it, so nothing was saved. You can add it by hand on the Money page.");
   const name = text(body.shop).slice(0, 60) || "Apple Pay";
-  const cur = currencyOf(said);
-  let twice = false;
-  let mine: Payment | null = null;
-  await editSave(MONEY, readMoney, (m) => {
-    twice = m.list.some((p) => p.phone && p.amount === amount && p.cur === cur && p.name === name && Math.abs(now - p.at) < AGAIN);
-    if (twice) return m;
-    if (m.list.length >= MOST) throw new Sorry("The list is full.");
-    mine = { id: randomUUID().slice(0, 13), at: now, day: dayKey(new Date(now)), name, amount, cur, way: "spent", kind: kindFor(name, m.list), phone: true };
-    return paid(mine)(m);
-  });
-  return twice || !mine ? "Already saved." : `Saved: ${money(amount, cur)} at ${name}. Bun says: ${judge(mine)}`;
+  return save({ name, amount, cur: currencyOf(said), way: "spent" }, "pay", now);
 }

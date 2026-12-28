@@ -174,6 +174,7 @@ export function Ticker() {
   const facts = [
     weather && `Astana ${weatherWords(weather, night)}`,
     weather && `Wind ${Math.round(weather.wind)} km/h`,
+    weather?.air != null && `Air index ${weather.air}`,
     `Sun ${String(Math.round(sun.up)).replace("-", "−")}°`,
     `Day ${number} of ${total}`,
     `Year ${Math.floor((100 * number) / total)}% complete`,

@@ -140,6 +140,7 @@ export function Dash({
       const preview = new URLSearchParams(window.location.search).get("preview") ?? "";
       if (preview === "party") Object.assign(next, { party: true, fireworks: true, night: true, late: true, hour: 23, sun: { ...next.sun, ...SOONER.night } });
       if (preview === "birthday") Object.assign(next, { preview, cake: next.cake ?? partyOn("2026-12-28") });
+      if (preview === "smog") Object.assign(next, { preview });
       if (preview === "nauryz") Object.assign(next, { preview, nauryz: true, cake: null });
       if (Object.hasOwn(SOONER, preview)) Object.assign(next, { sun: { ...next.sun, ...SOONER[preview] }, night: SOONER[preview].up < DARK });
       setTime((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
@@ -165,7 +166,7 @@ export function Dash({
   const info = { look, before, brutal: look === "brutal" && !cute, cover: (look === "brutal" || guests) && cover, picture: look === "brutal" ? null : picture };
 
   return (
-    <Info.Provider value={{ ...info, crown, weather, ...time }}>
+    <Info.Provider value={{ ...info, crown, weather: time.preview === "smog" && weather ? { ...weather, air: 168 } : weather, ...time }}>
       <div className={`dash ${fonts}`} data-look={look} data-night={time.night || undefined} data-cute={cute || undefined} style={{ "--sky": skyCss(look, time.sun) } as CSSProperties}>
         <Timers off={login}>{children}</Timers>
         {look === "y2k" && <Sparkles />}

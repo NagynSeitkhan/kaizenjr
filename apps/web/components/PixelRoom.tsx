@@ -10,6 +10,8 @@ import { Sprite } from "@/components/Sprite";
 import { Note } from "@/components/Sounds";
 import { depth, freeSpot, GLASS, hangPhoto, HEIGHT, inside, itemOf, ITEMS, readRoom, remember, ROOM, view, WALL, WIDTH, type Item, type Kind, type Placed, type Room } from "@/lib/room";
 import { guests } from "@/lib/parties";
+import { WorldRadio } from "@/components/WorldRadio";
+import { stopLive, useLive, useMusic } from "@/lib/liveRadio";
 import { radio, useRadio } from "@/lib/sound";
 import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
@@ -35,6 +37,8 @@ export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Sav
   const change = (edit: (r: Room) => Room) => save((r) => remember(month, edit(r))); // for the Memory shelf
   const dark = useDark();
   const air = useRadio();
+  const live = useLive();
+  const [dial, setDial] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [now, setNow] = useState<Now | null>(null); // what someone in the room is doing
   const bar = useRef<HTMLDivElement>(null);
@@ -76,9 +80,14 @@ export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Sav
   };
 
   const music = (
-    <button className="btn plain" onClick={() => void radio(air ? "off" : "on")}>
-      {air ? "Stop the music" : "Play music"}
-    </button>
+    <>
+      <button className="btn plain" onClick={() => (live ? stopLive() : void radio(air ? "off" : "on"))}>
+        {air || live ? "Stop the music" : "Play music"}
+      </button>
+      <button className="btn plain" aria-expanded={dial} onClick={() => setDial(!dial)}>
+        World radio
+      </button>
+    </>
   );
 
   return (
@@ -136,6 +145,7 @@ export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Sav
           )}
         </div>
       </div>
+      {dial && <WorldRadio />}
 
       {[{ name: "Gifts from letters", has: (i: Item) => !!i.gift }, { name: "Plushies from the claw machine", has: (i: Item) => !!i.prize }, { name: "Came with the room", has: (i: Item) => !!i.free }, ...GROUPS].map((g) => (
         <section key={g.name} className="panel" aria-labelledby={`shop-${g.name.split(" ")[0]}`}>
@@ -176,7 +186,7 @@ const useDark = () => {
 function Stage({ room, extra, names, tell, chosen, choose, move }: { room: Room; extra: Placed[]; names: Record<string, string>; tell: (now: Now | null) => void; chosen: string | null; choose: (id: string | null) => void; move: (p: Placed) => void }) {
   const { night, late, weather, fireworks } = useDash();
   const pet = usePet();
-  const air = useRadio();
+  const air = useMusic();
   const box = useRef<HTMLDivElement>(null);
   const [unit, setUnit] = useState(0); // screen pixels in one room pixel, always whole
   const [held, setHeld] = useState<Placed | null>(null);

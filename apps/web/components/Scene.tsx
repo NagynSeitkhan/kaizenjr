@@ -16,7 +16,8 @@ import { cold } from "@/lib/brutal";
 import { SoundButton } from "@/components/Sounds";
 import { StickerButton } from "@/components/Stickers";
 import { Road } from "@/components/Timers";
-import { play, useRadio } from "@/lib/sound";
+import { useMusic } from "@/lib/liveRadio";
+import { play } from "@/lib/sound";
 import { COCO } from "@/lib/station";
 import { onFeed, type Pet, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
@@ -131,7 +132,7 @@ export function Scene({
   const star = useBias()?.who;
   const waver = memberOf(useMembers(), COCO)?.who;
   const station = useFlight();
-  const music = !!useRadio();
+  const music = !!useMusic();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
   const [arriving] = useState(() => !petStore.get()); // grows out of the ground once, not on every page

@@ -3,12 +3,12 @@ import { AppLinks, PhoneLink } from "@/components/PhoneLink";
 import { GUESSES } from "@/lib/nights";
 import type { Heard } from "@/lib/phone";
 
-export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null }; bedtime: boolean; usual: number; app: string }) {
+export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null; kaspi: Heard | null; shot: Heard | null }; bedtime: boolean; usual: number; app: string }) {
   const { key } = phone;
   return (
     <section className="panel" aria-labelledby="phone">
       <h2 id="phone">Your iPhone</h2>
-      <p className="sub">Sleep Focus can put the squad to bed and count how long you slept. It can also send your steps, which apps you open and what you pay with Apple Pay, and there’s a widget for your home screen.</p>
+      <p className="sub">Sleep Focus can put the squad to bed and count how long you slept. It can also send your steps, which apps you open, when you take a screenshot and what you pay, and there’s a widget for your home screen.</p>
       {!key ? (
         <form method="POST" action="/api/settings/phone" className="row">
           <button className="btn" name="do" value="new">
@@ -31,6 +31,10 @@ export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: strin
             <dd>{phone.steps ? `${formatDate(new Date(phone.steps.at))}. ${phone.steps.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Apple Pay</dt>
             <dd>{phone.pay ? `Last heard ${formatDate(new Date(phone.pay.at))}.${phone.pay.said.startsWith("No amount") ? " No amount came with it." : ""}` : "Nothing from your iPhone yet."}</dd>
+            <dt>Kaspi</dt>
+            <dd>{phone.kaspi ? `Last heard ${formatDate(new Date(phone.kaspi.at))}. ${phone.kaspi.said}` : "Nothing from your iPhone yet."}</dd>
+            <dt>Screenshots</dt>
+            <dd>{phone.shot ? `${formatDate(new Date(phone.shot.at))}. ${phone.shot.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Apps</dt>
             <dd>{app || "Nothing from your iPhone yet."}</dd>
             <dt>Widget</dt>
@@ -119,6 +123,39 @@ export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: strin
             </div>
           </details>
           <details className="fold">
+            <summary>Set up Kaspi</summary>
+            <p className="sub">This needs iOS 27. When Kaspi sends you a message about money, the amount and the name go to the Money page. The message itself and your balance aren’t saved. Kaspi sends none for QR payments, bills, orders in its shop and transfers to other Kaspi clients, so those stay by hand.</p>
+            <ol className="steps">
+              <li>In the Kaspi.kz app, turn on push messages in its settings. In the iPhone’s Settings, under Notifications, Kaspi.kz has to show previews, and it can’t be locked with Face ID by the iPhone itself.</li>
+              <li>Open this page on your iPhone and copy the link.</li>
+              <li>In the Shortcuts app, make a new shortcut. Tap Automation in it, choose Notification and pick Kaspi.kz. If you can filter by text, write <b>₸</b> there. Then sign-in codes and most ads never leave your phone.</li>
+              <li>Add “Get Contents of URL” and paste the link. Tap the small arrow, set Method to POST and Request Body to JSON.</li>
+              <li>Add a new field of the kind Text. Its key is <b>text</b>. For its value tap the word Text and pick the Notification above the keyboard. It may be called “Shortcut Input”.</li>
+              <li>If you see “Confirm Before Run”, turn it off, and check that Automation is on.</li>
+              <li>Wait for the next message about money, then look at “Kaspi” on this page. If it says that it didn’t understand one, show that line to Claude. The numbers in it are hidden, but a name can be there.</li>
+            </ol>
+            <div className="row">
+              <PhoneLink secret={key} what="kaspi">
+                Copy link for Kaspi
+              </PhoneLink>
+            </div>
+          </details>
+          <details className="fold">
+            <summary>Set up the screenshot graveyard</summary>
+            <p className="sub">This needs iOS 27. It only says that you took a screenshot, never what’s on it.</p>
+            <ol className="steps">
+              <li>Open this page on your iPhone and copy the link.</li>
+              <li>In the Shortcuts app, make a new shortcut and add “Get Contents of URL”. Tap the grey “URL” and paste the link. You don’t need anything else in it.</li>
+              <li>Tap Automation in the shortcut and choose Screenshot. If you see “Confirm Before Run”, turn it off.</li>
+              <li>Take a screenshot. “Screenshots” on this page should show it.</li>
+            </ol>
+            <div className="row">
+              <PhoneLink secret={key} what="screenshot">
+                Copy link for screenshots
+              </PhoneLink>
+            </div>
+          </details>
+          <details className="fold">
             <summary>Set up the widget</summary>
             <ol className="steps">
               <li>Get the free app Scriptable from the App Store.</li>
@@ -133,7 +170,7 @@ export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: strin
           </details>
           <details className="fold">
             <summary>Change or turn off the link</summary>
-            <p className="sub">Anyone with this link can see your tasks for today, put the squad to bed, and add steps, app opens or payments. They can’t see your payments. Still, keep it to yourself. If it got out, make a new one. The old one stops working right away.</p>
+            <p className="sub">Anyone with this link can see your tasks for today, put the squad to bed, and add steps, app opens, screenshots or payments. They can’t see your payments. Still, keep it to yourself. If it got out, make a new one. The old one stops working right away.</p>
             <form method="POST" action="/api/settings/phone" className="row">
               <button className="btn plain" name="do" value="new">
                 Make a new link

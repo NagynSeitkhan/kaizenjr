@@ -18,7 +18,8 @@ export interface Payment {
   cur: string;
   way: Way;
   kind: Kind;
-  phone?: true; // Apple Pay told us
+  phone?: true; // the iPhone told us
+  via?: "kaspi" | "both"; // from a Kaspi message, or from that and Apple Pay. Without it only Apple Pay
 }
 export interface Money {
   v: 1;
@@ -33,7 +34,7 @@ export function readMoney(x: unknown): Money {
     hide: s.hide === true,
     list: (Array.isArray(s.list) ? s.list : [])
       .filter((p) => p && typeof p.id === "string" && !seen.has(p.id) && Number.isFinite(p.at) && /^\d{4}-\d\d-\d\d$/.test(p.day) && typeof p.name === "string" && Number.isFinite(p.amount) && p.amount > 0 && seen.add(p.id))
-      .map((p): Payment => ({ id: p.id, at: p.at, day: p.day, name: p.name.slice(0, 60), amount: p.amount, cur: typeof p.cur === "string" ? p.cur : HOME, way: p.way === "sent" || p.way === "got" ? p.way : "spent", kind: p.kind in KINDS ? p.kind : "other", ...(p.phone ? { phone: true as const } : {}) }))
+      .map((p): Payment => ({ id: p.id, at: p.at, day: p.day, name: p.name.slice(0, 60), amount: p.amount, cur: typeof p.cur === "string" ? p.cur : HOME, way: p.way === "sent" || p.way === "got" ? p.way : "spent", kind: p.kind in KINDS ? p.kind : "other", ...(p.phone ? { phone: true as const } : {}), ...(p.phone && (p.via === "kaspi" || p.via === "both") ? { via: p.via } : {}) }))
       .sort((a, b) => a.at - b.at),
   };
 }
