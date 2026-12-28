@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Station } from "@/lib/dial";
-import { keepSpot, lastSpot, playLive, stopLive, useLive } from "@/lib/liveRadio";
+import { inEdge, keepSpot, lastSpot, playable, playLive, stopLive, useLive } from "@/lib/liveRadio";
 
 const ZONES: [name: string, places: string[], songs?: string][] = [
   ["America", ["Seattle", "New York"]],
@@ -27,7 +27,8 @@ export function WorldRadio() {
     setFailed(false);
     fetch("/api/radio")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((l: Station[]) => {
+      .then((all: Station[]) => {
+        const l = playable(all);
         kept = l;
         start(l);
         setList(l);
@@ -121,6 +122,7 @@ export function WorldRadio() {
           </div>
           <p className="sub">
             These are live, so there are real ads and real people talking. The sound comes straight from the station and uses your internet. The list is from <a href="https://www.radio-browser.info/">Radio Browser</a>.
+            {inEdge() && " A few stations don’t work in Edge, so they’re only on the dial in other browsers."}
           </p>
         </>
       )}

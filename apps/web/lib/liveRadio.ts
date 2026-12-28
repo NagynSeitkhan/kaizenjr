@@ -20,6 +20,47 @@ export function useMusic(): OnAir | null {
   return own ?? (now?.is === "on" ? now.air : null);
 }
 
+// Edge gets the sound of an endless station but doesn't start it, sometimes for minutes
+// (Edge 159, December 2026: 2 of 20 stations started within 15 seconds). When the page reads
+// the station itself and hands it over in pieces, it starts right away. A few stations don't
+// let a page do that, so they aren't on the dial in Edge. Other browsers don't need any of this.
+export const inEdge = () => /\bEdgA?\//.test(navigator.userAgent);
+const CLOSED = new Set(DIAL.filter((s) => s.closed).map((s) => s.id));
+export const playable = (list: Station[]) => (inEdge() ? list.filter((s) => !CLOSED.has(s.id)) : list);
+
+let reading: AbortController | null = null;
+async function inPieces(s: HTMLAudioElement, url: string, { signal }: AbortController, usual: () => void) {
+  const media = new MediaSource();
+  const opened = new Promise((done) => media.addEventListener("sourceopen", done, { once: true }));
+  const address = URL.createObjectURL(media);
+  s.src = address;
+  let begun = false;
+  try {
+    const [r] = await Promise.all([fetch(url, { signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }), opened]);
+    if (!r.ok || !r.body) throw new Error(`the station said ${r.status}`);
+    const box = media.addSourceBuffer(/aac/i.test(r.headers.get("content-type") ?? "") ? "audio/aac" : "audio/mpeg");
+    const finish = (work: () => void) =>
+      new Promise((done) => {
+        box.addEventListener("updateend", done, { once: true });
+        work();
+      });
+    const from = r.body.getReader();
+    for (;;) {
+      const { done, value } = await from.read();
+      // When it ends or breaks, the player runs dry and says so after 15 seconds.
+      if (done || signal.aborted) return;
+      await finish(() => box.appendBuffer(value));
+      begun = true;
+      // What you've already heard isn't kept, or an evening of radio fills the memory.
+      if (box.buffered.length && s.currentTime - box.buffered.start(0) > 60) await finish(() => box.remove(0, s.currentTime - 20));
+    }
+  } catch {
+    if (!signal.aborted && !begun) usual();
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}
+
 let sound: HTMLAudioElement | null = null;
 let patience = 0;
 const now = (is: "tuning" | "on") => {
@@ -52,6 +93,7 @@ function speaker() {
 export function stopLive() {
   if (!live.get()) return;
   clearTimeout(patience);
+  reading?.abort();
   live.set(null);
   sound?.pause();
   sound?.removeAttribute("src"); // or it keeps loading
@@ -63,7 +105,19 @@ export function playLive(station: Station) {
   if (window.PetSound?.onAir()) void radio("off");
   live.set({ station, is: "tuning", air: { name: station.name, game: false, beat: 0.6, start: performance.now() } });
   wait();
-  s.src = station.url;
+  reading?.abort();
+  const usual = () => {
+    s.src = station.url;
+    start(s, station);
+  };
+  if (!inEdge() || !window.MediaSource) usual();
+  else {
+    void inPieces(s, station.url, (reading = new AbortController()), usual);
+    start(s, station);
+  }
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: station.name, artist: `${station.place}, ${station.plays}` });
+}
+const start = (s: HTMLAudioElement, station: Station) =>
   s.play().catch((e: unknown) => {
     // Turning the dial again stops the last one, which isn't a mistake.
     const l = live.get();
@@ -72,8 +126,6 @@ export function playLive(station: Station) {
     if (name === "NotAllowedError") fail(`${name}, ${(e as Error).message}`, true);
     else if (l.is !== "silent") fail(e instanceof Error || e instanceof DOMException ? `${name}, ${e.message}` : "nothing"); // the error itself says more
   });
-  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: station.name, artist: `${station.place}, ${station.plays}` });
-}
 
 const LAST = "dial"; // where the needle was, on this device
 export const lastSpot = () => {
