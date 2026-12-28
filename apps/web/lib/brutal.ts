@@ -34,6 +34,9 @@ export const COLD: Record<string, string> = {
   "Old fortunes": "Past forecasts",
   "Bun bakes them. Nobody checks them.": "Accuracy is under review.",
   "You walk, they come along.": "Every step is counted.",
+  "QC department": "Quality control",
+  "Bun got a clipboard.": "Every day is a sample.",
+  "One photo a day, very small.": "One image per day.",
   // Boxes on the front page
   "Your habits for today": "Orders for today",
   "Coming up": "Incoming",
@@ -62,6 +65,8 @@ export const COLD: Record<string, string> = {
   "3 to 5 goals, and the squad asks about them once a month": "3 to 5 goals, checked monthly",
   "What changed on the dashboard, told like a game update": "Every change, on record",
   "Hidden badges. You find them by living your life": "Awarded without warning",
+  "Bun inspects your sleep, steps and Instagram with real control charts": "Sleep, steps and Instagram, on control charts",
+  "One photo a day becomes a tiny tile. In December it’s one big picture": "One image per day, 365 in total",
 };
 export const cold = (text: string) => COLD[text] ?? text;
 

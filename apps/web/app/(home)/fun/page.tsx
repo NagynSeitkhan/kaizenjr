@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { FunIndex } from "@/components/FunIndex";
 import { Scene } from "@/components/Scene";
@@ -131,6 +132,8 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "year", href: "/year", name: "2027 in pixels", about: "One photo a day becomes a tiny tile. In December it’s one big picture", icon: <Sprite art="mosaic" /> },
+  { file: "qc", href: "/qc", name: "QC department", about: "Bun inspects your sleep, steps and Instagram with real control charts", icon: <Sprite art="clipboard" /> },
   { file: "photobooth", href: "/photobooth", name: "Photobooth", about: "Four poses, one strip, like the ones in Seoul", icon: <Sprite art="strip" /> },
   { file: "badges", href: "/badges", name: "Secret badges", about: "Hidden badges. You find them by living your life", icon: <Sprite art="medal" /> },
   { file: "patch-notes", href: "/patch-notes", name: "Patch notes", about: "What changed on the dashboard, told like a game update", icon: <Sprite art="scroll" /> },
@@ -160,14 +163,17 @@ export default async function FunPage() {
     return (
       <>
         <Scene title="Fun" sub="Breaks count too." />
+        <Suspense>
         <main className="wrap">
           <FunIndex pages={[...NEW, ...PAGES].map(({ file, href, name, about }) => ({ href: href ?? `/fun/${file}.html`, name, about }))} />
         </main>
+        </Suspense>
       </>
     );
   return (
     <>
       <Scene title="Fun" sub="Breaks count too." />
+      <Suspense>
       <main className="wrap">
         <div className="games">
           {[...NEW, ...PAGES].map((p) => (
@@ -183,10 +189,11 @@ export default async function FunPage() {
           ))}
         </div>
         <p className="aside">
-          The pet, your essays, the albums, your goals, words, sentences, timers, steps, phone time, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals, words, sentences, timers, steps, phone time, inspections, the year in pixels, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>
+      </Suspense>
     </>
   );
 }

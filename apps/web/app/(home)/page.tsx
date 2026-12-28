@@ -16,6 +16,7 @@ import { MusicToday } from "@/components/Music";
 import { NewYear, type Recap } from "@/components/NewYear";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
+import { QcToday } from "@/components/Qc";
 import { Scene } from "@/components/Scene";
 import { SpeakToday } from "@/components/SpeakToday";
 import { TodayBoxes } from "@/components/TodayBoxes";
@@ -23,6 +24,7 @@ import { TodayPanel } from "@/components/TodayPanel";
 import { WalkToday } from "@/components/Walk";
 import { WordToday } from "@/components/WordToday";
 import { WrappedReady } from "@/components/Wrapped";
+import { PixelToday } from "@/components/Year";
 import { APPS, lateOpen, NAMES, readApps } from "@/lib/apps";
 import { getBoard } from "@/lib/board";
 import { LAYOUT, readLayout, type BoxId } from "@/lib/boxes";
@@ -34,6 +36,7 @@ import { getPost, unopened } from "@/lib/mailbox";
 import { moodleStatus } from "@/lib/moodle";
 import { getNumbers } from "@/lib/numbers";
 import { getPlan } from "@/lib/pet";
+import { lineOf, openAlarms, QC, readQc } from "@/lib/qc";
 import { readRoom, ROOM } from "@/lib/room";
 import { getSave } from "@/lib/saves";
 import { getSleep, lastNight } from "@/lib/sleep";
@@ -44,6 +47,8 @@ import { hasSpotify } from "@/lib/spotify";
 import { readWalk, STEPS } from "@/lib/walk";
 import { readWords, WORDS_KEY } from "@/lib/words";
 import { freshSunday } from "@/lib/wrapped";
+import { FIRST } from "@/lib/year";
+import { getTile } from "@/lib/yearSaves";
 
 export const dynamic = "force-dynamic";
 
@@ -60,14 +65,16 @@ export default async function DashboardPage({
 }) {
   const params = await searchParams;
   const now = new Date();
+  const today = dayKey(now);
   const query = params.q?.trim() || null;
+  const pixels = today >= `${FIRST}`;
 
   // A search widens scope to everything matching the title (past deadlines,
   // completed tasks included) instead of just what's currently upcoming/open
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, tile] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -96,8 +103,9 @@ export default async function DashboardPage({
     getSave(LAYOUT, readLayout),
     getSave(APPS, readApps),
     getSave(COOKIE, readCookies),
+    getSave(QC, readQc),
+    pixels ? getTile(today) : null,
   ]);
-  const today = dayKey(now);
   const night = lastNight(sleep, now);
   const late = night && lateOpen(apps.value, night.from, night.to);
   const slept = night && {
@@ -128,9 +136,14 @@ export default async function DashboardPage({
   const news =
     params.quickAdded ?? (params.added === "deadline" ? "Deadline added." : params.added === "task" ? "Task added." : null);
 
+  const line = lineOf({ sleep, steps: walk.value, apps: apps.value }, today);
+
   // What's on the page today. Where each one is, is up to you (lib/boxes.ts).
   const boxes: { id: BoxId; node: ReactNode }[] = [
     { id: "today", node: <TodayPanel slept={slept} picks={Math.max(0, post.fullDays - room.value.own.length)} /> },
+    // Only while something is waiting for a reason.
+    ...(openAlarms(line, qc.value).length ? [{ id: "qc" as const, node: <QcToday line={line} first={qc} names={chat.value.names} /> }] : []),
+    ...(pixels ? [{ id: "pixel" as const, node: <PixelToday key={today} day={today} first={tile} /> }] : []),
     { id: "walk", node: <WalkToday first={walk} /> },
     ...(Object.keys(apps.value.days).length ? [{ id: "apps" as const, node: <AppsToday first={apps} names={chat.value.names} /> }] : []),
     ...(spotify ? [{ id: "music" as const, node: <MusicToday names={chat.value.names} /> }] : []),
