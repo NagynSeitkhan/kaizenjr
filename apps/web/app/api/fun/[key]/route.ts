@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // a write only succeeds if it was based on the current version, so a device with
 // an old copy gets a 409 plus the newer save to merge instead of erasing it.
 // Protected by middleware like every other non-public route.
-const KEYS = new Set(["habit-pet", "pet-art", "time-capsule", "essays", "speaking", "goals", "words", "mail", "room", "stickers", "chat", "play", "timers", "glow", "talkshow", "fancall", "steps", "money", "layout", "apps", "cookie", "qc"]);
+const KEYS = new Set(["habit-pet", "pet-art", "time-capsule", "essays", "speaking", "goals", "words", "mail", "room", "stickers", "chat", "play", "timers", "glow", "talkshow", "fancall", "steps", "money", "layout", "apps", "cookie", "qc", "news"]);
 // Vercel rejects request bodies over 4.5 MB before they reach this code.
 const MAX_BYTES = 4_000_000;
 
@@ -58,6 +58,9 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const old = (await prisma.funSave.findUnique({ where: { key }, select: { value: true } }))?.value;
   const before: Record<string, unknown> = old ? JSON.parse(old) : {};
   if (Number(before.v ?? 0) > Number(saved.v ?? 0)) for (const k in before) if (!(k in saved)) saved[k] = before[k];
+  // The room got bigger in its fourth version, and an old page would put everything back
+  // where it was in the small one.
+  if (key === "room" && Number(before.v) >= 4 && !(Number(saved.v) >= 4)) Object.assign(saved, { v: before.v, placed: before.placed, months: before.months });
   const value = JSON.stringify(saved);
 
   if (base === 0) {

@@ -30,6 +30,7 @@ const PARENTS: Record<string, { href: string; name: string }> = {
   "/patch-notes": FUN,
   "/qc": FUN,
   "/space": FUN,
+  "/news": FUN,
   "/quakes": FUN,
   "/year": FUN,
   "/badges": FUN,

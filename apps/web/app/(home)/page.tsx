@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { cookies as cookieJar } from "next/headers";
 import { prisma } from "@course-dashboard/db";
 import { AddBar } from "@/components/AddBar";
 import { BadgeCheck } from "@/components/Badges";
@@ -13,6 +14,7 @@ import { GlowToday } from "@/components/GlowUp";
 import { GoalAsk } from "@/components/GoalAsk";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { MusicToday } from "@/components/Music";
+import { NewsToday } from "@/components/News";
 import { NewYear, type Recap } from "@/components/NewYear";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
@@ -32,6 +34,7 @@ import { getBoard } from "@/lib/board";
 import { LAYOUT, readLayout, type BoxId } from "@/lib/boxes";
 import { GLOW, readGlow } from "@/lib/glow";
 import { askMonth, unanswered } from "@/lib/goals";
+import { NEWS, readNews } from "@/lib/news";
 import { getChatter } from "@/lib/chatter";
 import { DAY, dayKey, deadlineItem, GROUPS, groupOf, show, taskItem, when } from "@/lib/items";
 import { getPost, unopened } from "@/lib/mailbox";
@@ -76,7 +79,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, tile] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -106,6 +109,7 @@ export default async function DashboardPage({
     getSave(APPS, readApps),
     getSave(COOKIE, readCookies),
     getSave(QC, readQc),
+    getSave(NEWS, readNews),
     pixels ? getTile(today) : null,
   ]);
   const night = lastNight(sleep, now);
@@ -147,6 +151,7 @@ export default async function DashboardPage({
     ...(openAlarms(line, qc.value).length ? [{ id: "qc" as const, node: <QcToday line={line} first={qc} names={chat.value.names} /> }] : []),
     ...(pixels ? [{ id: "pixel" as const, node: <PixelToday key={today} day={today} first={tile} /> }] : []),
     { id: "walk", node: <WalkToday first={walk} /> },
+    { id: "news", node: <NewsToday first={topics} /> },
     { id: "space", node: <SpaceToday /> },
     ...(Object.keys(apps.value.days).length ? [{ id: "apps" as const, node: <AppsToday first={apps} names={chat.value.names} /> }] : []),
     ...(spotify ? [{ id: "music" as const, node: <MusicToday names={chat.value.names} /> }] : []),
@@ -205,7 +210,7 @@ export default async function DashboardPage({
           <>
             <AddBar courses={courses} />
             {wrapped && <WrappedReady sunday={wrapped} />}
-            <TodayBoxes first={layout} boxes={boxes} />
+            <TodayBoxes first={layout} boxes={boxes} three={(await cookieJar()).get("dash-cols")?.value === "3"} />
           </>
         )}
         <form className="search" method="GET" action="/" role="search">

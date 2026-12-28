@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
+import { FunGroups } from "@/components/FunGroups";
 import { FunIndex } from "@/components/FunIndex";
 import { Scene } from "@/components/Scene";
 import { Sprite } from "@/components/Sprite";
@@ -132,6 +133,7 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "news", href: "/news", name: "News", about: "Headlines about what you like: K-pop, AI, Astana, or your own words", icon: <Sprite art="paper" /> },
   { file: "space", href: "/space", name: "Space", about: "When the space station flies over Astana, and NASA’s photo of the day", icon: <Sprite art="station" /> },
   { file: "quakes", href: "/quakes", name: "Earthquake desk", about: "Real earthquakes, read by a very serious newsroom", icon: <Sprite art="globe" /> },
   { file: "year", href: "/year", name: "2027 in pixels", about: "One photo a day becomes a tiny tile. In December it’s one big picture", icon: <Sprite art="mosaic" /> },
@@ -159,6 +161,23 @@ const NEW: typeof PAGES = [
   { file: "words", href: "/words", name: "Words", about: "A useful IELTS word a day, and your sentences", icon: <Sprite item="dictionary" /> },
 ];
 
+// Every page is in one of these. One that was forgotten here comes with the helpers.
+const GROUPS: [name: string, files: string][] = [
+  ["IELTS", "habit-pet essays speaking-roulette talk-show fan-call words glow-up karaoke"],
+  ["The squad", "chat room dressing-room mail photobooth fancam"],
+  ["Games", "claw lightsticks badges"],
+  ["Your numbers", "numbers walk phone-time money qc wrapped youtube-wrapped"],
+  ["The world", "news space quakes music"],
+  ["Memories and plans", "year goals shelf life-in-weeks time-capsule"],
+  ["Small helpers", "timer patch-notes"],
+];
+const ALL = [...PAGES, ...NEW].map(({ file, href, ...p }) => ({ file, href: href ?? `/fun/${file}.html`, ...p }));
+const groups = GROUPS.map(([name, files], i) => {
+  const mine = files.split(" ");
+  const rest = i === GROUPS.length - 1 ? ALL.filter((p) => !GROUPS.some(([, f]) => f.split(" ").includes(p.file))) : [];
+  return { name, pages: [...mine.flatMap((file) => ALL.filter((p) => p.file === file)), ...rest].map(({ href, name, about, icon }) => ({ href, name, about, icon })) };
+});
+
 export default async function FunPage() {
   const { look } = await getLook();
   if (look === "brutal")
@@ -166,9 +185,9 @@ export default async function FunPage() {
       <>
         <Scene title="Fun" sub="Breaks count too." />
         <Suspense>
-        <main className="wrap">
-          <FunIndex pages={[...NEW, ...PAGES].map(({ file, href, name, about }) => ({ href: href ?? `/fun/${file}.html`, name, about }))} />
-        </main>
+          <main className="wrap">
+            <FunIndex groups={groups.map((g) => ({ name: g.name, pages: g.pages.map(({ href, name, about }) => ({ href, name, about })) }))} />
+          </main>
         </Suspense>
       </>
     );
@@ -177,21 +196,9 @@ export default async function FunPage() {
       <Scene title="Fun" sub="Breaks count too." />
       <Suspense>
       <main className="wrap">
-        <div className="games">
-          {[...NEW, ...PAGES].map((p) => (
-            <a key={p.file} className="panel" href={p.href ?? `/fun/${p.file}.html`}>
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                {p.icon}
-              </svg>
-              <div>
-                <h2>{p.name}</h2>
-                <p className="sub">{p.about}</p>
-              </div>
-            </a>
-          ))}
-        </div>
+        <FunGroups groups={groups} />
         <p className="aside">
-          The pet, your essays, the albums, your goals, words, sentences, timers, steps, phone time, inspections, the year in pixels, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals, words, sentences, timers, steps, phone time, inspections, the year in pixels, news topics, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

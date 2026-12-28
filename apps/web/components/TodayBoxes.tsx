@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Pointer, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { bandsOf, BOXES, FIXED, HIGH, LAYOUT, LOW, narrow, NARROW, put, putPhone, putWide, readLayout, setHigh, setSplit, show, START, within, type BoxId, type Layout, type Place, type Spot } from "@/lib/boxes";
+import { bandsOf, BOXES, cutsOf, FIXED, HIGH, inThree, LAYOUT, listOf, LOW, narrow, NARROW, NARROW3, put, putPhone, putWide, readLayout, setCuts, setHigh, show, START, within, type BoxId, type Col, type Layout, type Place, type Spot } from "@/lib/boxes";
 import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
 
@@ -16,14 +16,17 @@ interface Line {
 type Drop = { edit: Edit; line: Line } | null;
 const GAP = 36; // between the columns, like in home.css
 const PHONE = "(max-width: 760px)";
+const WIDE = "(min-width: 1400px)"; // three columns, also in home.css
+const COLS = "dash-cols"; // a cookie, so the page already comes with the right number (app/(home)/page.tsx)
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id: BoxId; node: ReactNode }[] }) {
+export function TodayBoxes({ first, boxes, three }: { first: Saved<Layout>; boxes: { id: BoxId; node: ReactNode }[]; three: boolean }) {
   const { value, change, problem } = useSave(LAYOUT, readLayout, first);
   const router = useRouter();
   const [edit, setEdit] = useState(false);
   const [phone, setPhone] = useState(false);
-  const [draft, setDraft] = useState<{ split?: number; id: BoxId; high?: number | null; hint?: string } | null>(null); // while you pull a corner
+  const [cols, setCols] = useState(three ? 3 : 2);
+  const [draft, setDraft] = useState<{ cuts?: number[]; id: BoxId; high?: number | null; hint?: string } | null>(null); // while you pull a corner
   const [line, setLine] = useState<Line | null>(null);
   const [said, setSaid] = useState("");
   const lists = useRef<HTMLDivElement>(null);
@@ -32,11 +35,17 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
 
   useEffect(() => {
     const m = matchMedia(PHONE);
-    const look = () => setPhone(m.matches);
+    const w = matchMedia(WIDE);
+    const look = () => {
+      stop.current?.();
+      setPhone(m.matches);
+      setCols(w.matches ? 3 : 2);
+      document.cookie = `${COLS}=${w.matches ? 3 : 2}; path=/; max-age=31536000; samesite=lax`;
+    };
     look();
-    m.addEventListener("change", look);
+    for (const q of [m, w]) q.addEventListener("change", look);
     return () => {
-      m.removeEventListener("change", look);
+      for (const q of [m, w]) q.removeEventListener("change", look);
       stop.current?.();
     };
   }, []);
@@ -48,9 +57,11 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
   }, [value]);
 
   const has = new Map(boxes.map((b) => [b.id, b.node]));
-  const now: Layout = { ...value, split: draft?.split ?? value.split, list: value.list.map((p) => (draft && p.id === draft.id && draft.high !== undefined ? { ...p, high: draft.high ?? undefined } : p)) };
-  const here = now.list.filter((p) => has.has(p.id) && !p.off);
-  const bands = bandsOf(here);
+  const cuts = draft?.cuts ?? cutsOf(value, cols);
+  const isHere = (id: BoxId) => has.has(id);
+  const list = listOf(value, phone ? 2 : cols, isHere).map((p) => (draft && p.id === draft.id && draft.high !== undefined ? { ...p, high: draft.high ?? undefined } : p));
+  const here = list.filter((p) => has.has(p.id) && !p.off);
+  const bands = bandsOf(here, cols);
   const hidden = value.list.filter((p) => has.has(p.id) && p.off);
 
   /* ---------- What's where on the screen ---------- */
@@ -60,6 +71,11 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
   const inside = (box: Element, not: BoxId) =>
     [...box.querySelectorAll<HTMLElement>("[data-id]")].filter((e) => idOf(e) !== not && e.offsetHeight > 0).map((e) => ({ id: idOf(e), r: e.getBoundingClientRect() }));
   const middle = (r: DOMRect) => r.top + r.height / 2;
+  // Every column's left side and width.
+  function columns(all: DOMRect) {
+    const room = all.width - GAP * (cols - 1);
+    return [...cuts, 100].map((to, i) => ({ left: all.left + GAP * i + (room * (cuts[i - 1] ?? 0)) / 100, width: (room * (to - (cuts[i - 1] ?? 0))) / 100 }));
+  }
 
   function dropAt(id: BoxId, x: number, y: number): Drop {
     const all = lists.current!.getBoundingClientRect();
@@ -69,14 +85,14 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
       const by = next ?? order.at(-1);
       return by ? { edit: putPhone(id, by.id, !next), line: { left: all.left, width: all.width, top: next ? by.r.top - GAP / 2 : by.r.bottom + GAP / 2 } } : null;
     }
-    const wide = !!value.list.find((p) => p.id === id)?.wide;
+    const wide = !!list.find((p) => p.id === id)?.wide;
     const far = (r: DOMRect) => Math.max(r.top - y, y - r.bottom, 0);
     const band = [...lists.current!.querySelectorAll<HTMLElement>(".band")].filter((b) => b.offsetHeight > 0).sort((a, b) => far(a.getBoundingClientRect()) - far(b.getBoundingClientRect()))[0];
     if (!band) return null;
-    const left = ((all.width - GAP) * value.split) / 100;
-    const col: 0 | 1 = x < all.left + left + GAP / 2 ? 0 : 1;
-    const part = wide ? { left: all.left, width: all.width } : col ? { left: all.left + left + GAP, width: all.width - left - GAP } : { left: all.left, width: left };
-    const spot = (by: BoxId | null, after: boolean, top: number): Drop => ({ edit: put(id, { by, after, col } as Spot), line: { ...part, top } });
+    const each = columns(all);
+    const col = Math.max(0, each.findLastIndex((c) => x > c.left - GAP / 2)) as Col;
+    const part = wide ? { left: all.left, width: all.width } : each[col];
+    const spot = (by: BoxId | null, after: boolean, top: number): Drop => ({ edit: put(id, { by, after, col } satisfies Spot), line: { ...part, top } });
     if (band.classList.contains("wide")) {
       const [only] = inside(band, id);
       if (!only) return null; // itself
@@ -107,11 +123,14 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
   // How it would look. Boxes that aren't here today don't count.
   const looks = (l: Layout) => {
     const on = (id: BoxId) => here.some((h) => h.id === id);
-    return phone ? l.phone.filter(on) : bandsOf(l.list.filter((p) => on(p.id))).map((b) => ("wide" in b ? b.wide.id : b.cols.map((c) => c.map((p) => p.id))));
+    return phone ? l.phone.filter(on) : bandsOf(listOf(l, cols, isHere).filter((p) => on(p.id)), cols).map((b) => ("wide" in b ? b.wide.id : b.cols.map((c) => c.map((p) => p.id))));
   };
 
   /* ---------- Changing ---------- */
-  const save = (f: Edit, text: string) => {
+  // The functions in lib/boxes.ts change "the list", and this says which one that is.
+  const mine = (f: Edit): Edit => (cols === 3 && !phone ? inThree(f, isHere) : f);
+  const save = (edit: Edit, text: string, everywhere = false) => {
+    const f = everywhere ? edit : mine(edit);
     if (same(f(value), value)) return;
     void change(f);
     setSaid(text);
@@ -175,7 +194,7 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
     const look = () => {
       box.style.translate = `${at.x - from.x}px ${at.y + scrollY - from.y}px`;
       drop = dropAt(id, at.x, at.y);
-      if (drop && same(looks(drop.edit(value)), looks(value))) drop = null;
+      if (drop && same(looks(mine(drop.edit)(value)), looks(value))) drop = null;
       const next = drop?.line ?? null;
       setLine((old) => (same(old, next) ? old : next));
     };
@@ -217,12 +236,15 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
     const all = lists.current!.getBoundingClientRect();
     const start = box.getBoundingClientRect();
     const from = { x: e.clientX, y: e.clientY + scrollY };
-    const way = !p.wide && p.col === 1 ? -1 : 1;
+    const way = !p.wide && p.col === cols - 1 ? -1 : 1;
+    const cut = way < 0 ? cols - 2 : p.col; // the line between two columns that moves
+    const before = cuts;
+    const least = cols === 3 ? NARROW3 : NARROW;
     const kept = box.dataset.high;
     delete box.dataset.high;
     const natural = box.offsetHeight;
     if (kept !== undefined) box.dataset.high = kept;
-    let result: { split?: number; high?: number | null; full?: boolean; half?: boolean } = {};
+    let result: { cuts?: number[]; high?: number | null; full?: boolean; half?: boolean } = {};
     let tall = false;
     let broad = false;
     follow(
@@ -241,27 +263,29 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
           hint = result.high === null ? "Fits what’s inside" : "";
         }
         if (broad) {
-          const part = (100 * (start.width + dx + GAP / 2)) / all.width;
+          const moved = (100 * dx) / (all.width - GAP * (cols - 1));
+          const [low, high] = [before[cut - 1] ?? 0, before[cut + 1] ?? 100];
+          const to = before[cut] + moved * way;
           if (p.wide) {
-            if ((result.half = part < 80)) hint = "Let go for half width";
-          } else if (part > 82) {
+            if ((result.half = moved < -20)) hint = cols === 3 ? "Let go for one column" : "Let go for half width";
+          } else if ((way > 0 ? high - to : to - low) < least / 2) {
             result.full = true;
             hint = "Let go for full width";
           } else {
-            const mine = within(part, NARROW, 100 - NARROW);
-            result.split = way > 0 ? mine : 100 - mine;
-            if (Math.abs(result.split - 50) < 2) result.split = 50;
+            const even = (100 * (cut + 1)) / cols;
+            const at = Math.abs(to - even) < 2 && even > low + least && even < high - least ? Math.round(even * 100) / 100 : within(to, low + least, high - least);
+            result.cuts = before.map((c, i) => (i === cut ? at : c));
           }
         }
-        setDraft({ id: p.id, split: result.split, high: result.high, hint });
+        setDraft({ id: p.id, cuts: result.cuts, high: result.high, hint });
       },
       (ok) => {
         setDraft(null);
         if (!ok || (!tall && !broad)) return;
-        const { split, high, full, half } = result;
+        const { cuts: to, high, full, half } = result;
         const steps: Edit[] = [];
         if (high !== undefined) steps.push(setHigh(p.id, high ?? undefined));
-        if (split !== undefined) steps.push(setSplit(split));
+        if (to) steps.push(setCuts(to));
         if (full) steps.push(widen(p.id));
         if (half) steps.push(narrow(p.id, 0));
         save((l) => steps.reduce((x, f) => f(x), l), `${BOXES[p.id]} resized.`);
@@ -280,10 +304,16 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
           <b aria-hidden="true">{BOXES[p.id]}</b>
           <Tool name="Move up" act="up" off={!up} d="M8 3L14 10H10V14H6V10H2Z" go={() => up && press(p, "up", up, "moved up.")} />
           <Tool name="Move down" act="down" off={!down} d="M8 13L2 6H6V2H10V6H14Z" go={() => down && press(p, "down", down, "moved down.")} />
-          {!phone && !p.wide && <Tool name="Move to the other side" act="side" d="M1 8L6 3V6H10V3L15 8L10 13V10H6V13Z" go={() => press(p, "side", narrow(p.id, p.col ? 0 : 1), "on the other side.")} />}
+          {!phone && !p.wide && cols === 3 && (
+            <>
+              <Tool name="Move left" act="left" off={p.col === 0} d="M3 8L10 2V6H14V10H10V14Z" go={() => p.col > 0 && press(p, "left", narrow(p.id, (p.col - 1) as Col), "moved left.")} />
+              <Tool name="Move right" act="right" off={p.col === 2} d="M13 8L6 2V6H2V10H6V14Z" go={() => p.col < 2 && press(p, "right", narrow(p.id, (p.col + 1) as Col), "moved right.")} />
+            </>
+          )}
+          {!phone && !p.wide && cols === 2 && <Tool name="Move to the other side" act="side" d="M1 8L6 3V6H10V3L15 8L10 13V10H6V13Z" go={() => press(p, "side", narrow(p.id, p.col ? 0 : 1), "on the other side.")} />}
           {!phone && (
-            <button data-do="wide" onClick={() => press(p, "wide", p.wide ? narrow(p.id, p.col) : widen(p.id), p.wide ? "half width." : "full width.")}>
-              {p.wide ? "Half width" : "Full width"}
+            <button data-do="wide" onClick={() => press(p, "wide", p.wide ? narrow(p.id, p.col) : widen(p.id), p.wide ? "narrow again." : "full width.")}>
+              {p.wide ? (cols === 3 ? "One column" : "Half width") : "Full width"}
             </button>
           )}
           {!phone && p.high && (
@@ -292,13 +322,13 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
             </button>
           )}
           {p.id !== FIXED && (
-            <button data-do="hide" onClick={() => ((focus.current = ".arrange .btn"), save(show(p.id, false), `${BOXES[p.id]} is hidden.`))}>
+            <button data-do="hide" onClick={() => ((focus.current = ".arrange .btn"), save(show(p.id, false), `${BOXES[p.id]} is hidden.`, true))}>
               Hide
             </button>
           )}
         </div>
         {draft?.id === p.id && draft.hint && <p className="pull-hint">{draft.hint}</p>}
-        {!phone && <span className="pull" data-side={!p.wide && p.col === 1 ? "left" : "right"} aria-hidden="true" title="Pull to resize" onPointerDown={(e) => pull(e, p)} />}
+        {!phone && <span className="pull" data-side={!p.wide && p.col === cols - 1 ? "left" : "right"} aria-hidden="true" title="Pull to resize" onPointerDown={(e) => pull(e, p)} />}
       </div>
     );
   };
@@ -327,10 +357,10 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
         ) : (
           <>
             <p>
-              {phone ? "Hold the dots to move a box. Your computer keeps its own order." : "Drag a box to move it. Pull its corner to resize it."}
+              {phone ? "Hold the dots to move a box. Your computer keeps its own order." : `Drag a box to move it. Pull its corner to resize it.${cols === 3 ? " Smaller windows keep their own order." : ""}`}
               {hidden.length > 0 && <span className="put-back">Hidden: </span>}
               {hidden.map((p) => (
-                <button key={p.id} className="link" onClick={() => save(show(p.id, true), `${BOXES[p.id]} is back.`)} aria-label={`Show ${BOXES[p.id]}`}>
+                <button key={p.id} className="link" onClick={() => save(show(p.id, true), `${BOXES[p.id]} is back.`, true)} aria-label={`Show ${BOXES[p.id]}`}>
                   {BOXES[p.id]}
                 </button>
               ))}
@@ -344,7 +374,7 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
                 disabled={same(value, START)}
                 onClick={() => {
                   const old = value;
-                  save(() => START, "Everything is where it started.");
+                  save(() => START, "Everything is where it started.", true);
                   toast("Everything is where it started.", () => void change(() => old));
                 }}
               >
@@ -362,7 +392,7 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
           {said}
         </p>
       </div>
-      <div className="lists" ref={lists} data-arranging={edit || undefined} style={{ "--left": `${now.split}fr`, "--right": `${100 - now.split}fr` } as CSSProperties}>
+      <div className="lists" ref={lists} data-arranging={edit || undefined} style={{ "--cols": [...cuts, 100].map((to, i) => `minmax(0, ${(to - (cuts[i - 1] ?? 0)).toFixed(2)}fr)`).join(" ") } as CSSProperties}>
         {bands.map((b, i) =>
           "wide" in b ? (
             <div key={`w${b.wide.id}`} className="band wide">
@@ -370,8 +400,11 @@ export function TodayBoxes({ first, boxes }: { first: Saved<Layout>; boxes: { id
             </div>
           ) : (
             <div key={`b${i}`} className="band">
-              <div className="column">{b.cols[0].map(draw)}</div>
-              <div className="column">{b.cols[1].map(draw)}</div>
+              {b.cols.map((c, n) => (
+                <div key={n} className="column">
+                  {c.map(draw)}
+                </div>
+              ))}
             </div>
           )
         )}

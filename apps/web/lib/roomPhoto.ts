@@ -1,5 +1,5 @@
 import { draw, smallGirl, type Picture } from "@/lib/pixels";
-import { depth, HEIGHT, itemOf, pictureOf, view, WALL, WIDTH, type Inside } from "@/lib/room";
+import { depth, GLASS, HEIGHT, itemOf, pictureOf, view, WALL, WIDTH, type Inside } from "@/lib/room";
 
 // The room on a canvas: small for the Memory shelf, or inside a little house as a
 // phone wallpaper. Everything is in room pixels and "size" is how big one is.
@@ -73,7 +73,7 @@ function paintRoom(g: G, room: Inside, out: Outside, people: Person[]) {
     }
   fill(g, "#22124d", 0, WALL - 5, WIDTH, 5);
   fill(g, "#fff", 0, WALL - 4, WIDTH, 3);
-  paintPicture(g, { w: 34, h: 30, paths: view(out) }, 63, 14);
+  paintPicture(g, { w: 34, h: 30, paths: view(out) }, GLASS.x, GLASS.y);
 
   const things = room.placed.map((p) => {
     const i = itemOf(p.id)!;
@@ -169,10 +169,11 @@ async function asImage(svg: SVGSVGElement): Promise<HTMLImageElement | null> {
 
 // The same "random" every time, so changing day to night doesn't move the stars.
 const dice = (n: number) => () => (n = (n * 16807) % 2147483647) / 2147483647;
-const W = 185;
-const H = 401;
-const LEFT = 12; // where the room is
-const TOP = 206;
+const W = 258;
+const H = 560;
+const C = W / 2;
+const LEFT = 9; // where the room is
+const TOP = 288;
 const SOIL = TOP + HEIGHT + 4;
 
 const SNOWMAN = draw(24, 34, "k7,0,10,6 P7,5,10,1 k4,6,16,2 w@11.5,13,6 w@11.5,25,8 k8,12,2,2 k14,12,2,2 o11,14,5,2 P5,18,14,3 P16,20,3,6 k11,23,2,2 k11,27,2,2 n0,19,4,1 n1,17,1,3 n20,19,4,1 n22,17,1,3");
@@ -184,54 +185,54 @@ const CLOUD = draw(34, 12, "w4,6,28,6 w8,3,12,4 w10,1,8,3 w18,4,9,3 w0,8,34,4 e2
 const BURST = ["#ff8fd0", "#ffe66b", "#7fe3ff", "#c6a6ff", "#ffffff"];
 
 export function drawWallpaper(canvas: HTMLCanvasElement, room: Inside, out: Outside, people: Person[], winter: boolean) {
-  const g = start(canvas, W, H, 7);
+  const g = start(canvas, W, H, 5);
   const r = dice(2027);
   const { night } = out;
   // The sky. The clock goes here, so nothing big at the top.
   const bands = night ? ["#1b1147", "#211554", "#281a62", "#312171", "#3d2a80", "#4c358f"] : ["#79c9fb", "#86d0fc", "#95d7fd", "#a6defe", "#bae6fe", "#d0eeff"];
-  bands.forEach((color, i) => fill(g, color, 0, i * 50, W, H - i * 50));
-  if (night) for (let i = 0; i < 70; i++) fill(g, r() < 0.3 ? "#ffe9a8" : "#fff", Math.floor(r() * W), Math.floor(r() * 215), 1, 1);
-  paintPicture(g, night ? MOON : SUN, 148, 128);
-  if (!night) for (const [x, y] of [[-9, 24], [128, 52], [10, 134]]) paintPicture(g, CLOUD, x, y);
+  bands.forEach((color, i) => fill(g, color, 0, i * 70, W, H - i * 70));
+  if (night) for (let i = 0; i < 120; i++) fill(g, r() < 0.3 ? "#ffe9a8" : "#fff", Math.floor(r() * W), Math.floor(r() * 300), 1, 1);
+  paintPicture(g, night ? MOON : SUN, 214, 172);
+  if (!night) for (const [x, y] of [[-9, 34], [180, 72], [120, 128], [14, 188]]) paintPicture(g, CLOUD, x, y);
   if (out.fireworks)
-    for (const [i, [x, y, size]] of [[34, 38, 20], [140, 30, 24], [92, 78, 26], [26, 120, 17], [156, 96, 16]].entries())
+    for (const [i, [x, y, size]] of [[48, 54, 28], [196, 42, 33], [128, 110, 36], [36, 168, 24], [218, 134, 22]].entries())
       for (let a = 0; a < 16; a++)
         for (const far of [0.35, 0.6, 0.82, 1]) fill(g, BURST[(i + (far < 0.5 ? 1 : 0)) % 5], Math.round(x + Math.cos((a * Math.PI) / 8) * size * far), Math.round(y + Math.sin((a * Math.PI) / 8) * size * far), far === 1 ? 2 : 1, far === 1 ? 2 : 1);
   // Hills behind the house
   const hill = night ? (winter ? "#8f8ad0" : "#2c5a5e") : winter ? "#e6f1ff" : "#8bd28a";
   for (let x = 0; x < W; x++) {
-    const y = Math.round(272 - Math.sin(x / 26) * 9 - Math.sin(x / 11 + 2) * 4);
+    const y = Math.round(380 - Math.sin(x / 36) * 12 - Math.sin(x / 15 + 2) * 5);
     fill(g, hill, x, y, 1, H - y);
   }
 
   // Chimney, roof and a round window
   const ink = "#22124d";
-  fill(g, ink, 126, 146, 18, 50);
-  fill(g, dusk(night, "#c9605f"), 127, 147, 16, 48);
-  for (let y = 151; y < 195; y += 5) fill(g, dusk(night, "#a94a50"), 127, y, 16, 1);
-  for (const [x, y, w] of [[131, 136, 7], [135, 127, 9], [141, 117, 6]]) {
+  fill(g, ink, 178, 206, 22, 66);
+  fill(g, dusk(night, "#c9605f"), 179, 207, 20, 64);
+  for (let y = 211; y < 271; y += 5) fill(g, dusk(night, "#a94a50"), 179, y, 20, 1);
+  for (const [x, y, w] of [[184, 194, 9], [189, 181, 12], [197, 168, 8]]) {
     g.globalAlpha = 0.75;
     fill(g, "#fff", x, y, w, w - 2);
     fill(g, "#fff", x - 1, y + 1, w + 2, w - 4);
     g.globalAlpha = 1;
   }
-  const high = 150;
+  const high = 210;
   const low = TOP - 3;
-  const wide = (y: number) => 10 + Math.round((y - high) * 1.5);
+  const wide = (y: number) => 14 + Math.round((y - high) * 1.5);
   for (let y = high; y < low; y++) {
     const half = wide(y);
-    fill(g, ink, W / 2 - 0.5 - half - 1, y, half * 2 + 2, 1);
-    fill(g, dusk(night, (y - high) % 8 === 7 ? "#c22e74" : "#ff4f9e"), W / 2 - 0.5 - half, y, half * 2, 1);
-    if ((y - high) % 8 !== 7) for (let x = ((y - high) >> 3) % 2 ? 6 : 0; x < W; x += 12) if (Math.abs(x - 92) < half - 1) fill(g, dusk(night, "#e03d88"), x, y, 1, 1);
+    fill(g, ink, C - half - 1, y, half * 2 + 2, 1);
+    fill(g, dusk(night, (y - high) % 8 === 7 ? "#c22e74" : "#ff4f9e"), C - half, y, half * 2, 1);
+    if ((y - high) % 8 !== 7) for (let x = ((y - high) >> 3) % 2 ? 6 : 0; x < W; x += 12) if (Math.abs(x - C) < half - 1) fill(g, dusk(night, "#e03d88"), x, y, 1, 1);
   }
-  fill(g, ink, W / 2 - 0.5 - 11, high - 1, 22, 1);
-  fill(g, ink, W / 2 - 0.5 - wide(low) - 1, low, wide(low) * 2 + 2, 1);
+  fill(g, ink, C - 15, high - 1, 30, 1);
+  fill(g, ink, C - wide(low) - 1, low, wide(low) * 2 + 2, 1);
   if (winter)
     for (let x = -wide(low); x < wide(low); x++) {
-      const y = Math.max(high, high + Math.ceil((Math.abs(x) - 10) / 1.5));
-      fill(g, night ? "#c9c5f2" : "#fff", W / 2 - 0.5 + x, y - 1, 1, 7 + Math.round(Math.sin(x / 4) * 1.6 + Math.sin(x / 9) * 1.4));
+      const y = Math.max(high, high + Math.ceil((Math.abs(x) - 14) / 1.5));
+      fill(g, night ? "#c9c5f2" : "#fff", C + x, y - 1, 1, 7 + Math.round(Math.sin(x / 4) * 1.6 + Math.sin(x / 9) * 1.4));
     }
-  paintPicture(g, draw(24, 24, `w@11.5,11.5,11 ${night ? "y" : "b"}@11.5,11.5,8 w11,3,2,18 w3,11,18,2`), W / 2 - 12.5, 171);
+  paintPicture(g, draw(24, 24, `w@11.5,11.5,11 ${night ? "y" : "b"}@11.5,11.5,8 w11,3,2,18 w3,11,18,2`), C - 12, 242);
 
   // The walls, the room, and what's in front
   const land = night ? (winter ? "#aaa5e6" : "#3b7a60") : winter ? "#ffffff" : "#74cc8b";
@@ -246,12 +247,12 @@ export function drawWallpaper(canvas: HTMLCanvasElement, room: Inside, out: Outs
   g.restore();
   for (let y = SOIL + 1; y < H; y++) {
     const t = (y - SOIL) / (H - SOIL);
-    const half = 15 + Math.round(t * 16 + Math.sin(y / 6) * 1.5);
-    fill(g, shade, 92 - half + Math.round(Math.sin(y / 17) * 6), y, half * 2, 1);
+    const half = 20 + Math.round(t * 24 + Math.sin(y / 6) * 1.5);
+    fill(g, shade, C - half + Math.round(Math.sin(y / 17) * 6), y, half * 2, 1);
   }
-  for (let i = 0; i < 26; i++) fill(g, shade, Math.floor(r() * W), SOIL + 6 + Math.floor(r() * 74), 3, 1);
-  paintPicture(g, duskPicture(night, winter ? SNOWMAN : FLOWERS), 18, winter ? SOIL + 10 : SOIL + 28);
-  if (!winter) paintPicture(g, duskPicture(night, FLOWERS), 136, SOIL + 58);
-  paintPicture(g, duskPicture(night, POSTBOX), 146, SOIL + 14);
-  if (winter) for (let i = 0; i < 110; i++) fill(g, "#fff", Math.floor(r() * W), i % 3 ? Math.floor(r() * 146) : SOIL + Math.floor(r() * 80), i % 4 ? 1 : 2, i % 4 ? 1 : 2);
+  for (let i = 0; i < 45; i++) fill(g, shade, Math.floor(r() * W), SOIL + 6 + Math.floor(r() * 104), 3, 1);
+  paintPicture(g, duskPicture(night, winter ? SNOWMAN : FLOWERS), 28, winter ? SOIL + 14 : SOIL + 36);
+  if (!winter) paintPicture(g, duskPicture(night, FLOWERS), 190, SOIL + 76);
+  paintPicture(g, duskPicture(night, POSTBOX), 208, SOIL + 16);
+  if (winter) for (let i = 0; i < 180; i++) fill(g, "#fff", Math.floor(r() * W), i % 3 ? Math.floor(r() * 204) : SOIL + Math.floor(r() * 110), i % 4 ? 1 : 2, i % 4 ? 1 : 2);
 }

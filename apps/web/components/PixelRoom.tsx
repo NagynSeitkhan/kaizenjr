@@ -9,7 +9,7 @@ import { Pixels, Sprite } from "@/components/Sprite";
 import { smallGirl } from "@/lib/pixels";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { Note } from "@/components/Sounds";
-import { depth, hangPhoto, HEIGHT, inside, itemOf, ITEMS, readRoom, remember, ROOM, view, WALL, WIDTH, type Item, type Kind, type Placed, type Room } from "@/lib/room";
+import { depth, freeSpot, GLASS, hangPhoto, HEIGHT, inside, itemOf, ITEMS, readRoom, remember, ROOM, view, WALL, WIDTH, type Item, type Kind, type Placed, type Room } from "@/lib/room";
 import { radio, useRadio, type OnAir } from "@/lib/sound";
 import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
@@ -53,7 +53,7 @@ export function PixelRoom({ first, fullDays, gifts, photo }: { first: Saved<Room
     }
     setChosen(i.id);
     top.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    return change(place({ id: i.id, ...inside(i, ...i.at), flip: false }));
+    return change((r) => place({ id: i.id, ...freeSpot(i, r.placed), flip: false })(r));
   };
   const pick = (i: Item) => {
     if (!picks) return;
@@ -169,7 +169,8 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
   const box = useRef<HTMLDivElement>(null);
   const [unit, setUnit] = useState(0); // screen pixels in one room pixel, always whole
   const [held, setHeld] = useState<Placed | null>(null);
-  const grab = useRef<{ x: number; y: number; from: Placed; to: Placed; moved: boolean } | null>(null);
+  const grab = useRef<{ x: number; y: number; from: Placed; to: Placed; moved: boolean; scroll: number } | null>(null);
+  const roll = useRef(0);
   const dark = useDark();
   // The same rule as in Scene: a bedtime decides, or the dark when there's none. Music
   // and New Year's Eve keep them up, but not when you've gone to sleep.
@@ -177,12 +178,30 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
 
   useEffect(() => {
     const outer = box.current!.parentElement!;
-    const fit = () => setUnit(Math.max(1, Math.min(6, Math.floor(outer.clientWidth / WIDTH))));
+    const fit = () => setUnit(Math.max(2, Math.min(6, Math.floor(outer.clientWidth / WIDTH))));
     const watch = new ResizeObserver(fit);
     watch.observe(outer);
     fit();
     return () => watch.disconnect();
   }, []);
+
+  // A phone sees a part of the room, first the middle.
+  const middle = useRef(false);
+  useEffect(() => {
+    if (!unit || middle.current) return;
+    middle.current = true;
+    const outer = box.current!.parentElement!;
+    outer.scrollLeft = (outer.scrollWidth - outer.clientWidth) / 2;
+  }, [unit]);
+  // The chosen one can be out of sight there.
+  useEffect(() => {
+    const outer = box.current?.parentElement;
+    const el = chosen && outer?.querySelector<HTMLElement>(`.in-room[data-id="${chosen}"]`);
+    if (!outer || !el || grab.current) return;
+    const [a, b] = [outer.getBoundingClientRect(), el.getBoundingClientRect()];
+    if (b.left < a.left || b.right > a.right) outer.scrollBy({ left: (b.left + b.right - a.left - a.right) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [chosen, room]);
+  useEffect(() => () => cancelAnimationFrame(roll.current), []);
 
   const placed = held ? room.placed.map((p) => (p.id === held.id ? held : p)) : room.placed;
   const dragged = useRef(false); // the click that ends a drag doesn't count
@@ -193,12 +212,13 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
     const p = placed.find((q) => q.id === id);
     // A finger can only drag what's chosen, so the page still scrolls.
     if (!p || e.button || (e.pointerType !== "mouse" && chosen !== p.id)) return;
-    grab.current = { x: e.clientX, y: e.clientY, from: p, to: p, moved: false };
+    grab.current = { x: e.clientX, y: e.clientY, from: p, to: p, moved: false, scroll: box.current!.parentElement!.scrollLeft };
   };
   const drag = (e: PointerEvent) => {
     const g = grab.current;
     if (!g) return;
-    const dx = (e.clientX - g.x) / unit;
+    const outer = box.current!.parentElement!;
+    const dx = (e.clientX - g.x + outer.scrollLeft - g.scroll) / unit;
     const dy = (e.clientY - g.y) / unit;
     if (!g.moved && Math.hypot(dx, dy) * unit < 5) return;
     if (!g.moved) {
@@ -208,8 +228,23 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
     g.moved = dragged.current = true;
     g.to = { ...g.from, ...inside(itemOf(g.from.id)!, g.from.x + dx, g.from.y + dy) };
     setHeld(g.to);
+    // Near the edge the room moves along.
+    cancelAnimationFrame(roll.current);
+    const { left, right } = outer.getBoundingClientRect();
+    const x = e.clientX;
+    const by = x < left + 40 ? -4 : x > right - 40 ? 4 : 0;
+    const step = () => {
+      const was = outer.scrollLeft;
+      outer.scrollLeft += by;
+      if (grab.current !== g || outer.scrollLeft === was) return;
+      g.to = { ...g.to, ...inside(itemOf(g.from.id)!, g.from.x + (x - g.x + outer.scrollLeft - g.scroll) / unit, g.to.y) };
+      setHeld(g.to);
+      roll.current = requestAnimationFrame(step);
+    };
+    if (by) roll.current = requestAnimationFrame(step);
   };
   const drop = () => {
+    cancelAnimationFrame(roll.current);
     if (grab.current?.moved) move(grab.current.to);
     grab.current = null;
     setHeld(null);
@@ -218,7 +253,7 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
 
   return (
     <div className="room-box">
-      <div ref={box} className="room" data-dark={dark ? "" : undefined} data-chosen={chosen ? "" : undefined} style={{ "--u": `${unit}px`, visibility: unit ? undefined : "hidden" } as CSSProperties} onPointerDown={down} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onClick={(e) => e.target === e.currentTarget && !dragged.current && choose(null)}>
+      <div ref={box} className="room" data-dark={dark ? "" : undefined} data-chosen={chosen ? "" : undefined} style={{ "--u": `${unit}px`, "--wide": WIDTH, "--high": HEIGHT, "--wall": WALL, visibility: unit ? undefined : "hidden" } as CSSProperties} onPointerDown={down} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onClick={(e) => e.target === e.currentTarget && !dragged.current && choose(null)}>
         <div className="room-wall" style={{ background: room.paper ? itemOf(room.paper)!.art : undefined }} />
         <div className="room-floor" style={{ background: room.ground ? itemOf(room.ground)!.art : undefined }} />
         <Window night={night} falls={weather?.falls ?? null} fireworks={fireworks} />
@@ -264,7 +299,7 @@ function Stage({ room, chosen, choose, move }: { room: Room; chosen: string | nu
 // Shows the real sky. Snow and rain move, and fireworks go off one by one.
 function Window({ night, falls, fireworks }: { night: boolean; falls: "snow" | "rain" | null; fireworks: boolean }) {
   return (
-    <svg className="room-window" viewBox="0 0 34 30" shapeRendering="crispEdges" aria-hidden="true">
+    <svg className="room-window" style={{ left: `calc(var(--u) * ${GLASS.x})`, top: `calc(var(--u) * ${GLASS.y})` }} viewBox="0 0 34 30" shapeRendering="crispEdges" aria-hidden="true">
       {view({ night, falls, fireworks }).map(({ color, d, moves }, i) => (
         <path key={i} fill={color} d={d} className={moves} style={moves === "room-pop" ? { animationDelay: `${i * -0.9}s` } : undefined} />
       ))}
@@ -296,7 +331,7 @@ function Residents({ asleep, air }: { asleep: boolean; air: OnAir | null }) {
   useEffect(() => {
     const list = key ? key.split(",") : [];
     // Next to each other at first, in two rows so nobody is hidden.
-    setSpots(Object.fromEntries(list.map((who, i) => [who, { x: Math.round(12 + ((i + 0.5) * 112) / list.length), y: i % 2 ? 95 : 84, left: i % 2 > 0, secs: 0 }])));
+    setSpots(Object.fromEntries(list.map((who, i) => [who, { x: Math.round(14 + ((i + 0.5) * (WIDTH - 50)) / list.length), y: HEIGHT - (i % 2 ? 9 : 24), left: i % 2 > 0, secs: 0 }])));
   }, [key]);
   const music = !!air;
   useEffect(() => {
@@ -310,7 +345,7 @@ function Residents({ asleep, air }: { asleep: boolean; air: OnAir | null }) {
         if (!from) return s;
         const x = Math.round(random(2, WIDTH - 26));
         const y = Math.round(random(WALL + 14, HEIGHT - 2));
-        return { ...s, [who]: { x, y, left: x < from.x, secs: Math.hypot(x - from.x, y - from.y) / 14 } };
+        return { ...s, [who]: { x, y, left: x < from.x, secs: Math.hypot(x - from.x, y - from.y) / 16 } };
       });
     }, 2600);
     return () => clearInterval(timer);

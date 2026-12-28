@@ -96,5 +96,5 @@ export function RoomPicture({ room, label }: { room: Inside; label: string }) {
   useEffect(() => {
     if (canvas.current) drawRoom(canvas.current, room);
   }, [room]);
-  return <canvas ref={canvas} width={640} height={416} role="img" aria-label={label} />;
+  return <canvas ref={canvas} width={960} height={600} role="img" aria-label={label} />;
 }
