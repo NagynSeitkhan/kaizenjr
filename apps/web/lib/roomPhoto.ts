@@ -1,5 +1,6 @@
 import { draw, smallGirl, type Picture } from "@/lib/pixels";
 import { depth, GLASS, HEIGHT, itemOf, pictureOf, view, WALL, WIDTH, type Inside } from "@/lib/room";
+import { BLANKET, LYING, placesIn } from "@/lib/roomLife";
 
 // The room on a canvas: small for the Memory shelf, or inside a little house as a
 // phone wallpaper. Everything is in room pixels and "size" is how big one is.
@@ -8,6 +9,9 @@ export interface Person {
   x: number;
   y: number;
   flip: boolean;
+  z: number;
+  lies: boolean;
+  on?: string; // the place in lib/roomLife.ts
   paint: (g: G, night: boolean) => void; // in a box of BOX
 }
 const BOX = [22, 33];
@@ -79,7 +83,35 @@ function paintRoom(g: G, room: Inside, out: Outside, people: Person[]) {
     const i = itemOf(p.id)!;
     return { z: depth(p, room.placed), paint: () => flipped(g, p.flip, p.x, p.y, i.w, () => paintPicture(g, pictureOf(i), 0, 0)) };
   });
-  const everyone = people.map((p) => ({ z: (p.y + BOX[1] - 2) * 2 + 10, paint: () => flipped(g, p.flip, p.x, p.y, BOX[0], () => p.paint(g, out.night)) }));
+  const places = placesIn(room.placed);
+  const everyone = people.flatMap((p) => {
+    const person = {
+      z: p.z,
+      paint: () =>
+        flipped(g, p.flip, p.x, p.y, BOX[0], () => {
+          if (p.lies) {
+            g.translate(BOX[0] / 2, BOX[1] / 2);
+            g.rotate(-Math.PI / 2);
+            g.scale(LYING, LYING);
+            g.translate(-BOX[0] / 2, -BOX[1] / 2);
+          }
+          p.paint(g, out.night);
+        }),
+    };
+    // The blanket, or the front of the sofa.
+    const place = places.find((q) => q.key === p.on);
+    const thing = place && room.placed.find((q) => q.id === place.item);
+    if (!place || !thing || !(place.seat.cover || place.seat.blanket)) return [person];
+    const i = itemOf(thing.id)!;
+    const front = () => {
+      if (place.seat.blanket) return paintPicture(g, BLANKET.picture, ...BLANKET.at);
+      g.beginPath();
+      g.rect(-1, place.seat.cover!, i.w + 2, i.h);
+      g.clip();
+      paintPicture(g, pictureOf(i), 0, 0);
+    };
+    return [person, { z: p.z + 1, paint: () => flipped(g, thing.flip, thing.x, thing.y, i.w, front) }];
+  });
   for (const t of [...things, ...everyone].sort((a, b) => a.z - b.z)) t.paint();
 
   if (out.night) {
@@ -132,6 +164,9 @@ export async function peopleIn(room: Element, party: boolean): Promise<Person[]>
         x: Math.round((at.left - box.left) / unit),
         y: Math.round((at.top - box.top) / unit),
         flip: !!el.querySelector(".flipped"),
+        z: Number(el.style.zIndex),
+        lies: el.dataset.pose === "lie",
+        on: el.dataset.on,
         paint: (g: G, night: boolean) => {
           if (mini) {
             const high = BOX[1] * ("hat" in mini.dataset ? 1.3 : 1);
@@ -141,7 +176,7 @@ export async function peopleIn(room: Element, party: boolean): Promise<Person[]>
             g.imageSmoothingEnabled = true;
             g.drawImage(image, 0, (BOX[1] - (BOX[0] * 262) / 260) / 2, BOX[0], (BOX[0] * 262) / 260);
             g.imageSmoothingEnabled = false;
-          } else paintPicture(g, smallGirl(who, asleep && night, party), 1, 1);
+          } else paintPicture(g, smallGirl(who, asleep && (night || el.dataset.pose === "lie"), party), 1, 1);
         },
       };
     })
