@@ -17,7 +17,9 @@ import { NewYear, type Recap } from "@/components/NewYear";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
 import { QcToday } from "@/components/Qc";
+import { QuakesToday } from "@/components/Quakes";
 import { Scene } from "@/components/Scene";
+import { SpaceToday } from "@/components/Space";
 import { SpeakToday } from "@/components/SpeakToday";
 import { TodayBoxes } from "@/components/TodayBoxes";
 import { TodayPanel } from "@/components/TodayPanel";
@@ -145,6 +147,7 @@ export default async function DashboardPage({
     ...(openAlarms(line, qc.value).length ? [{ id: "qc" as const, node: <QcToday line={line} first={qc} names={chat.value.names} /> }] : []),
     ...(pixels ? [{ id: "pixel" as const, node: <PixelToday key={today} day={today} first={tile} /> }] : []),
     { id: "walk", node: <WalkToday first={walk} /> },
+    { id: "space", node: <SpaceToday /> },
     ...(Object.keys(apps.value.days).length ? [{ id: "apps" as const, node: <AppsToday first={apps} names={chat.value.names} /> }] : []),
     ...(spotify ? [{ id: "music" as const, node: <MusicToday names={chat.value.names} /> }] : []),
     { id: "chat", node: <ChatPanel facts={chatter.facts} first={chatter.first} /> },
@@ -173,6 +176,7 @@ export default async function DashboardPage({
     { id: "cookie", node: <CookieToday first={cookies} /> },
     { id: "word", node: <WordToday first={words} /> },
     { id: "glow", node: <GlowToday first={glow} /> },
+    { id: "desk", node: <QuakesToday names={chat.value.names} /> },
   ];
 
   return (

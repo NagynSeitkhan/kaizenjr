@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useDash } from "@/components/Dash";
 import { artReady } from "@/components/ArtPet";
 import { useArt, usePet } from "@/components/Face";
@@ -8,7 +9,7 @@ import { Pixels, Sprite } from "@/components/Sprite";
 import { smallGirl } from "@/lib/pixels";
 import { RoomPhoto } from "@/components/RoomPhoto";
 import { Note } from "@/components/Sounds";
-import { depth, HEIGHT, inside, itemOf, ITEMS, readRoom, remember, ROOM, view, WALL, WIDTH, type Item, type Kind, type Placed, type Room } from "@/lib/room";
+import { depth, hangPhoto, HEIGHT, inside, itemOf, ITEMS, readRoom, remember, ROOM, view, WALL, WIDTH, type Item, type Kind, type Placed, type Room } from "@/lib/room";
 import { radio, useRadio, type OnAir } from "@/lib/sound";
 import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
@@ -16,7 +17,7 @@ import { useSave, type Saved } from "@/lib/useSave";
 const GROUPS: { name: string; has: (i: Item) => boolean }[] = [
   { name: "Lights", has: (i) => !!i.glow && !i.gift && !i.prize && ["lamp", "neon", "strings", "disco", "lava", "lantern"].includes(i.id) },
   { name: "Furniture", has: (i) => i.kind === "floor" && !i.gift && i.id !== "lamp" },
-  { name: "Walls", has: (i) => i.kind === "wall" && !i.glow },
+  { name: "Walls", has: (i) => i.kind === "wall" && !i.glow && !i.free },
   { name: "Little things", has: (i) => i.kind === "small" && !i.gift && !i.prize && !i.glow && !i.free },
   { name: "Rugs", has: (i) => i.kind === "rug" },
   { name: "Wallpapers and floors", has: (i) => i.kind === "paper" || i.kind === "ground" },
@@ -26,7 +27,8 @@ const isSurface = (k: Kind): k is "paper" | "ground" => k === "paper" || k === "
 const place = (p: Placed) => (r: Room): Room => ({ ...r, placed: [...r.placed.filter((q) => q.id !== p.id), p] });
 const putAway = (id: string) => (r: Room): Room => ({ ...r, placed: r.placed.filter((q) => q.id !== id) });
 
-export function PixelRoom({ first, fullDays, gifts }: { first: Saved<Room>; fullDays: number; gifts: string[] }) {
+export function PixelRoom({ first, fullDays, gifts, photo }: { first: Saved<Room>; fullDays: number; gifts: string[]; photo: string | null }) {
+  useMemo(() => hangPhoto(photo), [photo]); // before anything here is drawn
   const { value: room, change: save, problem } = useSave(ROOM, readRoom, first);
   const month = useDash().day.slice(0, 7);
   const change = (edit: (r: Room) => Room) => save((r) => remember(month, edit(r))); // for the Memory shelf
@@ -93,6 +95,11 @@ export function PixelRoom({ first, fullDays, gifts }: { first: Saved<Room>; full
               </p>
               <div className="row">
                 {at.id === "radio" && music}
+                {at.id === "poster-space" && (
+                  <Link className="btn plain" href="/space#photoH">
+                    Read about it
+                  </Link>
+                )}
                 <button className="btn plain" onClick={() => change(place({ ...at, flip: !at.flip }))}>
                   Flip
                 </button>

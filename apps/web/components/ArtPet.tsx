@@ -14,7 +14,7 @@ export interface State {
 export interface Stage {
   show(parts: Character[], wear: Pet["wear"]): Promise<void>;
   set(state: State): void;
-  act(who: string, what: "flip"): void;
+  act(who: string, what: "flip" | "hop" | "wiggle"): void;
   poke(x: number, y: number): void;
   cheer(): void;
   chomp(who?: string): void;

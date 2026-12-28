@@ -8,14 +8,16 @@ import { Clock, Lines, TADA, Ticker } from "@/components/Brutal";
 import { Back, parentOf } from "@/components/Back";
 import { useDash } from "@/components/Dash";
 import { MailButton } from "@/components/Mailbox";
-import { useBias } from "@/components/Face";
+import { memberOf, useBias, useMembers } from "@/components/Face";
 import { PetFrame, askForNewLine } from "@/components/PetFrame";
+import { Flight, useFlight } from "@/components/Space";
 import { backdrop, confetti, falling, fireworks } from "@/lib/backdrop";
 import { cold } from "@/lib/brutal";
 import { SoundButton } from "@/components/Sounds";
 import { StickerButton } from "@/components/Stickers";
 import { Road } from "@/components/Timers";
 import { play, useRadio } from "@/lib/sound";
+import { COCO } from "@/lib/station";
 import { onFeed, type Pet, petStore, type Meal } from "@/lib/stage";
 import { weatherWords } from "@/lib/weather";
 
@@ -127,6 +129,8 @@ export function Scene({
 }) {
   const { look, night, late, date, day, hour, picture, crown, weather, fireworks: newYear } = useDash();
   const star = useBias()?.who;
+  const waver = memberOf(useMembers(), COCO)?.who;
+  const station = useFlight();
   const music = !!useRadio();
   const path = usePathname();
   const pet = useSyncExternalStore(petStore.subscribe, petStore.get, petStore.server);
@@ -151,7 +155,8 @@ export function Scene({
   // With a bedtime they follow that. Without one they sleep when it's late.
   const bed = pet?.bed;
   const sleeping = bed?.tucked || (!cheer && !newYear && !music && (bed ? bed.phase === "asleep" : late));
-  const asleep = sleeping && !awake && !eating;
+  const up = !!station.over && !bed?.tucked; // they get up for the space station
+  const asleep = sleeping && !awake && !eating && !up;
   const indoors = !picture && (look === "concert" || !!pet?.wear.stage);
   const sleepy = (bed?.phase === "yawn" || pet?.rest === "short") && !cheer && !kind && !newYear;
   const each = squad && !asleep && !eating && !cheer && !kind; // everyone shows her own mood
@@ -159,6 +164,7 @@ export function Scene({
   const wish = Number(day.slice(5, 7)) === 1 ? "Happy New Year!" : `${24 - hour} ${hour === 23 ? "hour" : "hours"} until ${Number(day.slice(0, 4)) + 1}!`;
   const words =
     saying ??
+    (!cheer && !kind && !newYear && !bed?.tucked ? station.line : null) ??
     (sleeping
       ? bed?.tucked
         ? "Zzz..."
@@ -323,6 +329,29 @@ export function Scene({
     return () => clearTimeout(t);
   }, [rested, own, day]);
 
+  // Someone waves at the space station while it’s above.
+  const wave = useRef(() => {});
+  wave.current = () => {
+    const at = mouthOf(waver);
+    if (!at || !waver || document.hidden) return;
+    if (own) art.current?.act(waver, "hop");
+    const hand = Object.assign(document.createElement("i"), { className: "wave-hand" });
+    hand.style.left = `${at.x + 14}px`;
+    hand.style.top = `${at.y - 40}px`;
+    document.querySelector(".dash")?.append(hand);
+    setTimeout(() => hand.remove(), 3000);
+  };
+  const waving = up && !!pet && !brutal;
+  useEffect(() => {
+    if (!waving) return;
+    const first = setTimeout(() => wave.current(), 900);
+    const again = setInterval(() => wave.current(), 11_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(again);
+    };
+  }, [waving]);
+
   // After the brutal look, everyone is awake and very happy.
   const jump = useRef(() => {});
   jump.current = () => {
@@ -379,6 +408,7 @@ export function Scene({
       style={{ "--glow": glow.toFixed(2) } as CSSProperties}
     >
       <Sky stage={stage} />
+      {!stage && <Flight over={station.over} />}
       {title && <PetFrame hidden />}
       <div className="wrap">
         <nav aria-label="Pages">

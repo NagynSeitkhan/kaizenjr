@@ -132,6 +132,8 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "space", href: "/space", name: "Space", about: "When the space station flies over Astana, and NASA’s photo of the day", icon: <Sprite art="station" /> },
+  { file: "quakes", href: "/quakes", name: "Earthquake desk", about: "Real earthquakes, read by a very serious newsroom", icon: <Sprite art="globe" /> },
   { file: "year", href: "/year", name: "2027 in pixels", about: "One photo a day becomes a tiny tile. In December it’s one big picture", icon: <Sprite art="mosaic" /> },
   { file: "qc", href: "/qc", name: "QC department", about: "Bun inspects your sleep, steps and Instagram with real control charts", icon: <Sprite art="clipboard" /> },
   { file: "photobooth", href: "/photobooth", name: "Photobooth", about: "Four poses, one strip, like the ones in Seoul", icon: <Sprite art="strip" /> },

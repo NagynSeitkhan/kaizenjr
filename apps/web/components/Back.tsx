@@ -29,6 +29,8 @@ const PARENTS: Record<string, { href: string; name: string }> = {
   "/fancam": FUN,
   "/patch-notes": FUN,
   "/qc": FUN,
+  "/space": FUN,
+  "/quakes": FUN,
   "/year": FUN,
   "/badges": FUN,
   "/photobooth": FUN,

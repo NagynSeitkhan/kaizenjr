@@ -35,6 +35,10 @@ export const COLD: Record<string, string> = {
   "Bun bakes them. Nobody checks them.": "Accuracy is under review.",
   "You walk, they come along.": "Every step is counted.",
   "QC department": "Quality control",
+  Space: "Orbit",
+  "Look up, it’s free.": "Objects overhead.",
+  "Earthquake desk": "Seismic log",
+  "Very serious news.": "Magnitude 4.5 and above.",
   "Bun got a clipboard.": "Every day is a sample.",
   "One photo a day, very small.": "One image per day.",
   // Boxes on the front page
@@ -66,6 +70,8 @@ export const COLD: Record<string, string> = {
   "What changed on the dashboard, told like a game update": "Every change, on record",
   "Hidden badges. You find them by living your life": "Awarded without warning",
   "Bun inspects your sleep, steps and Instagram with real control charts": "Sleep, steps and Instagram, on control charts",
+  "When the space station flies over Astana, and NASA’s photo of the day": "What passes over, and when",
+  "Real earthquakes, read by a very serious newsroom": "Every one of 4.5 and above",
   "One photo a day becomes a tiny tile. In December it’s one big picture": "One image per day, 365 in total",
 };
 export const cold = (text: string) => COLD[text] ?? text;

@@ -6,6 +6,7 @@ export const ROOM = "room"; // its row in FunSave
 export const WIDTH = 160;
 export const HEIGHT = 104;
 export const WALL = 62; // where the floor starts
+export const POSTER = { w: 28, h: 20 }; // the photo inside its frame
 
 export type Kind = "floor" | "small" | "wall" | "rug" | "paper" | "ground";
 export interface Item {
@@ -61,6 +62,7 @@ export const ITEMS: Item[] = [
   it("wall", "poster-bunny", "Bunny poster", 18, 24, [14, 20], "l0,0,18,24 w5,3,3,8 w10,3,3,8 w4,10,10,8 k6,13,1,2 k11,13,1,2 P8,16,2,1 P3,20,12,2"),
   it("wall", "poster-stage", "Concert poster", 18, 24, [36, 20], "V0,0,18,24 y4,0,2,8 y12,0,2,8 k0,14,18,10 w4,10,2,5 P8,8,2,7 b12,10,2,5 P2,17,1,3 y6,18,1,3 b10,17,1,3 P14,18,1,3 w4,22,10,1"),
   it("wall", "poster-star", "Star poster", 18, 24, [118, 18], "B0,0,18,24 y8,3,2,14 y3,8,12,3 y5,6,8,7 y4,13,3,3 y11,13,3,3 w3,20,12,1 b2,3,1,1 b15,5,1,1"),
+  it("wall", "poster-space", "Space poster", POSTER.w + 2, POSTER.h + 2, [101, 10], "w0,0,30,22 k1,1,28,20 c@20,9,5 w4,5,1,1 w9,12,1,1 w13,4,1,1 w25,17,1,1 w6,17,1,1 V1,16,10,5 P1,19,28,2", { free: true }),
   it("wall", "clock", "Round clock", 15, 15, [106, 14], "P@7,7,7 w@7,7,5 k7,3,1,5 k7,7,4,1"),
   it("wall", "flags", "Party flags", 60, 11, [90, 4], "k0,0,60,1 P2,1,8,3 P3,4,6,2 P5,6,2,2 y14,1,8,3 y15,4,6,2 y17,6,2,2 b26,1,8,3 b27,4,6,2 b29,6,2,2 g38,1,8,3 g39,4,6,2 g41,6,2,2 v50,1,8,3 v51,4,6,2 v53,6,2,2", { bare: true }),
   it("wall", "records", "Records on the wall", 36, 11, [104, 22], "k@5,5,5 P@5,5,1.5 k@17,5,5 y@17,5,1.5 k@29,5,5 b@29,5,1.5"),
@@ -106,6 +108,26 @@ export function pictureOf(i: Item): Picture {
   return drawn.get(i.id)!;
 }
 
+// NASA’s photo of today, in the frame. The colors come one after another, 6 letters each.
+export function hangPhoto(cells: string | null | undefined) {
+  if (!cells || !new RegExp(`^[\\da-f]{${POSTER.w * POSTER.h * 6}}$`).test(cells)) return;
+  const [w, h] = [POSTER.w + 2, POSTER.h + 2];
+  const paths = new Map([
+    ["#22124d", `M0 -1h${w}v${h + 2}h-${w}zM-1 0h${w + 2}v${h}h-${w + 2}z`],
+    ["#ffffff", `M0 0h${w}v${h}h-${w}z`],
+  ]);
+  for (let y = 0; y < POSTER.h; y++)
+    for (let x = 0; x < POSTER.w; ) {
+      const at = (i: number) => cells.slice((y * POSTER.w + i) * 6, (y * POSTER.w + i + 1) * 6);
+      let n = 1;
+      while (x + n < POSTER.w && at(x + n) === at(x)) n++;
+      const color = `#${at(x).toUpperCase()}`; // so black and white here aren’t the frame’s
+      paths.set(color, `${paths.get(color) ?? ""}M${x + 1} ${y + 1}h${n}v1h-${n}z`);
+      x += n;
+    }
+  drawn.set("poster-space", { w, h, paths: [...paths].map(([color, d]) => ({ color, d })) });
+}
+
 export interface Placed {
   id: string;
   x: number;
@@ -119,7 +141,7 @@ export interface Inside {
   placed: Placed[];
 }
 export interface Room extends Inside {
-  v: 2; // see app/api/fun/[key]/route.ts
+  v: 3; // see app/api/fun/[key]/route.ts
   own: string[]; // picked, gifts aren't in here
   months: Record<string, Inside>; // by month, how it was after the last change
 }
@@ -140,6 +162,17 @@ function readInside(r: Partial<Inside>): Inside {
       .map((p) => ({ id: p.id, ...inside(itemOf(p.id)!, p.x, p.y), flip: !!p.flip })),
   };
 }
+const GLASS = { x: 63, y: 14, w: 34, h: 30 }; // the window
+function freeWall(i: Item, placed: Placed[]): { x: number; y: number } {
+  const things = [GLASS, ...placed.map((p) => ({ ...p, w: itemOf(p.id)!.w, h: itemOf(p.id)!.h }))];
+  let best = { x: i.at[0], y: i.at[1], bad: Infinity };
+  for (const y of [10, 6, 14, 18, 2, 24, 30])
+    for (let x = WIDTH - i.w - 3; x >= 3; x -= 3) {
+      const bad = things.reduce((n, t) => n + Math.max(0, Math.min(x + i.w + 2, t.x + t.w) - Math.max(x - 2, t.x)) * Math.max(0, Math.min(y + i.h + 2, t.y + t.h) - Math.max(y - 2, t.y)), 0);
+      if (bad < best.bad) best = { x, y, bad };
+    }
+  return { x: best.x, y: best.y };
+}
 const FIRST_MONTH = "2026-12"; // the room is from then, the months were added a bit later
 export function readRoom(x: unknown): Room {
   const r = (x ?? {}) as Partial<Room>;
@@ -154,7 +187,10 @@ export function readRoom(x: unknown): Room {
   const own = Array.isArray(r.own) ? r.own : [];
   const radio = itemOf("radio")!;
   if (!(Number(r.v) >= 2) && !own.includes(radio.id) && !now.placed.some((p) => p.id === radio.id)) now.placed = [...now.placed, { id: radio.id, x: radio.at[0], y: radio.at[1], flip: false }];
-  return { v: 2, own: [...new Set(own.filter((id) => real(id) && !itemOf(id)!.gift && !itemOf(id)!.free && !itemOf(id)!.prize))], ...now, months };
+  // The space poster came with the third one, and hangs where there’s room for it.
+  const poster = itemOf("poster-space")!;
+  if (!(Number(r.v) >= 3) && !now.placed.some((p) => p.id === poster.id)) now.placed = [...now.placed, { id: poster.id, ...freeWall(poster, now.placed), flip: false }];
+  return { v: 3, own: [...new Set(own.filter((id) => real(id) && !itemOf(id)!.gift && !itemOf(id)!.free && !itemOf(id)!.prize))], ...now, months };
 }
 export const remember = (month: string, { paper, ground, placed, ...rest }: Room): Room => ({ ...rest, paper, ground, placed, months: { ...rest.months, [month]: { paper, ground, placed } } });
 // A month without changes looked like the one before it.
