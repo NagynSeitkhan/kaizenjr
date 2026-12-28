@@ -63,6 +63,21 @@ const SEATS: Record<string, Seat[]> = {
   guitar: [{ x: 6, y: 0, music: true, prop: "note", says: ["is looking at the guitar and feeling talented."] }],
   disco: [{ x: 8, y: 0, busy: true, says: ["is dancing under the disco ball. There’s no party. Yet."] }],
 };
+const PARTY: Record<string, Seat[]> = {
+  "party-cake": [
+    beside(32, 34, "left", { x: -12, busy: true, says: ["is singing “Happy Birthday”. Almost in tune.", "is waiting for the cake to be cut. Very patiently. Kind of."] }),
+    beside(32, 34, "right", { x: 44, busy: true, says: ["ate one strawberry. Nobody saw it.", "wants the piece with the most cream."] }),
+    { x: 16, y: 24, behind: true, says: ["is guarding the cake.", "counts the candles again, just to be sure.", "took a photo of the cake. And then forty more."] },
+  ],
+  "party-balloons": [beside(21, 46, "right", { says: ["is holding on to the balloons, so they don’t fly away.", "wants to know if one balloon would be missed."] })],
+  "nauryz-table": [
+    { x: 9, y: 15, behind: true, busy: true, says: ["is eating baursak number seven.", "says that baursak isn’t a meal, so it doesn’t count."] },
+    { x: 38, y: 15, behind: true, says: ["is pouring tea for everyone. Half a cup, so there’s always more.", "is having a second bowl of Nauryz kozhe. It would be rude not to.", "knows all seven things in the kozhe by heart."] },
+    beside(50, 21, "right", { x: 62, says: ["took a baursak for the road. The road is the sofa."] }),
+  ],
+  "nauryz-dombra": [{ x: 6, y: 0, music: true, busy: true, prop: "note", says: ["is playing the dombra. Two strings are enough.", "learned one kui and plays it all day."] }],
+  "nauryz-tulips": [beside(15, 21, "right", { says: ["is smelling the tulips. It’s finally spring."] })],
+};
 const SLEEPS: Record<string, string> = {
   bed: "got the bed tonight. Nobody knows how.",
   sofa: "is asleep on the sofa.",
@@ -80,12 +95,13 @@ export interface Place {
   left: boolean;
   flip: boolean;
 }
+export const isParty = (p: Place) => Object.hasOwn(PARTY, p.item);
 export const WINDOW = "window";
 const LOOKING: Seat = { x: 0, y: 0, says: ["is looking out of the window.", "is waving at a pigeon."] };
 // Everywhere someone could be right now.
 export function placesIn(placed: Placed[]): Place[] {
   const all = placed.flatMap((p) =>
-    (SEATS[p.id] ?? []).flatMap((seat, n): Place[] => {
+    (SEATS[p.id] ?? PARTY[p.id] ?? []).flatMap((seat, n): Place[] => {
       const i = itemOf(p.id)!;
       const base = p.y + i.h;
       const z = depth(p, placed);

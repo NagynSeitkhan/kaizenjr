@@ -70,12 +70,12 @@ const PIECES = { snow: [16, 44, 90], rain: [22, 55, 100], blossom: [44, 44, 44] 
 const FALLING = Object.fromEntries(Object.entries(PIECES).map(([what, counts]) => [what, counts.map((n) => falling(n, what === "rain") as CSSProperties[])]));
 
 export function Sky({ stage }: { stage?: boolean }) {
-  const { look, night, sun, picture, season, weather, fireworks: bang } = useDash();
+  const { look, night, sun, picture, season, weather, nauryz, fireworks: bang } = useDash();
   const snow = weather ? weather.ground : season === "snow";
   const clouds = weather && weather.clouds;
   const scenery = useMemo(
-    () => ({ __html: backdrop(look, night, { snow, stage, clouds, sun }) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
-    [look, night, snow, clouds, stage, bang, sun]
+    () => ({ __html: backdrop(look, night, { snow, stage, clouds, sun, nauryz }) + (bang ? `<g class="sky-high">${fireworks(look)}</g>` : "") }),
+    [look, night, snow, clouds, stage, bang, sun, nauryz]
   );
   // It only snows or rains here when it does outside. The petals in spring are just for fun.
   const falls = weather?.falls ?? (season === "blossom" ? "blossom" : null);
@@ -127,7 +127,7 @@ export function Scene({
   mail?: number; // letters nobody opened yet, on the front page
   back?: { name: string; onClick: () => void }; // instead of the page this one belongs to
 }) {
-  const { look, night, late, date, day, hour, picture, crown, weather, fireworks: newYear } = useDash();
+  const { look, night, late, date, day, hour, picture, crown, weather, cake, nauryz, fireworks: newYear } = useDash();
   const star = useBias()?.who;
   const waver = memberOf(useMembers(), COCO)?.who;
   const station = useFlight();
@@ -162,6 +162,8 @@ export function Scene({
   const each = squad && !asleep && !eating && !cheer && !kind; // everyone shows her own mood
   const mood = !pet ? "okay" : cheer || kind || eating ? "thriving" : pet.mood;
   const wish = Number(day.slice(5, 7)) === 1 ? "Happy New Year!" : `${24 - hour} ${hour === 23 ? "hour" : "hours"} until ${Number(day.slice(0, 4)) + 1}!`;
+  // Until the first thing on the list is done, so later they talk about the day again.
+  const today = pet && !pet.done ? (nauryz ? "Happy Nauryz! Eat more baursak!" : cake?.short) : undefined;
   const words =
     saying ??
     (!cheer && !kind && !newYear && !bed?.tucked ? station.line : null) ??
@@ -171,7 +173,7 @@ export function Scene({
         : "Zzz... go to sleep too..."
       : cheer
         ? CHEERS[round % CHEERS.length]
-        : (kind ?? (newYear ? wish : (pet?.line ?? ""))));
+        : (kind ?? (newYear ? wish : (today ?? pet?.line ?? ""))));
   const brutal = look === "brutal";
   const stage = !picture && look !== "concert" && !brutal && (pet ? !!pet.wear.stage : stageBefore);
 
@@ -551,7 +553,7 @@ export function Scene({
 
 // The bias of the day wears a crown, and no hat over it.
 function crowned(wear: Pet["wear"], star: string | undefined): Pet["wear"] {
-  if (!star || wear.party) return wear;
+  if (!star || wear.party || wear.ornament) return wear;
   return { ...wear, who: { ...wear.who, [star]: { ...wear.who?.[star], crown: true, hat: false } } };
 }
 // Scarves, hats and umbrellas are only for outside.

@@ -9,6 +9,7 @@ import { RoomPhoto } from "@/components/RoomPhoto";
 import { Sprite } from "@/components/Sprite";
 import { Note } from "@/components/Sounds";
 import { depth, freeSpot, GLASS, hangPhoto, HEIGHT, inside, itemOf, ITEMS, readRoom, remember, ROOM, view, WALL, WIDTH, type Item, type Kind, type Placed, type Room } from "@/lib/room";
+import { guests } from "@/lib/parties";
 import { radio, useRadio } from "@/lib/sound";
 import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
@@ -29,7 +30,8 @@ const putAway = (id: string) => (r: Room): Room => ({ ...r, placed: r.placed.fil
 export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Saved<Room>; fullDays: number; gifts: string[]; photo: string | null; names: Record<string, string> }) {
   useMemo(() => hangPhoto(photo), [photo]); // before anything here is drawn
   const { value: room, change: save, problem } = useSave(ROOM, readRoom, first);
-  const month = useDash().day.slice(0, 7);
+  const { day, cake, nauryz } = useDash();
+  const month = day.slice(0, 7);
   const change = (edit: (r: Room) => Room) => save((r) => remember(month, edit(r))); // for the Memory shelf
   const dark = useDark();
   const air = useRadio();
@@ -40,6 +42,8 @@ export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Sav
   const picks = Math.max(0, fullDays - room.own.length);
   const has = (id: string) => room.own.includes(id) || gifts.includes(id) || !!itemOf(id)?.free;
   const at = room.placed.find((p) => p.id === chosen);
+  // A cake or a table full of baursak, only on such a day.
+  const extra = useMemo(() => guests(room.placed, { cake: !!cake, nauryz }), [room.placed, cake, nauryz]);
 
   // Puts it in the room (or on the wall, or all over it).
   const use = (i: Item) => {
@@ -85,7 +89,7 @@ export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Sav
         </p>
       )}
       <div className="room-top" ref={top} onKeyDown={nudge}>
-        <Stage room={room} names={names} tell={setNow} chosen={chosen} choose={setChosen} move={(p) => change(place(p))} />
+        <Stage room={room} extra={extra} names={names} tell={setNow} chosen={chosen} choose={setChosen} move={(p) => change(place(p))} />
         <p className="room-now">
           {now && (
             <span key={`${now.who}${now.text}`}>
@@ -126,7 +130,7 @@ export function PixelRoom({ first, fullDays, gifts, photo, names }: { first: Sav
             </p>
             <div className="row">
               {music}
-              <RoomPhoto room={room} dark={dark} />
+              <RoomPhoto room={{ ...room, placed: [...room.placed, ...extra] }} dark={dark} />
             </div>
             </>
           )}
@@ -169,7 +173,7 @@ const useDark = () => {
   return !!usePet()?.bed?.tucked || late;
 };
 
-function Stage({ room, names, tell, chosen, choose, move }: { room: Room; names: Record<string, string>; tell: (now: Now | null) => void; chosen: string | null; choose: (id: string | null) => void; move: (p: Placed) => void }) {
+function Stage({ room, extra, names, tell, chosen, choose, move }: { room: Room; extra: Placed[]; names: Record<string, string>; tell: (now: Now | null) => void; chosen: string | null; choose: (id: string | null) => void; move: (p: Placed) => void }) {
   const { night, late, weather, fireworks } = useDash();
   const pet = usePet();
   const air = useRadio();
@@ -211,6 +215,7 @@ function Stage({ room, names, tell, chosen, choose, move }: { room: Room; names:
   useEffect(() => () => cancelAnimationFrame(roll.current), []);
 
   const placed = held ? room.placed.map((p) => (p.id === held.id ? held : p)) : room.placed;
+  const all = useMemo(() => [...placed, ...extra], [placed, extra]);
   const dragged = useRef(false); // the click that ends a drag doesn't count
   const down = (e: PointerEvent) => {
     dragged.current = false;
@@ -273,7 +278,7 @@ function Stage({ room, names, tell, chosen, choose, move }: { room: Room; names:
               data-id={p.id}
               aria-pressed={chosen === p.id}
               aria-label={i.name}
-              style={{ ...where(p.x, p.y, i.w, i.h), zIndex: depth(p, placed), touchAction: chosen === p.id ? "none" : undefined }}
+              style={{ ...where(p.x, p.y, i.w, i.h), zIndex: depth(p, all), touchAction: chosen === p.id ? "none" : undefined }}
               onClick={() => choose(p.id)}
             >
               <span className={p.flip ? "flipped" : undefined}>
@@ -288,10 +293,17 @@ function Stage({ room, names, tell, chosen, choose, move }: { room: Room; names:
             </button>
           );
         })}
-        {unit > 0 && <Residents asleep={asleep} air={asleep ? null : air} placed={placed} names={names} tell={tell} />}
+        {extra.map((p) => (
+          <div key={p.id} className="in-room" role="img" aria-label={itemOf(p.id)!.name} data-guest={p.id} style={{ ...where(p.x, p.y, itemOf(p.id)!.w, itemOf(p.id)!.h), zIndex: depth(p, all), pointerEvents: "none" }}>
+            <span>
+              <Sprite item={p.id} />
+            </span>
+          </div>
+        ))}
+        {unit > 0 && <Residents asleep={asleep} air={asleep ? null : air} placed={all} names={names} tell={tell} />}
         {dark && <div className="room-dark" />}
         {dark &&
-          placed.map((p) => {
+          all.map((p) => {
             const glow = itemOf(p.id)!.glow;
             if (!glow) return null;
             const [color, gx, gy, size, high = size] = glow;

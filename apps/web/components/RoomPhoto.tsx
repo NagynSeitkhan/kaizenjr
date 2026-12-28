@@ -9,7 +9,8 @@ import { toast } from "@/lib/stage";
 
 // Your room in a little house, as a phone wallpaper. It's made on this device.
 export function RoomPhoto({ room, dark }: { room: Inside; dark: boolean }) {
-  const { day, party, fireworks, season, weather } = useDash();
+  const { day, party, cake, nauryz, fireworks, season, weather } = useDash();
+  const hat = nauryz ? "nauryz" : party || cake ? "party" : null;
   const box = useRef<HTMLDialogElement>(null);
   const [night, setNight] = useState<boolean | null>(null); // null while it's closed
   const [photo, setPhoto] = useState<{ url: string; file: File } | null>(null);
@@ -25,7 +26,7 @@ export function RoomPhoto({ room, dark }: { room: Inside; dark: boolean }) {
     let url = "";
     void (async () => {
       const canvas = document.createElement("canvas");
-      const people = await peopleIn(place, party);
+      const people = await peopleIn(place, hat);
       drawWallpaper(canvas, now.current, { night, falls, fireworks: fireworks && night }, people, winter);
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
       if (gone) return;
@@ -42,7 +43,7 @@ export function RoomPhoto({ room, dark }: { room: Inside; dark: boolean }) {
       if (url) URL.revokeObjectURL(url);
       setPhoto(null);
     };
-  }, [night, falls, fireworks, party, winter, day]);
+  }, [night, falls, fireworks, hat, winter, day]);
 
   function save() {
     if (!photo) return;

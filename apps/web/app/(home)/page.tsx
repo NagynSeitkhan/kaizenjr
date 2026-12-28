@@ -15,6 +15,7 @@ import { GoalAsk } from "@/components/GoalAsk";
 import { MoodleRefresh } from "@/components/MoodleRefresh";
 import { MusicToday } from "@/components/Music";
 import { NewsToday } from "@/components/News";
+import { PartyNote } from "@/components/PartyNote";
 import { NewYear, type Recap } from "@/components/NewYear";
 import { Notice } from "@/components/Notice";
 import { PetFrame } from "@/components/PetFrame";
@@ -203,6 +204,7 @@ export default async function DashboardPage({
           </p>
         )}
         {recap && <NewYear recap={recap} preview={party} />}
+        {!query && <PartyNote />}
         {moodle.stale && <MoodleRefresh />}
         <BadgeCheck />
         {query ? (

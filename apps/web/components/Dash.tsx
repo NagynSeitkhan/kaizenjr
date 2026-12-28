@@ -12,6 +12,7 @@ import { isCute } from "@/lib/brutal";
 import type { Look } from "@/lib/look";
 import { toastStore } from "@/lib/stage";
 import { DARK, skyCss, sunAt, type Sun } from "@/lib/sun";
+import { isNauryz, partyOn, type Party } from "@/lib/parties";
 import type { Weather } from "@/lib/weather";
 
 interface DashInfo {
@@ -28,6 +29,9 @@ interface DashInfo {
   season: "snow" | "blossom" | null;
   party: boolean; // hats on for New Year's Eve, until 2 in the morning
   fireworks: boolean; // the same, but from the evening
+  cake: Party | null; // a birthday or a debut day of their favourite groups
+  nauryz: boolean;
+  preview: string; // "birthday" or "nauryz" when it's only a look before the day
   picture: string | null;
   crown: boolean; // the bias of the day wears one
   weather: Weather | null; // null until it's known
@@ -53,6 +57,9 @@ function clock(now: number, timeZone: string) {
     season: month === 12 || month < 3 ? ("snow" as const) : month < 6 ? ("blossom" as const) : null,
     party: (month === 12 && date === 31) || (month === 1 && date === 1 && hour < 2),
     fireworks: eve || (month === 1 && date === 1 && hour < 2),
+    cake: partyOn(day),
+    nauryz: isNauryz(day),
+    preview: "",
     night: sun.up < DARK || eve,
     late: hour >= NIGHT_FROM || hour < NIGHT_TO || eve,
     sun,
@@ -60,7 +67,7 @@ function clock(now: number, timeZone: string) {
   };
 }
 
-// To see something before it comes: ?preview=party, or one of these for the sky.
+// To see something before it comes: ?preview=party, birthday or nauryz, or one of these for the sky.
 const SOONER: Record<string, Pick<Sun, "up" | "across">> = { sunrise: { up: 1, across: -0.7 }, noon: { up: 14, across: 0 }, sunset: { up: 1.5, across: 0.7 }, dusk: { up: -5, across: 0.9 }, night: { up: -20, across: 1.9 } };
 
 const MINUTE = 60_000;
@@ -132,6 +139,8 @@ export function Dash({
       const next = clock(Date.now(), timeZone);
       const preview = new URLSearchParams(window.location.search).get("preview") ?? "";
       if (preview === "party") Object.assign(next, { party: true, fireworks: true, night: true, late: true, hour: 23, sun: { ...next.sun, ...SOONER.night } });
+      if (preview === "birthday") Object.assign(next, { preview, cake: next.cake ?? partyOn("2026-12-28") });
+      if (preview === "nauryz") Object.assign(next, { preview, nauryz: true, cake: null });
       if (Object.hasOwn(SOONER, preview)) Object.assign(next, { sun: { ...next.sun, ...SOONER[preview] }, night: SOONER[preview].up < DARK });
       setTime((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };

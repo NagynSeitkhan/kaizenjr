@@ -21,8 +21,8 @@ export function store<T>(start: T) {
 export type Item = "bow" | "stick" | "stars" | "stage" | "crown" | "wings";
 export type Paint = Exclude<Item, "stage"> | "warm" | "smoke"; // warm is the hat, scarf and umbrella
 // What everyone wears. "who" has what's different for one of them, and the colors you picked.
-export type Wear = Partial<Record<Item | "scarf" | "hat" | "umbrella" | "party", true>> & {
-  who?: Record<string, Partial<Record<Item | "hat", boolean>> & { c?: Partial<Record<Paint, string>> }>;
+export type Wear = Partial<Record<Item | "scarf" | "hat" | "umbrella" | "party" | "saukele" | "takiya" | "ornament", true>> & {
+  who?: Record<string, Partial<Record<Item | "hat" | "saukele" | "takiya", boolean>> & { c?: Partial<Record<Paint, string>> }>;
 };
 export interface Outfit {
   id: string;

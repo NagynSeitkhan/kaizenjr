@@ -270,6 +270,11 @@
     party: [["M-36 4L0-84L36 4Q0 16-36 4Z", "c", 5], ["M-25-22Q2-12 25-24L18-40Q0-30-17-42ZM-10-60Q0-54 10-61L0-84Z", "#fff", 0], ["M-36 4L0-84L36 4Q0 16-36 4Z", "", 5], ["M-13-86a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z", "#ffd45c", 5]],
     hat: [["M-56 6C-58-48 58-48 56 6Z", "c", 5], ["M-24-24V0M0-30V0M24-24V0", "", 4, "rgba(43, 20, 32, .3)"], ["M-60-4Q0-16 60-4L62 16Q0 4-62 16Z", "#fff", 5], ["M-15-42a15 14 0 1 0 30 0a15 14 0 1 0-30 0Z", "#fff", 5]],
     umbrella: [["M0 0V-236", "", 13], ["M0 0V-236", "", 6, "#fff2f5"], ["M0-6V12Q0 26-13 26Q-24 26-24 14", "", 13], ["M0-6V12Q0 26-13 26Q-24 26-24 14", "", 6, "#ffd45c"], ["M-112-206C-106-296 106-296 112-206Q93-224 75-206Q56-224 37-206Q19-224 0-206Q-19-224-37-206Q-56-224-75-206Q-93-224-112-206Z", "c", 5], ["M-37-206C-36-250-20-268 0-273C20-268 36-250 37-206Q19-224 0-206Q-19-224-37-206Z", "#fff", 5], ["M0-274V-286", "", 9]],
+    /* For Nauryz: a saukele with its veil (behind the head), a takiya for the bunny, and a collar with ram's horns. */
+    veil: [["M-6-96C-46-70-62-10-74 74Q-52 90-34 76L0-60L34 76Q52 90 74 74C62-10 46-70 6-96Z", "#fff", 4, "rgba(150, 130, 190, .8)", .82]],
+    saukele: [["M-5-86C-20-96-40-104-46-124C-32-128-20-120-15-112C-20-126-14-140 0-148C14-140 20-126 15-112C20-120 32-128 46-124C40-104 20-96 5-86Z", "#fff", 4], ["M0-92V-134M-7-94C-16-102-28-110-36-117M7-94C16-102 28-110 36-117", "", 2.5, "rgba(120, 100, 160, .55)"], ["M-38 2L-13-88Q0-98 13-88L38 2Q0 16-38 2Z", "c", 5], ["M-31-24Q0-13 31-24L26-41Q0-31-26-41ZM-19-68Q0-60 19-68L16-79Q0-71-16-79Z", "#ffd45c", 3], ["M-5 -27a5 5 0 1 0 10 0a5 5 0 1 0 -10 0ZM-20.5 -30a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0ZM13.5 -30a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0ZM-5 -53a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z", "#e5404f", 0], ["M-49 0Q0-15 49 0L51 19Q0 5-51 19Z", "#fff", 5], ["M-58 29a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM46 29a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM-60 57a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM48 57a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z", "#ffd45c", 3], ["M-59 43a6 6 0 1 0 12 0a6 6 0 1 0 -12 0ZM47 43a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z", "#e5404f", 3]],
+    takiya: [["M-35 5C-38-24-24-35 0-35C24-35 38-24 35 5Q0 17-35 5Z", "c", 5], ["M-35 4Q0 16 35 4L35-9Q0 3-35-9Z", "#ffd45c", 3], ["M-24-3l5-5 5 6-5 5ZM-5 1l5-5 5 5-5 5ZM14-2l5-6 5 5-5 6Z", "#e5404f", 0], ["M-5 -36a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z", "#ffd45c", 3]],
+    ornament: [["M-48-16Q0 8 48-16L56 2Q34 28 0 32Q-34 28-56 2Z", "c", 5], ["M0 25V12M0 12C-2 2-16 2-16 10C-16 17-8 17-9 11M0 12C2 2 16 2 16 10C16 17 8 17 9 11M-45-2C-40-8-28-3-31 5C-33 10-39 9-38 4M45-2C40-8 28-3 31 5C33 10 39 9 38 4", "", 3.5, "#ffd45c"]],
     wing: [["M0 16C-24-6-20-58-74-74C-102-82-122-62-116-40C-106-44-100-42-98-36C-100-22-92-14-82-14C-80-2-70 6-58 4C-46 20-20 28 0 16Z", "c", 4, "#8fa3d8"], ["M-84-46C-60-44-40-26-30-6M-68-26C-54-24-42-14-34-2", "", 3, "rgba(120, 140, 210, .45)"]]
   };
   const INK = "#2b1420";
@@ -301,13 +306,15 @@
     return { mid, gap, top, chin: Math.max(chin, low + gap * .5) };
   }
   /* The character with its outfit on, on a bigger canvas so a crown or wings have room. */
-  const SIDE = .32, OVER = .3, roomy = wear => (wear.umbrella ? .62 : OVER);
+  const SIDE = .32, OVER = .3, roomy = wear => (wear.umbrella ? .62 : wear.saukele ? .52 : OVER);
   function dressUp(cv, part, wear, head) {
     const { w, h } = part, over = roomy(wear), big = canvasOf(Math.round(w * (1 + SIDE * 2)), Math.round(h * (1 + over))), cx = big.getContext("2d"), c = part.c || "#f2619c", pick = (item, auto) => wear.c?.[item] || auto, warm = pick("warm", c), { mid, gap, top, chin } = head;
     cx.translate(w * SIDE, h * over);
     if (wear.umbrella) { const x = mid + gap * .5, y = Math.min(h * .82, chin + gap * .8), k = Math.min((y - top + gap * .35) / 236, (y + h * over) / 292); paint(cx, "umbrella", x, y, k * .92, 0, warm); }
     if (wear.wings) for (const flip of [false, true]) paint(cx, "wing", mid, h * .74, Math.max(w * .62, gap * 1.5) / 116, 0, pick("wings", "#fff"), flip);
+    if (wear.saukele) paint(cx, "veil", mid, top + gap * .1, gap * .0108, 0, "#fff");
     cx.drawImage(cv, 0, 0, w, h);
+    if (wear.ornament) paint(cx, "ornament", mid, chin - gap * .03, gap * .0102, 0, "#c9284a");
     if (wear.stars && part.eyes?.length === 2) {
       const [a, b] = part.eyes, r = e => Math.max(gap * .36, e.r.reduce((p, q) => p + q, 0) / e.r.length * w * 1.05);
       cx.strokeStyle = INK; cx.lineWidth = gap * .06; cx.beginPath(); cx.moveTo(a.x * w, a.y * h); cx.lineTo(b.x * w, b.y * h); cx.stroke();
@@ -315,6 +322,8 @@
     }
     if (wear.scarf) paint(cx, "scarf", mid, chin + gap * .06, gap * .0125, 0, warm);
     if (wear.hat) paint(cx, "hat", mid, top + gap * .19, gap * .0165, 0, warm);
+    if (wear.saukele) paint(cx, "saukele", mid, top + gap * .1, gap * .0108, 0, c);
+    if (wear.takiya) paint(cx, "takiya", mid, top + gap * .12, gap * .0125, 0, "#2f6fd0");
     if (wear.party) paint(cx, "party", mid, top + gap * .1, gap * .0125, .08, c);
     if (wear.crown) paint(cx, "crown", mid, top + gap * .06, gap * .0105, 0, pick("crown", GOLD), false, c);
     if (wear.bow) paint(cx, "bow", mid + gap * .82, top + gap * .3, gap * .0085, .45, pick("bow", part.glow || c));
@@ -417,7 +426,7 @@
         const img = new Image(); img.src = s.p.src; await img.decode();
         const plain = canvasOf(s.p.w, s.p.h); plain.getContext("2d").drawImage(img, 0, 0, s.p.w, s.p.h);
         s.p = { ...s.p, glow: glowOf(plain, s.p) };
-        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings", "scarf", "hat", "umbrella", "party"].some(k => wear[k]), head = on && headOf(plain, s.p);
+        const shut = s.p.eyes?.length === 2 ? shutEyes(plain, s.p) : null, on = ["bow", "crown", "stick", "stars", "wings", "scarf", "hat", "umbrella", "party", "saukele", "takiya", "ornament"].some(k => wear[k]), head = on && headOf(plain, s.p);
         return { ...s, i, pic: on ? dressUp(plain, s.p, wear, head) : plain, shutPic: shut && on ? dressUp(shut, s.p, wear, head) : shut, fit: on ? worn(roomy(wear)) : BARE, smoke: wear.c?.smoke || s.p.glow, clock: 0, sad: null, lift: 0, phase: i * 1.7 + 1, blink: 1500 + Math.random() * 3500, act: 0, kind: "" };
       }));
       if (turn !== load || dead) return;

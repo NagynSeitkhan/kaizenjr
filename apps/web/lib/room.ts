@@ -23,6 +23,7 @@ export interface Item {
   gift?: string; // only from a letter: how to get it
   free?: boolean; // comes with the room
   prize?: boolean; // only from the claw machine
+  guest?: boolean; // only there on a party day (lib/parties.ts), never saved
 }
 const it = (kind: Kind, id: string, name: string, w: number, h: number, at: [number, number], art: string, more: Partial<Item> = {}): Item => ({ kind, id, name, w, h, at, art, ...more });
 
@@ -101,7 +102,16 @@ export const ITEMS: Item[] = [
   it("small", "plush-gold", "Golden bunny", 16, 21, [199, 104], "y3,0,3,8 y10,0,3,8 c4,1,1,6 c11,1,1,6 y@7.5,11,6 w4,9,3,4 w9,9,3,4 o5,9,2,4 o9,9,2,4 k5,10,1,2 k10,10,1,2 P7,13,2,1 y4,16,8,5 c6,17,4,3 w1,3,1,1 w14,6,1,1", { prize: true, glow: ["#ffe08a", 8, 11, 26] }),
   it("floor", "arcade", "Arcade machine", 24, 43, [168, 62], "V2,0,20,41 y4,1,16,5 P6,2,3,3 P11,2,3,3 k4,8,16,13 g6,17,3,2 r12,11,2,2 y15,14,2,2 b6,10,3,2 v0,22,24,6 k5,20,1,3 r4,19,3,2 y13,24,2,2 P17,24,2,2 V2,28,20,13 y10,33,4,5 k3,41,4,2 k17,41,4,2", { glow: ["#b89aff", 12, 14, 36], gift: "Finish the exam" }),
 ];
-const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
+// What comes for a party and leaves after it.
+const GUESTS: Item[] = [
+  it("floor", "party-cake", "Birthday cake", 32, 34, [104, 114], "y8,0,1,2 y15,0,1,2 y22,0,1,2 P8,2,1,5 b15,2,1,5 g22,2,1,5 w6,7,20,3 l6,10,20,4 w8,10,2,2 w13,10,2,1 w19,10,2,2 r10,6,2,2 r19,6,2,2 w3,14,26,3 p3,17,26,5 w6,17,2,2 w12,17,2,3 w18,17,2,1 w24,17,2,2 r5,13,2,2 r25,13,2,2 e1,22,30,1 c0,23,32,4 P0,26,32,1 n3,27,3,7 n26,27,3,7", { guest: true, glow: ["#ffdf8a", 15, 3, 34] }),
+  it("floor", "party-balloons", "Balloons", 21, 46, [146, 58], "E5,12,1,30 E15,11,1,31 E10,20,1,22 P@5,6,5.4 l3,3,2,3 y@15,5,5.2 w13,2,2,3 b@10,15,5.4 w8,12,2,3 V7,41,7,5", { guest: true }),
+  it("wall", "party-flags", "Party flags", 60, 11, [90, 4], "k0,0,60,1 P2,1,8,3 P3,4,6,2 P5,6,2,2 y14,1,8,3 y15,4,6,2 y17,6,2,2 b26,1,8,3 b27,4,6,2 b29,6,2,2 g38,1,8,3 g39,4,6,2 g41,6,2,2 v50,1,8,3 v51,4,6,2 v53,6,2,2", { guest: true }),
+  it("floor", "nauryz-table", "Table with baursak", 50, 21, [94, 126], "o4,2,3,3 o8,1,3,3 o12,2,3,3 t6,0,3,2 t10,0,3,2 o6,4,4,2 o11,4,3,2 B3,5,14,2 w5,7,10,3 b8,8,4,1 r21,3,9,5 y21,5,9,1 r19,4,2,2 r30,4,2,1 r24,2,3,1 y25,1,1,1 w35,6,11,4 b35,8,11,1 c36,5,9,1 w23,8,5,2 r0,10,50,3 y2,11,2,1 y8,11,2,1 y14,11,2,1 y20,11,2,1 y26,11,2,1 y32,11,2,1 y38,11,2,1 y44,11,2,1 n1,13,48,2 n5,15,4,6 n41,15,4,6", { guest: true }),
+  it("wall", "nauryz-dombra", "Dombra", 12, 44, [82, 20], "N4,0,4,3 E3,1,1,1 E8,1,1,1 n5,3,2,22 t@5.5,33,5.4 t3,25,6,6 t2,28,8,4 N5,33,2,2 N4,39,4,1 y3,30,1,1 y8,30,1,1 w5,4,1,34", { guest: true }),
+  it("small", "nauryz-tulips", "Tulips", 15, 21, [66, 118], "G3,6,1,7 G7,5,1,8 G11,6,1,7 g1,9,2,3 g12,9,2,3 r1,1,5,5 r6,0,4,5 y9,2,5,4 o2,0,1,2 o4,0,1,2 .3,0,1,1 w3,13,9,7 B3,15,9,2 y5,15,1,1 y9,15,1,1", { guest: true }),
+];
+const BY_ID = new Map([...ITEMS, ...GUESTS].map((i) => [i.id, i]));
 export const itemOf = (id: string) => BY_ID.get(id);
 const drawn = new Map<string, Picture>();
 export function pictureOf(i: Item): Picture {
@@ -152,7 +162,7 @@ export function inside(i: Item, x: number, y: number): { x: number; y: number } 
   const [low, high] = i.kind === "wall" ? [0, WALL - i.h] : i.kind === "small" ? [0, HEIGHT - i.h] : i.kind === "rug" ? [WALL + 1, HEIGHT - i.h] : [WALL + 4 - i.h, HEIGHT - i.h];
   return { x: clamp(Math.round(x), 0, WIDTH - i.w), y: clamp(Math.round(y), low, high) };
 }
-const real = (id: unknown, ...kinds: Kind[]) => typeof id === "string" && !!itemOf(id) && (!kinds.length || kinds.includes(itemOf(id)!.kind));
+const real = (id: unknown, ...kinds: Kind[]) => typeof id === "string" && !!itemOf(id) && !itemOf(id)!.guest && (!kinds.length || kinds.includes(itemOf(id)!.kind));
 // Before the fourth version the room was 160 by 104, with the floor from 62. The old room
 // is now the middle of this one: the wall got higher and there's more to the sides.
 function grow(p: Placed, all: Placed[]): Placed {

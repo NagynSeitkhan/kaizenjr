@@ -170,7 +170,30 @@ function lines(): string {
   return o;
 }
 
-export function backdrop(look: Look, night: boolean, { snow = false, stage = false, clouds: much = null, sun = NOON }: { snow?: boolean; stage?: boolean; clouds?: number | null; sun?: Sun } = {}): string {
+// A yurt and an altybakan, the swing, for Nauryz. In the pixel look they're made of blocks.
+function village(look: Look, night: boolean): string {
+  const [felt, shade, red, gold, wood, door] = night ? ["#d9d2f0", "#b3a9d8", "#b3305a", "#ffcf5a", "#6b4a63", "#ffd45c"] : ["#fffaf0", "#e9dfcf", "#d8354f", "#ffc933", "#a8683a", "#a8683a"];
+  const ink = look === "y2k" || look === "pixel" ? "#1d1650" : night ? "#1a2348" : "#4a2b3a";
+  if (look === "pixel") {
+    const S = 6;
+    const rows = (list: [number, number, number, number, string][], x: number, y: number) => list.map(([a, b, w, h, c]) => fill(box(x + a * S, y + b * S, w * S, h * S), c)).join("");
+    const yurt: [number, number, number, number, string][] = [
+      [9, -1, 6, 1, ink], [8, 0, 8, 1, ink], [6, 1, 12, 1, ink], [4, 2, 16, 1, ink], [2, 3, 20, 1, ink], [1, 4, 22, 1, ink], [0, 5, 24, 10, ink],
+      [10, 0, 4, 1, red], [9, 1, 6, 1, felt], [7, 2, 10, 1, felt], [5, 3, 14, 1, felt], [3, 4, 18, 1, felt], [1, 5, 22, 1, felt],
+      [1, 6, 22, 2, red], [2, 6, 1, 1, gold], [4, 7, 1, 1, gold], [6, 6, 1, 1, gold], [8, 7, 1, 1, gold], [10, 6, 1, 1, gold], [12, 7, 1, 1, gold], [14, 6, 1, 1, gold], [16, 7, 1, 1, gold], [18, 6, 1, 1, gold], [20, 7, 1, 1, gold],
+      [1, 8, 22, 7, felt], [1, 8, 2, 7, shade], [21, 8, 2, 7, shade], [8, 8, 8, 7, ink], [9, 9, 6, 6, door], [9, 9, 1, 6, red], [14, 9, 1, 6, red], [11, 11, 2, 2, night ? "#fff2c9" : gold],
+    ];
+    const swing: [number, number, number, number, string][] = [[0, 12, 1, 3, wood], [1, 7, 1, 5, wood], [2, 2, 1, 5, wood], [3, -1, 1, 3, wood], [4, 2, 1, 5, wood], [5, 7, 1, 5, wood], [6, 12, 1, 3, wood], [3, 1, 14, 1, wood], [14, 12, 1, 3, wood], [15, 7, 1, 5, wood], [16, 2, 1, 5, wood], [17, -1, 1, 3, wood], [18, 2, 1, 5, wood], [19, 7, 1, 5, wood], [20, 12, 1, 3, wood], [8, 2, 1, 9, gold], [12, 2, 1, 9, gold], [7, 11, 7, 1, red]];
+    return `<g class="village">${rows(yurt, 0, 0)}${rows(swing, 168, 0)}</g>`;
+  }
+  const line = `stroke="${ink}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+  const horns = [-52, -26, 0, 26, 52].map((x) => `M${x} -40v-5m0 0c-2-7-10-7-10-1m10 1c2-7 10-7 10-1`).join("");
+  const yurt = `<path d="M-72 0V-46H72V0Z" fill="${felt}" ${line}/><path d="M-72 0V-46H-60V0ZM60 0V-46H72V0Z" fill="${shade}"/><path d="M-78-46C-62-78-34-94-15-98H15C34-94 62-78 78-46Z" fill="${felt}" ${line}/><path d="M-46-50Q-32-80-9-96M46-50Q32-80 9-96M-16-50Q-12-78-4-96M16-50Q12-78 4-96" fill="none" stroke="${shade}" stroke-width="3"/><path d="M-17-97Q0-112 17-97Z" fill="${red}" ${line}/><path d="M-78-52H78V-34H-78Z" fill="${red}" ${line}/><path d="${horns}" fill="none" stroke="${gold}" stroke-width="2.6" stroke-linecap="round"/><path d="M-19 0V-40H19V0Z" fill="${door}" ${line}/><path d="M-9-28l9-7 9 7-9 7ZM-9-11l9-7 9 7-9 7Z" fill="${night ? "#fff2c9" : gold}"/>`;
+  const swing = `<path d="M-62 0L-40-92L-18 0M62 0L40-92L18 0M-50-2L-36-94M50-2L36-94" fill="none" stroke="${wood}" stroke-width="6" stroke-linecap="round"/><path d="M-44-84H44" stroke="${wood}" stroke-width="7" stroke-linecap="round"/><g class="swings"><path d="M-14-84V-24M14-84V-24" stroke="${gold}" stroke-width="3"/><path d="M-20-24H20" stroke="${red}" stroke-width="7" stroke-linecap="round"/></g>`;
+  return `<g class="village"><g transform="translate(72 90)">${yurt}</g><g transform="translate(222 90)">${swing}</g></g>`;
+}
+
+export function backdrop(look: Look, night: boolean, { snow = false, stage = false, clouds: much = null, sun = NOON, nauryz = false }: { snow?: boolean; stage?: boolean; clouds?: number | null; sun?: Sun; nauryz?: boolean } = {}): string {
   if (look === "brutal") return lines();
   if (look === "concert" || stage) return concert();
   // Hills get a white edge: the same shape in white, just behind and a bit higher.
@@ -228,6 +251,7 @@ export function backdrop(look: Look, night: boolean, { snow = false, stage = fal
     }
     o += sides(land, ground + `<path d="${grass}" fill="none" stroke="${night ? "#3f7a55" : "#2f8a4a"}" stroke-width="5" stroke-linecap="round"/>`);
   }
+  if (nauryz) o += `<g transform="translate(712 ${look === "y2k" ? 186 : 206}) scale(.88)">${village(look, night)}</g>`;
   return o;
 }
 

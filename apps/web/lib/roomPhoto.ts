@@ -1,5 +1,6 @@
 import { draw, smallGirl, type Picture } from "@/lib/pixels";
 import { depth, GLASS, HEIGHT, itemOf, pictureOf, view, WALL, WIDTH, type Inside } from "@/lib/room";
+import type { Hat } from "@/lib/parties";
 import { BLANKET, LYING, placesIn } from "@/lib/roomLife";
 
 // The room on a canvas: small for the Memory shelf, or inside a little house as a
@@ -149,7 +150,7 @@ export const drawRoom = (canvas: HTMLCanvasElement, room: Inside) => paintRoom(s
 
 // Whoever is in the room right now, where they stand. Drawings that need the page's
 // CSS are turned into pictures first.
-export async function peopleIn(room: Element, party: boolean): Promise<Person[]> {
+export async function peopleIn(room: Element, hat: Hat): Promise<Person[]> {
   const box = room.getBoundingClientRect();
   const unit = box.width / WIDTH;
   return Promise.all(
@@ -169,14 +170,14 @@ export async function peopleIn(room: Element, party: boolean): Promise<Person[]>
         on: el.dataset.on,
         paint: (g: G, night: boolean) => {
           if (mini) {
-            const high = BOX[1] * ("hat" in mini.dataset ? 1.3 : 1);
+            const high = BOX[1] * Number(mini.dataset.hat || 1);
             const wide = (high * mini.width) / mini.height;
             g.drawImage(mini, (BOX[0] - wide) / 2, BOX[1] - high, wide, high);
           } else if (image) {
             g.imageSmoothingEnabled = true;
             g.drawImage(image, 0, (BOX[1] - (BOX[0] * 262) / 260) / 2, BOX[0], (BOX[0] * 262) / 260);
             g.imageSmoothingEnabled = false;
-          } else paintPicture(g, smallGirl(who, asleep && (night || el.dataset.pose === "lie"), party), 1, 1);
+          } else paintPicture(g, smallGirl(who, asleep && (night || el.dataset.pose === "lie"), hat), 1, 1);
         },
       };
     })
