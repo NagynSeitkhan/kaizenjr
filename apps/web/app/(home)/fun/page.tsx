@@ -133,6 +133,9 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
 ];
 
 const NEW: typeof PAGES = [
+  { file: "puzzle", href: "/puzzle", name: "Daily puzzle", about: "An idol to guess or a picture to find. The squad plays too, and Sunny hates losing", icon: <Sprite art="puzzle" /> },
+  { file: "jar", href: "/jar", name: "Good things jar", about: "One nice thing a day. On a bad day you shake it, and an old one falls out", icon: <Sprite art="jar" /> },
+  { file: "owes", href: "/owes", name: "Who owes me", about: "Split a bill and see who hasn’t paid back. Bun collects", icon: <Sprite art="suit" /> },
   { file: "graveyard", href: "/graveyard", name: "Screenshot graveyard", about: "Bun counts your screenshots and asks if you’ll ever look at them", icon: <Sprite art="tomb" /> },
   { file: "won", href: "/won", name: "Won to tenge", about: "What a price from Korea really costs, in tenge and in burgers", icon: <Sprite art="burger" /> },
   { file: "kazakh", href: "/kazakh", name: "Kazakh words", about: "A Kazakh word a day with its Korean twin. True sentence or total nonsense?", icon: <Sprite art="yurt" /> },
@@ -169,11 +172,11 @@ const NEW: typeof PAGES = [
 const GROUPS: [name: string, files: string][] = [
   ["IELTS", "habit-pet essays speaking-roulette talk-show fan-call words glow-up karaoke"],
   ["The squad", "chat room dressing-room mail photobooth fancam"],
-  ["Games", "claw lightsticks badges"],
+  ["Games", "puzzle claw lightsticks badges"],
   ["Your numbers", "numbers walk phone-time graveyard money qc twins wrapped youtube-wrapped"],
   ["The world", "kazakh news space quakes music"],
-  ["Memories and plans", "year goals shelf life-in-weeks time-capsule"],
-  ["Small helpers", "timer won patch-notes"],
+  ["Memories and plans", "jar year goals shelf life-in-weeks time-capsule"],
+  ["Small helpers", "owes timer won patch-notes"],
 ];
 const ALL = [...PAGES, ...NEW].map(({ file, href, ...p }) => ({ file, href: href ?? `/fun/${file}.html`, ...p }));
 const groups = GROUPS.map(([name, files], i) => {
@@ -202,7 +205,7 @@ export default async function FunPage() {
       <main className="wrap">
         <FunGroups groups={groups} />
         <p className="aside">
-          The pet, your essays, the albums, your goals, words, Kazakh words, graveyard, sentences, timers, steps, phone time, inspections, the year in pixels, news topics, money, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
+          The pet, your essays, the albums, your goals, words, Kazakh words, graveyard, sentences, timers, steps, phone time, inspections, the year in pixels, news topics, money, puzzles, the jar, who owes you, letters, the group chat, the room, plushies, high scores and the time capsule are the same on all your devices. Life in weeks, your recordings and YouTube Wrapped stay in the
           browser you used, because photos and audio are too big to sync.
         </p>
       </main>

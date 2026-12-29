@@ -18,7 +18,7 @@ export async function makeBackup({ pictures, money = true }: { pictures: boolean
     prisma.deadline.findMany({ include: { course: true } }),
     prisma.task.findMany({ include: { status: true } }),
     prisma.note.findMany(),
-    prisma.funSave.findMany({ where: { NOT: [...(pictures ? [] : [{ key: { startsWith: "pic-" } }]), ...(money ? [] : [{ key: "money" }])] } }),
+    prisma.funSave.findMany({ where: { NOT: [...(pictures ? [] : [{ key: { startsWith: "pic-" } }]), ...(money ? [] : [{ key: { in: ["money", "owes"] } }])] } }),
   ]);
   return JSON.stringify(
     { exportedAt: new Date().toISOString(), courses, deadlines, tasks, notes, funSaves: funSaves.map((f) => ({ ...f, value: JSON.parse(f.value) })) },
@@ -54,7 +54,7 @@ export async function sendBackup({ now = false } = {}): Promise<boolean> {
   const mine = new Date().toISOString();
   if (!(await claim(old, mine))) return false;
   try {
-    let file = await makeBackup({ pictures: true, money: false }); // what you paid for doesn't go to a chat
+    let file = await makeBackup({ pictures: true, money: false }); // what you paid for and who owes you doesn't go to a chat
     const fits = Buffer.byteLength(file) <= TELEGRAM_MAX;
     if (!fits) file = await makeBackup({ pictures: false, money: false });
     const day = new Date().toLocaleDateString("en", { timeZone: USER_TIMEZONE, month: "long", day: "numeric" });

@@ -36,6 +36,12 @@ import { getBoard } from "@/lib/board";
 import { LAYOUT, readLayout, type BoxId } from "@/lib/boxes";
 import { GLOW, readGlow } from "@/lib/glow";
 import { KazakhToday } from "@/components/Kazakh";
+import { JarToday } from "@/components/Jar";
+import { OwesToday } from "@/components/Owes";
+import { PuzzleToday } from "@/components/Puzzle";
+import { JAR, readJar } from "@/lib/jar";
+import { debtors, OWES, readOwes } from "@/lib/owes";
+import { PUZZLE, readPuzzle } from "@/lib/puzzle";
 import { KAZAKH, readKazakh } from "@/lib/kazakh";
 import { ShotsToday } from "@/components/Graveyard";
 import { asking, plots, readShots, SHOTS } from "@/lib/shots";
@@ -87,7 +93,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh, shots] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh, shots, puzzle, jar, owes] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -122,6 +128,9 @@ export default async function DashboardPage({
     getDays(now),
     getSave(KAZAKH, readKazakh),
     getSave(SHOTS, readShots),
+    getSave(PUZZLE, readPuzzle),
+    getSave(JAR, readJar),
+    getSave(OWES, readOwes),
   ]);
   const night = lastNight(sleep, now);
   const late = night && lateOpen(apps.value, night.from, night.to);
@@ -164,6 +173,8 @@ export default async function DashboardPage({
     ...(openAlarms(line, qc.value).length ? [{ id: "qc" as const, node: <QcToday line={line} first={qc} names={chat.value.names} /> }] : []),
     // Only when Bun has a question about last week's screenshots.
     ...(asking(plots(shots.value, today)) ? [{ id: "shots" as const, node: <ShotsToday first={shots} /> }] : []),
+    // Only while somebody owes you.
+    ...(debtors(owes.value, today).length ? [{ id: "owes" as const, node: <OwesToday first={owes} /> }] : []),
     // Only when yesterday was almost a copy of another day.
     ...(twin ? [{ id: "twin" as const, node: <TwinToday yesterday={moveDay(today, -1)} twin={twin} names={chat.value.names} /> }] : []),
     ...(pixels ? [{ id: "pixel" as const, node: <PixelToday key={today} day={today} first={tile} /> }] : []),
@@ -196,6 +207,8 @@ export default async function DashboardPage({
       ),
     },
     { id: "cookie", node: <CookieToday first={cookies} /> },
+    { id: "jar", node: <JarToday first={jar} /> },
+    { id: "puzzle", node: <PuzzleToday first={puzzle} /> },
     { id: "kazakh", node: <KazakhToday first={kazakh} names={chat.value.names} /> },
     { id: "word", node: <WordToday first={words} /> },
     { id: "glow", node: <GlowToday first={glow} /> },

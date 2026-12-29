@@ -15,9 +15,12 @@ export const BOXES = {
   glow: "Sentence glow-up",
   kazakh: "Kazakh word",
   cookie: "Fortune cookie",
+  jar: "Good things jar",
+  puzzle: "Daily puzzle",
   pixel: "Today’s pixel",
   qc: "QC department",
   shots: "Screenshot graveyard",
+  owes: "Who owes me",
   twin: "Twin day",
   news: "News",
   space: "Space",
@@ -28,6 +31,7 @@ export type BoxId = keyof typeof BOXES;
 export const SOMETIMES: Partial<Record<BoxId, string>> = {
   qc: "only after an alarm",
   shots: "only when there’s a question about your screenshots",
+  owes: "only while somebody owes you",
   twin: "only when yesterday was like another day",
   goals: "only at the end of a month",
   pixel: "from January 1",
@@ -61,8 +65,8 @@ export const START: Layout = {
   v: 2,
   split: 50,
   cuts: CUTS,
-  list: [...(["today", "qc", "shots", "twin", "walk", "space", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "news", "pixel", "cookie", "kazakh", "word", "glow", "desk"] as const).map((id) => ({ id, col: 1 as const }))],
-  phone: ["today", "qc", "shots", "twin", "pixel", "walk", "news", "space", "apps", "music", "chat", "speak", "goals", "kazakh", "glow", "word", "next", "cookie", "desk"],
+  list: [...(["today", "qc", "shots", "owes", "twin", "walk", "space", "apps", "music", "chat", "speak", "goals"] as const).map((id) => ({ id, col: 0 as const })), ...(["next", "news", "pixel", "cookie", "jar", "puzzle", "kazakh", "word", "glow", "desk"] as const).map((id) => ({ id, col: 1 as const }))],
+  phone: ["today", "qc", "shots", "owes", "twin", "pixel", "jar", "puzzle", "walk", "news", "space", "apps", "music", "chat", "speak", "goals", "kazakh", "glow", "word", "next", "cookie", "desk"],
 };
 export const within = (x: number, from: number, to: number) => Math.min(to, Math.max(from, Math.round(x)));
 
@@ -78,7 +82,7 @@ function complete<T>(have: T[], all: T[], id: (x: T) => BoxId): T[] {
 }
 // About how high they are, to share them between three columns. The ones that aren't
 // there most days don't count.
-const USUAL: Partial<Record<BoxId, number>> = { today: 5, walk: 2, chat: 2.5, news: 6, cookie: 2.5, word: 7, glow: 2, qc: 0, shots: 0, twin: 0, goals: 0 };
+const USUAL: Partial<Record<BoxId, number>> = { today: 5, walk: 2, chat: 2.5, news: 6, cookie: 2.5, word: 7, glow: 2, puzzle: 2, qc: 0, shots: 0, owes: 0, twin: 0, goals: 0 };
 type Here = (id: BoxId) => boolean;
 const weight = (l: Place[], here: Here) => l.reduce((n, p) => n + (p.off || !here(p.id) ? 0 : (USUAL[p.id] ?? 3)), 0);
 // Two columns become three: the last ones of both go to the new one.
