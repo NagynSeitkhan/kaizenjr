@@ -61,6 +61,31 @@ window.PetSound ??= (() => {
     /* To try them in Settings. */
     rain: [7, (c, o, t) => sky(c, o, { rain: 2 })(t + 5.5)], wind: [7, (c, o, t) => sky(c, o, { wind: true })(t + 5.5)]
   };
+  /* ---------- Voice messages ---------- */
+  /* Somebody talks, but only the melody of it: one small sound for every letter. High and how fast, for each of the six. */
+  const VOICES = [[196, .068], [370, .05], [262, .062], [311, .06], [233, .054], [494, .046]];
+  const VOWELS = { a: 850, e: 1900, i: 2500, o: 620, u: 480, y: 2200 };
+  function mumble(c, o, t, { text, voice = 0 }) {
+    const [base, step] = VOICES[Math.abs(voice) % 6], letters = [...text.slice(0, 160)], quick = letters.length > 90 ? .7 : 1, start = t; let color = 850;
+    letters.forEach((l, i) => {
+      const low = l.toLowerCase(), k = low.codePointAt(0);
+      if (/[.!?…]/.test(l)) { t += .15; return; } if (!/[\p{L}\p{N}]/u.test(l)) { t += l === "," ? .1 : .035; return; }
+      color = VOWELS[low] ?? color * .6 + (500 + k % 9 * 190) * .4;
+      const loud = l !== low, asks = /\?/.test(text.slice(i, i + 7)), f = base * 2 ** ((k * 7 % 9 - 4) / 24) * (asks ? 1.3 : 1) * (loud ? 1.12 : 1), len = step * quick * (VOWELS[low] ? 1.35 : .95);
+      const x = c.createOscillator(); x.type = "sawtooth"; x.frequency.setValueAtTime(f, t); x.frequency.linearRampToValueAtTime(f * (asks ? 1.12 : .96), t + len);
+      const g = shape(c, t, len * 1.15, loud ? .5 : .36, .008); chain(x, filter(c, "bandpass", color, 2.2), g, o); chain(x, filter(c, "lowpass", base * 2.2), g); x.start(t); x.stop(t + len * 1.15 + .02);
+      t += len;
+    });
+    return t - start;
+  }
+  let talking = null;
+  function hushVoice() { if (!talking) return; const g = talking.gain, n = ctx.currentTime, gone = talking; talking = null; g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(0, n + .05); setTimeout(() => gone.disconnect(), 200); until = 0; later(1); }
+  /* From a click, so it doesn't need the switch for the squad's sounds. */
+  async function say(text, voice) {
+    hushVoice(); if (!(await wake())) return 0;
+    hushVoice(); const g = ctx.createGain(); g.gain.value = .8; g.connect(speakers(ctx)); talking = g;
+    const len = mumble(ctx, g, ctx.currentTime + .05, { text, voice }) + .15; until = Math.max(until, ctx.currentTime + len); later(len + 1); return len;
+  }
   /* What's going on outside: rain 0 to 3, and wind. Snow makes no sound. */
   function sky(c, o, { rain, wind }) {
     const all = c.createGain(), t = c.currentTime, parts = []; all.gain.setValueAtTime(0, t); all.gain.linearRampToValueAtTime(1, t + 2.5); all.connect(o);
@@ -173,12 +198,12 @@ window.PetSound ??= (() => {
   window.addEventListener("storage", e => { if (e.key === KEY) { void listen(); tell(); } });
 
   return {
-    isOn, set, play, weather, tune, onAir, score, songs: SONGS.map(s => s.name),
+    isOn, set, play, weather, tune, onAir, score, say, hushVoice, songs: SONGS.map(s => s.name),
     /* For tests: the finished sound as numbers, without playing it. */
     async render(name, how) {
-      const len = name === "radio" ? 16 * 240 / SONGS[how].bpm : SOUNDS[name]?.[0] ?? 8, c = new OfflineAudioContext(1, Math.ceil((len + .6) * 44100), 44100), o = speakers(c);
+      const len = name === "radio" ? 16 * 240 / SONGS[how].bpm : name === "voice" ? 14 : SOUNDS[name]?.[0] ?? 8, c = new OfflineAudioContext(1, Math.ceil((len + .6) * 44100), 44100), o = speakers(c);
       if (name === "radio") { const bus = studio(c, o); for (let n = 0; n < 16; n++) bar(c, bus, SONGS[how], .02 + n * 240 / SONGS[how].bpm, n, 5); }
-      else if (SOUNDS[name]) SOUNDS[name][1](c, o, .02, how); else sky(c, o, how);
+      else if (name === "voice") mumble(c, o, .02, how); else if (SOUNDS[name]) SOUNDS[name][1](c, o, .02, how); else sky(c, o, how);
       return (await c.startRendering()).getChannelData(0);
     },
     state: () => ({ ctx: ctx?.state ?? "none", outside: playing?.key ?? null, radio: radio ? radio.next : 0 })

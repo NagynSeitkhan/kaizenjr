@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
 import { Bedtime } from "@/components/Bedtime";
 import { useDash } from "@/components/Dash";
 import { goToSleep } from "@/components/PetFrame";
@@ -57,6 +58,17 @@ export function ExamGate({ exam, preview, children }: { exam: Exam | null; previ
               {shown === "eve" && <Sleep preview={!!preview} />}
             </section>
           </div>
+        )}
+        {shown === "after" && (
+          <section className="panel wrapped-ready" aria-labelledby="roadH">
+            <div>
+              <h2 id="roadH">Your road to IELTS is Wrapped</h2>
+              <p className="sub">Everything you did for this day, in one story.</p>
+            </div>
+            <Link className="btn" href="/wrapped?open=ielts">
+              Open it
+            </Link>
+          </section>
         )}
         <p className="aside">
           {preview ? (

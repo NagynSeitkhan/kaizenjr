@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DIAL, type Station } from "@/lib/dial";
 import { radio, useRadio, type OnAir } from "@/lib/sound";
-import { store } from "@/lib/stage";
+import { store, toast } from "@/lib/stage";
 
 // A real station from the dial. It only starts from a button, keeps playing when you go to
 // another page, and there's never more than one kind of music at a time.
@@ -126,6 +126,20 @@ const start = (s: HTMLAudioElement, station: Station) =>
     if (name === "NotAllowedError") fail(`${name}, ${(e as Error).message}`, true);
     else if (l.is !== "silent") fail(e instanceof Error || e instanceof DOMException ? `${name}, ${e.message}` : "nothing"); // the error itself says more
   });
+
+// The heart: asks our server what the station plays right now. It's saved there.
+const CAUGHT = "song-caught";
+export async function catchSong(station: Station): Promise<void> {
+  const r = await fetch("/api/radio/song", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: station.id }) })
+    .then((r) => (r.ok ? (r.json() as Promise<{ song: string | null; had?: boolean }>) : null))
+    .catch(() => null);
+  toast(!r ? "That didn’t work. Check your internet and try again." : !r.song ? `${station.name} doesn’t say what this is right now.` : r.had ? `You already have “${r.song}”.` : `Caught “${r.song}”.`);
+  if (r?.song && !r.had) window.dispatchEvent(new Event(CAUGHT));
+}
+export const onCaught = (f: () => void) => {
+  window.addEventListener(CAUGHT, f);
+  return () => window.removeEventListener(CAUGHT, f);
+};
 
 const LAST = "dial"; // where the needle was, on this device
 export const lastSpot = () => {

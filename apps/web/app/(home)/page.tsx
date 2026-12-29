@@ -65,7 +65,11 @@ import { getDays } from "@/lib/twinDays";
 import { closeTwin } from "@/lib/twins";
 import { moveDay, readWalk, STEPS } from "@/lib/walk";
 import { readWords, WORDS_KEY } from "@/lib/words";
-import { freshSunday } from "@/lib/wrapped";
+import { freshOnes } from "@/lib/wrapped";
+import { AwardsNote } from "@/components/Awards";
+import { WantsToday } from "@/components/Wants";
+import { AWARDS, isNews, readAwards } from "@/lib/awards";
+import { readWants, ready, WANTS } from "@/lib/wants";
 import { FIRST } from "@/lib/year";
 import { getTile } from "@/lib/yearSaves";
 
@@ -93,7 +97,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh, shots, puzzle, jar, owes] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh, shots, puzzle, jar, owes, wants, awards] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -131,6 +135,8 @@ export default async function DashboardPage({
     getSave(PUZZLE, readPuzzle),
     getSave(JAR, readJar),
     getSave(OWES, readOwes),
+    getSave(WANTS, readWants),
+    isNews(today) ? getSave(AWARDS, readAwards) : null,
   ]);
   const night = lastNight(sleep, now);
   const late = night && lateOpen(apps.value, night.from, night.to);
@@ -156,7 +162,7 @@ export default async function DashboardPage({
   const soon = deadlines[0];
   const snack = soon?.title.replace(/\s+(closes|is due)$/i, "");
   const nextUp = !query && soon && soon.dueAt.getTime() - now.getTime() < 2 * DAY && snack.length <= 30 ? snack : null;
-  const wrapped = query ? null : freshSunday(now);
+  const wrapped = query ? null : freshOnes(now);
   const party = params.preview === "party";
   const recap = !query && (party || /-(12-31|01-01)$/.test(today)) ? await getRecap() : null;
   const news =
@@ -175,6 +181,8 @@ export default async function DashboardPage({
     ...(asking(plots(shots.value, today)) ? [{ id: "shots" as const, node: <ShotsToday first={shots} /> }] : []),
     // Only while somebody owes you.
     ...(debtors(owes.value, today).length ? [{ id: "owes" as const, node: <OwesToday first={owes} /> }] : []),
+    // Only when something you wanted slept for a week.
+    ...(ready(wants.value, today).length ? [{ id: "wants" as const, node: <WantsToday first={wants} /> }] : []),
     // Only when yesterday was almost a copy of another day.
     ...(twin ? [{ id: "twin" as const, node: <TwinToday yesterday={moveDay(today, -1)} twin={twin} names={chat.value.names} /> }] : []),
     ...(pixels ? [{ id: "pixel" as const, node: <PixelToday key={today} day={today} first={tile} /> }] : []),
@@ -241,7 +249,8 @@ export default async function DashboardPage({
         ) : (
           <>
             <AddBar courses={courses} />
-            {wrapped && <WrappedReady sunday={wrapped} />}
+            {awards && <AwardsNote first={awards} />}
+            {wrapped && <WrappedReady {...wrapped} />}
             <TodayBoxes first={layout} boxes={boxes} three={(await cookieJar()).get("dash-cols")?.value === "3"} />
           </>
         )}

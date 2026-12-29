@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useDash } from "@/components/Dash";
-import { stopLive, useLive } from "@/lib/liveRadio";
+import type { Station } from "@/lib/dial";
+import { catchSong, stopLive, useLive } from "@/lib/liveRadio";
 import { loadSounds, play, radio, useRadio, useSoundOn, type SoundName } from "@/lib/sound";
 import { lastFed, petStore } from "@/lib/stage";
 import { WINDY } from "@/lib/weather";
@@ -105,6 +106,7 @@ export function RadioBar() {
       <div className="radio-bar" role="group" aria-label="World radio">
         <Note />
         <span>{live.is === "on" ? live.station.name : live.is === "tuning" ? "Tuning in…" : "No answer"}</span>
+        {live.is === "on" && <CatchSong key={live.station.id} station={live.station} />}
         <button onClick={stopLive}>Stop</button>
       </div>
     );
@@ -116,6 +118,17 @@ export function RadioBar() {
       <button onClick={() => void radio("next")}>Next song</button>
       <button onClick={() => void radio("off")}>Stop</button>
     </div>
+  );
+}
+export function CatchSong({ station, className, children }: { station: Station; className?: string; children?: ReactNode }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button className={className ?? "catch-song"} disabled={busy} onClick={() => (setBusy(true), void catchSong(station).then(() => setBusy(false)))} {...(children ? {} : { "aria-label": "Save this song", title: "Save this song" })}>
+      <svg className="heart-mark" viewBox="0 0 9 8" shapeRendering="crispEdges" aria-hidden="true">
+        <path d="M1 0h2v1h1v1h1v-1h1v-1h2v1h1v3h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-3h1z" />
+      </svg>
+      {children && (busy ? "Listening…" : children)}
+    </button>
   );
 }
 export const Note = () => (

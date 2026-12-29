@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Station } from "@/lib/dial";
-import { inEdge, keepSpot, lastSpot, playable, playLive, stopLive, useLive } from "@/lib/liveRadio";
+import { CatchSong } from "@/components/Sounds";
+import { toast } from "@/lib/stage";
+import { addSong, dropSong, onSpotify, readSongs, SONGS } from "@/lib/songs";
+import { useSave } from "@/lib/useSave";
+import { inEdge, keepSpot, lastSpot, onCaught, playable, playLive, stopLive, useLive } from "@/lib/liveRadio";
 
 const ZONES: [name: string, places: string[], songs?: string][] = [
   ["America", ["Seattle", "New York"]],
@@ -108,6 +112,11 @@ export function WorldRadio() {
             <button className="btn" onClick={() => (clearTimeout(turn.current), on ? stopLive() : playLive(station))}>
               {on ? "Stop" : "Play"}
             </button>
+            {on && live.is === "on" && (
+              <CatchSong key={station.id} station={station} className="btn plain catch-big">
+                Save this song
+              </CatchSong>
+            )}
             <button className="btn plain" onClick={() => to(at - 1)} disabled={at === 0}>
               Back
             </button>
@@ -124,8 +133,57 @@ export function WorldRadio() {
             These are live, so there are real ads and real people talking. The sound comes straight from the station and uses your internet. The list is from <a href="https://www.radio-browser.info/">Radio Browser</a>.
             {inEdge() && " A few stations don’t work in Edge, so they’re only on the dial in other browsers."}
           </p>
+          <Caught />
         </>
       )}
     </section>
+  );
+}
+
+const FEW = 5;
+const NONE = { version: 0, value: readSongs(null) };
+// The songs you pressed the heart on.
+function Caught() {
+  const { value, change, check } = useSave(SONGS, readSongs, NONE);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    void check();
+    return onCaught(() => void check());
+  }, [check]);
+  if (!value.list.length) return null;
+  return (
+    <div className="caught">
+      <h3>Songs you caught</h3>
+      <ul>
+        {(all ? value.list : value.list.slice(0, FEW)).map((g) => (
+          <li key={g.id}>
+            <p>
+              <b>{g.song}</b>
+              <span className="sub">
+                {g.station}, {new Date(g.at).toLocaleDateString("en-US", { timeZone: "Asia/Almaty", month: "long", day: "numeric" })}
+              </span>
+            </p>
+            <a href={onSpotify(g.song)} target="_blank" rel="noreferrer" aria-label={`Find ${g.song} on Spotify`}>
+              Find on Spotify
+            </a>
+            <button
+              className="link"
+              aria-label={`Remove ${g.song}`}
+              onClick={() => {
+                void change(dropSong(g.id));
+                toast("Removed.", () => void change(addSong(g)));
+              }}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      {value.list.length > FEW && !all && (
+        <button className="link" onClick={() => setAll(true)}>
+          Show all {value.list.length}
+        </button>
+      )}
+    </div>
   );
 }

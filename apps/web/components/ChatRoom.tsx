@@ -5,9 +5,11 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEve
 import { useDash } from "@/components/Dash";
 import { Avatar, memberOf, useFace, type Member } from "@/components/Face";
 import { Sprite } from "@/components/Sprite";
+import { VoiceNote } from "@/components/VoiceNote";
 import { useChat } from "@/components/useChat";
 import { COLORS, FACES, heard, jobName, LONGEST_NAME, LONGEST_STATUS, missionText, react, rename, reply, setStatus, STATUSES, YOU, type ChatSave, type Facts, type Talk } from "@/lib/chat";
 import type { Saved } from "@/lib/useSave";
+import { voiceIn } from "@/lib/voice";
 
 type Chat = ReturnType<typeof useChat>;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -110,6 +112,7 @@ export function ChatRoom({ facts: start, first }: { facts: Facts; first: Saved<C
 function TalkLines({ talk, upTo, chat, answer }: { talk: Talk; upTo: number; chat: Chat; answer?: (t: Talk, n: number) => void }) {
   const [picking, setPicking] = useState<number | null>(null);
   const { value, change, members, name, tell } = chat;
+  const voice = voiceIn(talk);
   return (
     <>
       {talk.lines.slice(0, upTo).map((l, i) => {
@@ -122,6 +125,7 @@ function TalkLines({ talk, upTo, chat, answer }: { talk: Talk; upTo: number; cha
             {!mine && <Avatar member={again ? undefined : member} />}
             <div>
               {!mine && !again && <b className="her-name">{name(l.by)}</b>}
+              {i === voice && <VoiceNote text={tell(l.text)} who={member?.n ?? l.by} name={name(l.by)} />}
               {mine ? (
                 <p className="said">{l.text}</p>
               ) : (

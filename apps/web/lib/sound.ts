@@ -10,6 +10,8 @@ interface PetSound {
   tune(what: "on" | "off" | "next" | number, seed?: number): Promise<void>; // the radio, from a click
   onAir(): OnAir | null;
   score(song: number, seed: number, bars: number): Score;
+  say(text: string, voice: number): Promise<number>; // a voice message, from a click. How many seconds, 0 without sound
+  hushVoice(): void;
 }
 export interface Score {
   beat: number;

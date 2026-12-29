@@ -21,8 +21,18 @@ export const COLD: Record<string, string> = {
   "Sunny counts. Violet judges.": "Monitored at all times.",
   "Bun judges, nobody else sees it.": "Restricted file.",
   "Everything we counted.": "The facts.",
-  "Sunday Wrapped": "Weekly report",
-  "Your week, with commentary.": "Every Sunday at 18:00.",
+  Wrapped: "Reports by period",
+  "Your weeks and months, with commentary.": "By week and by month.",
+  "Your weeks and months as a story, and one for IELTS": "Weeks, months and the exam, measured",
+  "Your month is Wrapped": "The monthly report is ready",
+  "Sleep on it": "On hold",
+  "Seven nights, then Bun asks.": "Seven days, then a decision.",
+  "Do you still want it?": "Decision required",
+  "Want something? It sleeps here for a week, then Bun asks if you still do": "Purchases on hold for seven days",
+  "Decision wheel": "Random selection",
+  "Six opinions, one wheel. Bun cheats a little": "One result per spin",
+  "Squad Awards": "Annual ranking",
+  "A show on December 31 with drumrolls, envelopes and one crying winner": "Results on December 31",
   "Sentence glow-up": "Sentence upgrade",
   "Kazakh word": "Word, two languages",
   "Kazakh words": "Words, two languages",
@@ -94,7 +104,6 @@ export const COLD: Record<string, string> = {
   // The list of pages
   "Study pet": "Study plan",
   "The IELTS plan, with a pet that grows when you do it": "The IELTS plan, day by day",
-  "Your week as a story: sleep, steps, tasks and words": "Seven days, measured",
   "How often you open Instagram and friends. Violet judges": "Every app, every open",
   "The squad dances to your Spotify and counts down your top five": "What is playing, and the top five",
   "Your steps move the squad from Astana to Seoul": "On foot, one day at a time",
@@ -113,5 +122,5 @@ export const cold = (text: string) => COLD[text] ?? text;
 
 // Pages that are about the squad itself. In the brutal look they wait behind
 // "Restricted", and when you open one everyone is there, only without color.
-export const CUTE = ["/room", "/claw", "/karaoke", "/lightsticks", "/fancam", "/dressing-room", "/fan-call", "/talk-show", "/mail", "/shelf", "/photobooth"];
+export const CUTE = ["/room", "/claw", "/karaoke", "/lightsticks", "/fancam", "/dressing-room", "/fan-call", "/talk-show", "/mail", "/shelf", "/photobooth", "/awards", "/wheel"];
 export const isCute = (path: string) => CUTE.includes(path) || path.startsWith("/fun/habit-pet");
