@@ -8,7 +8,7 @@ import { Story, type Slide } from "@/components/Story";
 import { HOME, money, readLine } from "@/lib/amounts";
 import { nameOf } from "@/lib/chat";
 import { toast } from "@/lib/stage";
-import { dropPayment, FROM, hideAmounts, judge, kindFor, KINDS, MONEY, monthName, monthOf, paid, readMoney, setKind, TITLES, type Kind, type Money, type Payment, type Way } from "@/lib/spending";
+import { addRates, daysToAsk, dropPayment, FROM, hideAmounts, judge, kindFor, KINDS, MONEY, monthName, monthOf, paid, readMoney, setKind, tenge, TITLES, type Kind, type Money, type Payment, type Way } from "@/lib/spending";
 import { useSave, type Saved } from "@/lib/useSave";
 
 const WAYS: [Way, string][] = [["spent", "I bought something"], ["sent", "I sent money"], ["got", "I got money"]];
@@ -21,6 +21,7 @@ export function MoneyPage({ first, names, phone, kaspi, bank }: { first: Saved<M
   const [month, setMonth] = useState(day.slice(0, 7));
   const [story, setStory] = useState(false);
   const bun = memberOf(useMembers(), 5);
+  const asking = useRates(m, change);
   const months = [...new Set([...m.list.map((p) => p.day.slice(0, 7)), day.slice(0, 7)])].sort();
   const at = Math.max(0, months.indexOf(month));
   const s = monthOf(m, months[at]);
@@ -70,8 +71,9 @@ export function MoneyPage({ first, names, phone, kaspi, bank }: { first: Saved<M
             <p>
               spent on {many(s.count, "thing")}
               {s.sent > 0 && `, ${show(s.sent)} sent to people`}
-              {s.got > 0 && `, ${show(s.got)} came in`}.{s.abroad.length > 0 && ` Not counted here: ${s.abroad.map((a) => show(a.sum, a.key)).join(", ")}.`}
+              {s.got > 0 && `, ${show(s.got)} came in`}.{!asking && s.abroad.length > 0 && ` Not counted yet: ${s.abroad.map((a) => show(a.sum, a.key)).join(", ")}.`}
             </p>
+            {!asking && s.abroad.length > 0 && <p className="sub">The National Bank hasn’t told us that day’s rate yet. This page asks again when you open it.</p>}
             {latest && <Asks who={bun?.who}>{`${latest.name}: ${judge(latest)}`}</Asks>}
             {s.kinds.length > 0 && (
               <ul className="spend-kinds">
@@ -113,10 +115,29 @@ export function MoneyPage({ first, names, phone, kaspi, bank }: { first: Saved<M
             Your iPhone can add Apple Pay payments by itself. <Link href="/settings#phone">Set it up in Settings</Link>.
           </>
         )}{" "}
-        A price in won? <Link href="/won">See it in tenge</Link>. This isn’t in the weekly backup on Telegram, only in the file you download in Settings. {nameOf({ names }, 5)} is a bunny and not a financial advisor.
+        {s.turned && "Foreign money is counted with the National Bank’s rate of that day, so your own bank’s number can be a bit higher. "}A price in won? <Link href="/won">See it in tenge</Link>. This isn’t in the weekly backup on Telegram, only in the file you download in Settings. {nameOf({ names }, 5)} is a bunny and not a financial advisor.
       </p>
     </>
   );
+}
+
+// Foreign money gets the National Bank's rate of its day, once, and it's saved with the payment.
+// Says whether it's still asking.
+function useRates(m: Money, change: (edit: (m: Money) => Money) => Promise<boolean>) {
+  const asked = useRef(new Set<string>());
+  const [busy, setBusy] = useState(true);
+  const missing = daysToAsk(m).filter((d) => !asked.current.has(d)).slice(0, 12).join(",");
+  useEffect(() => {
+    if (!missing) return setBusy(false);
+    setBusy(true);
+    missing.split(",").forEach((d) => asked.current.add(d));
+    fetch(`/api/rates?days=${missing}`, { redirect: "manual" })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((days) => void (Object.keys(days).length && change(addRates(days))))
+      .catch(() => {})
+      .finally(() => setBusy(false));
+  }, [missing, change]);
+  return busy;
 }
 
 function Add({ m, change }: { m: Money; change: (edit: (m: Money) => Money) => Promise<boolean> }) {
@@ -200,7 +221,11 @@ function List({ list, day, show, drop, kind }: { list: Payment[]; day: string; s
               ) : (
                 <span className="sub">{p.way === "sent" ? "Sent" : "Came in"}</span>
               )}
-              <span className="sum">{p.way === "got" ? "+" : ""}{show(p.amount, p.cur)}</span>
+              <span className="sum">
+                {p.way === "got" ? "+" : ""}
+                {show(tenge(p) ?? p.amount, tenge(p) === null ? p.cur : HOME)}
+                {p.cur !== HOME && tenge(p) !== null && <small>{show(p.amount, p.cur)}</small>}
+              </span>
               <button className="link" onClick={() => drop(p)} aria-label={`Remove ${p.name}`}>
                 Remove
               </button>
@@ -226,7 +251,7 @@ function MonthStory({ month, m, show, close }: { month: string; m: Money; show: 
     [`Your ${title}, Wrapped`, many(s.count, "purchase"), "Every single one was important. Bun checked.", 5],
     ["You spent", show(s.spent), "Mango put it in a spreadsheet. The spreadsheet says hi.", 4],
     ...(s.often && s.often.count > 1 ? [["You kept coming back to", s.often.name, `${s.often.count} times. They probably know your name.`, 3] as Slide] : []),
-    ["The biggest one", s.biggest!.name, `${show(s.biggest!.amount)}, on ${dayText(s.biggest!.day, "")}. Violet calls it an investment in yourself.`, 2],
+    ["The biggest one", s.biggest!.name, `${show(tenge(s.biggest!)!)}, on ${dayText(s.biggest!.day, "")}. Violet calls it an investment in yourself.`, 2],
     ...(s.food ? [["Food, drinks and boba", `${many(s.food, "time")}`, "Bun would like to know why Bun wasn’t invited.", 5] as Slide] : []),
     ["Your loudest day of the week", s.weekday!.key, "SUNNY APPROVES. LOUD DAYS ARE THE BEST DAYS.", 1],
     ["So this month you were", TITLES[kind.key], `Most of it went to ${KINDS[kind.key].toLowerCase()}. No regrets, says Luna. Quietly.`, 0],

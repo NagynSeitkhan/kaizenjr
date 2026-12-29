@@ -8,16 +8,21 @@ export interface Rates {
   from: "bank" | "other"; // the National Bank, or the one we ask when it's silent
   one: Partial<Record<Cur, number>>; // tenge for one
 }
-export function readBank(xml: string): Rates | null {
-  const one: Rates["one"] = {};
+// Every money the National Bank knows, and the day it's for.
+export function readDay(xml: string): { day: string; one: Record<string, number> } | null {
+  const one: Record<string, number> = {};
   for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const get = (tag: string) => new RegExp(`<${tag}>\\s*([^<]*?)\\s*</${tag}>`).exec(item)?.[1] ?? "";
     const cur = get("title");
     const n = Number(get("description")) / Number(get("quant") || 1);
-    if (isCur(cur) && Number.isFinite(n) && n > 0) one[cur] = n;
+    if (/^[A-Z]{3}$/.test(cur) && Number.isFinite(n) && n > 0) one[cur] = n;
   }
   const day = /<date>\s*(\d\d)\.(\d\d)\.(\d{4})/.exec(xml);
-  return one.KRW && day ? { day: `${day[3]}-${day[2]}-${day[1]}`, from: "bank", one } : null;
+  return one.USD && day ? { day: `${day[3]}-${day[2]}-${day[1]}`, one } : null;
+}
+export function readBank(xml: string): Rates | null {
+  const all = readDay(xml);
+  return all?.one.KRW ? { day: all.day, from: "bank", one: Object.fromEntries(Object.entries(all.one).filter(([c]) => isCur(c))) } : null;
 }
 // The other one says how much of each money a tenge is.
 export function readOther(x: unknown): Rates | null {

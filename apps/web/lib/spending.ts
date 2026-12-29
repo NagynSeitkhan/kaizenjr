@@ -19,6 +19,7 @@ export interface Payment {
   name: string;
   amount: number;
   cur: string;
+  one?: number; // tenge for one of that money on that day, from the National Bank
   way: Way;
   kind: Kind;
   phone?: true; // the iPhone told us
@@ -37,10 +38,15 @@ export function readMoney(x: unknown): Money {
     hide: s.hide === true,
     list: (Array.isArray(s.list) ? s.list : [])
       .filter((p) => p && typeof p.id === "string" && !seen.has(p.id) && Number.isFinite(p.at) && /^\d{4}-\d\d-\d\d$/.test(p.day) && typeof p.name === "string" && Number.isFinite(p.amount) && p.amount > 0 && seen.add(p.id))
-      .map((p): Payment => ({ id: p.id, at: p.at, day: p.day, name: p.name.slice(0, 60), amount: p.amount, cur: typeof p.cur === "string" ? p.cur : HOME, way: p.way === "sent" || p.way === "got" ? p.way : "spent", kind: p.kind in KINDS ? p.kind : "other", ...(p.phone ? { phone: true as const } : {}), ...(p.phone && VIAS.includes(p.via!) ? { via: p.via } : {}) }))
+      .map((p): Payment => ({ id: p.id, at: p.at, day: p.day, name: p.name.slice(0, 60), amount: p.amount, cur: typeof p.cur === "string" ? p.cur : HOME, ...(p.cur !== HOME && Number.isFinite(p.one) && p.one! > 0 ? { one: p.one } : {}), way: p.way === "sent" || p.way === "got" ? p.way : "spent", kind: p.kind in KINDS ? p.kind : "other", ...(p.phone ? { phone: true as const } : {}), ...(p.phone && VIAS.includes(p.via!) ? { via: p.via } : {}) }))
       .sort((a, b) => a.at - b.at),
   };
 }
+// What it was in tenge. Null for foreign money without a rate yet.
+export const tenge = (p: Payment): number | null => (p.cur === HOME ? p.amount : p.one ? Math.round(p.amount * p.one) : null);
+// Days whose rate is still missing, newest first.
+export const daysToAsk = (m: Money) => [...new Set(m.list.filter((p) => tenge(p) === null).map((p) => p.day))].sort().reverse();
+export const addRates = (days: Record<string, Record<string, number>>) => (m: Money): Money => ({ ...m, list: m.list.map((p) => (tenge(p) === null && days[p.day]?.[p.cur] > 0 ? { ...p, one: days[p.day][p.cur] } : p)) });
 const GUESSES: [Kind, RegExp][] = [
   ["coffee", /coffee|cof+e|starbucks|boba|bubble|\btea\b|кофе|чай|\bcafe\b|latte|matcha/i],
   ["groceries", /magnum|galmart|\bsmall\b|ramstore|metro cash|supermarket|market|grocer|магнум|супермаркет|продукт|азық/i],
@@ -49,14 +55,14 @@ const GUESSES: [Kind, RegExp][] = [
   ["health", /pharm|apteka|аптека|clinic|dent|doctor|hospital|gym|fitness|invictus/i],
   ["study", /book|ielts|british council|course|udemy|coursera|stationery|marwin|meloman|print/i],
   ["fun", /cinema|kino|chaplin|ticket|concert|netflix|spotify|youtube|steam|playstation|nintendo|game|karaoke|weverse|album|photocard/i],
-  ["shopping", /zara|h&m|uniqlo|bershka|pull ?& ?bear|stradivarius|nike|adidas|wildberries|ozon|aliexpress|temu|shein|technodom|sulpak|mechta|lc waikiki|clothes|shoes|dress/i],
+  ["shopping", /zara|h&m|uniqlo|bershka|pull ?& ?bear|stradivarius|nike|adidas|wildberries|ozon|aliexpress|temu|pinduoduo|taobao|poizon|amazon|shein|technodom|sulpak|mechta|lc waikiki|clothes|shoes|dress/i],
   ["home", /beeline|kcell|tele2|altel|activ|internet|rent|electric|ikea|jysk|leroy|laundry|icloud|apple\.com|itunes/i],
   ["food", /burger|kfc|mcdonald|\bi.?m\b|pizza|dodo|papa john|sushi|doner|döner|донер|wolt|glovo|yandex[ .]?eat|chocofood|restaurant|ресторан|bakery|kitchen|food|lunch|dinner|breakfast|ramen|noodle|chicken|snack|steak|grill|kimbap|gimbap|korean|tteok|bbq|бургер|пицца|суши|столовая|тамақ/i],
 ];
-// The kind you chose for the same shop before wins.
+// The kind you chose for the same shop before wins. “Other” isn't much of a choice, so it guesses again.
 export function kindFor(name: string, list: Payment[]): Kind {
   const key = name.trim().toLowerCase();
-  const old = list.findLast((p) => p.way === "spent" && p.name.toLowerCase() === key);
+  const old = list.findLast((p) => p.way === "spent" && p.kind !== "other" && p.name.toLowerCase() === key);
   return old?.kind ?? GUESSES.find(([, is]) => is.test(name))?.[0] ?? "other";
 }
 export const paid = (p: Payment) => (m: Money): Money => (m.list.some((q) => q.id === p.id) ? m : { ...m, list: [...m.list, p].sort((a, b) => a.at - b.at) });
@@ -75,24 +81,26 @@ const most = <T,>(list: T[], key: (x: T) => string, worth: (x: T) => number) => 
   }
   return [...sums.values()].sort((a, b) => b.sum - a.sum || b.count - a.count);
 };
-// One month in numbers. Only tenge is added up; the rest is listed on its own.
+// One month in numbers, in tenge. Foreign money without a rate is listed on its own.
 export function monthOf(m: Money, month: string) {
   const list = m.list.filter((p) => p.day.startsWith(month));
-  const home = list.filter((p) => p.cur === HOME);
+  const home = list.filter((p) => tenge(p) !== null);
+  const worth = (p: Payment) => tenge(p) ?? 0;
   const spent = home.filter((p) => p.way === "spent");
-  const sum = (l: Payment[]) => l.reduce((s, p) => s + p.amount, 0);
-  const shops = most(spent, (p) => p.name.toLowerCase(), (p) => p.amount);
+  const sum = (l: Payment[]) => l.reduce((s, p) => s + worth(p), 0);
+  const shops = most(spent, (p) => p.name.toLowerCase(), worth);
   const often = [...shops].sort((a, b) => b.count - a.count || b.sum - a.sum)[0];
   return {
     list, spent: sum(spent), count: spent.length,
     sent: sum(home.filter((p) => p.way === "sent")),
     got: sum(home.filter((p) => p.way === "got")),
-    kinds: most(spent, (p) => p.kind, (p) => p.amount) as { key: Kind; sum: number; count: number }[],
+    kinds: most(spent, (p) => p.kind, worth) as { key: Kind; sum: number; count: number }[],
     often: often && { name: spent.findLast((p) => p.name.toLowerCase() === often.key)!.name, count: often.count },
-    biggest: spent.reduce<Payment | null>((b, p) => (p.amount > (b?.amount ?? 0) ? p : b), null),
-    weekday: most(spent, (p) => WEEK[new Date(`${p.day}T12:00:00Z`).getUTCDay()], (p) => p.amount)[0] ?? null,
+    biggest: spent.reduce<Payment | null>((b, p) => (!b || worth(p) > worth(b) ? p : b), null),
+    weekday: most(spent, (p) => WEEK[new Date(`${p.day}T12:00:00Z`).getUTCDay()], worth)[0] ?? null,
     food: spent.filter((p) => p.kind === "food" || p.kind === "coffee").length,
-    abroad: most(list.filter((p) => p.cur !== HOME && p.way === "spent"), (p) => p.cur, (p) => p.amount),
+    turned: list.some((p) => p.cur !== HOME && tenge(p) !== null),
+    abroad: most(list.filter((p) => tenge(p) === null && p.way === "spent"), (p) => p.cur, (p) => p.amount),
   };
 }
 export const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long" });
