@@ -17,6 +17,9 @@ const FAILED = /отказ|отклон|недостаточно|не (прош|
 const OWN = /сво(им|ими|их|его|ему|й) (сч[её]т|депозит|карт)|между сч[её]т|өз шот|өз депозит/iu;
 const LATER = /напомин|не забуд|предсто|внесите|оплатите|до \d{1,2}[. ]|еске сал|төлеңіз|ұмытпаңыз|одобрен|предлага|доступна рассрочка|скидк|розыгрыш|жеңілдік/iu;
 const BONUS = /бонус/iu;
+// “Кешбэк за покупку” isn't a purchase. But a purchase can say how much cashback it gives.
+const CASHBACK = /к[еэ]ш[\s-]?б[еэ]к|cash[\s-]?back/iu;
+const A_PURCHASE = /(?:^|[\n:.]\s*)(покупка|оплата|плат[её]ж|сатып алу|төлем|purchase|payment)(?!\p{L})/iu;
 
 const GOT = /возврат|отмена покупки|пополн|зачисл|поступ|получен (перевод|плат)|вы получили|вам перев|перевод от|входящ|зарплат|қайтар|толықтыр|түсті|есептелді|алдыңыз|received|refund|top.?up/iu;
 const SENT = /перевод|перев[её]л|отправлен|аудар|transfer|sent/iu;
@@ -27,7 +30,7 @@ const CUR = "(?:₸|тг|тенге|теңге|kzt|тнг|т(?![\\p{L}])|\\$|usd
 const NUMBER = "\\d[\\d\\s.,’']*";
 const SUM = new RegExp(`(?:(?<!\\p{L})${CUR}\\s?${NUMBER}|${NUMBER}\\s?${CUR})`, "iu");
 // How much is left, a fee or a bonus isn't what was paid.
-const NOT_IT = new RegExp(`(?:доступно|баланс|остат\\p{L}*|на сч[её]те|комисси\\p{L}*|бонус\\p{L}*|қолжетімді|қолда бар|қалдық|қалды|шотта|available|balance|fee)[^\\d\\n]{0,24}(?:${CUR}\\s?${NUMBER}|${NUMBER}\\s?${CUR}|${NUMBER})\\s?${CUR}?`, "giu");
+const NOT_IT = new RegExp(`(?:доступно|баланс|остат\\p{L}*|на сч[её]те|комисси\\p{L}*|бонус\\p{L}*|к[еэ]ш[\\s-]?б[еэ]к\\p{L}*|cash[\\s-]?back|қолжетімді|қолда бар|қалдық|қалды|шотта|available|balance|fee)[^\\d\\n]{0,24}(?:${CUR}\\s?${NUMBER}|${NUMBER}\\s?${CUR}|${NUMBER})\\s?${CUR}?`, "giu");
 
 const WORDS = /^(kaspi\p{L}*(\.kz)?|gold|покупка|оплата|плат[её]ж|перевод\p{L}*|пополнение\p{L}*|возврат|поступление|снятие( наличных)?|наличные|сч[её]та?|карт[аы]?|сатып алу|төлем|аударым|толықтыру|қайтару|успешно|выполнен\p{L}*|сәтті|purchase|payment|transfer)$/iu;
 const PERSON = /(?:отправитель|получатель|жіберуші|алушы|магазин|продавец|дүкен|от кого|кому|кімнен|кімге|sender|recipient)\s*[:\-–]?\s*([^\n;]{2,60})/iu;
@@ -58,6 +61,7 @@ export function readKaspi(said: string, nameless = "Kaspi"): Heard {
   if (FAILED.test(text)) return { is: "skip", why: "That payment didn’t go through." };
   if (OWN.test(text)) return { is: "skip", why: "Between your own accounts." };
   if (LATER.test(plain)) return { is: "skip", why: "A reminder or an ad." };
+  if (CASHBACK.test(text) && !A_PURCHASE.test(text)) return { is: "skip", why: "Only cashback." };
   if (!amount || amount > 1e9) return { is: "skip", why: BONUS.test(text) ? "Only a bonus." : "No amount in it." };
   const way: Way | null = GOT.test(plain) ? "got" : SENT.test(plain) ? "sent" : SPENT.test(plain) ? "spent" : null;
   if (!way) return { is: "unknown", shape: text.replace(/\d/g, "0").replace(/\n/g, " / ").slice(0, 160) };
