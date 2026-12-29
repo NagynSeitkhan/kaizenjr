@@ -69,7 +69,7 @@ export function readKaspi(said: string, nameless = "Kaspi"): Heard {
 //   Покупка Wolt.com
 //   -6 130,8 ₸
 //   Доступно 10 000 ₸
-//   Списано с SuperCard *0000
+//   Списано с карты *0000
 // The shop's name is taken out first, so a café called Code isn't a sign-in code. The rest goes the usual way.
 export const NAMELESS_CARD = "Card payment";
 const BOUGHT = new RegExp(`(?:^|\\n)\\s*(?:покупка|оплата|сатып алу|төлем|purchase|payment)[:.]?\\s+(?:в\\s+|at\\s+)?([^\\n]{1,80}?)\\s*[\\n ]\\s*[-−–—]\\s?(${SUM.source})([\\s\\S]*)$`, "iu");
@@ -79,7 +79,7 @@ export function readBank(said: string): Heard {
   const amount = sum ? toNumber(sum) : null;
   const name = shop && tidy(shop);
   if (name && amount && amount <= 1e9 && /[\p{L}\d]/u.test(name) && !WORDS.test(name) && !CODE.test(rest)) return FAILED.test(rest) ? { is: "skip", why: "That payment didn’t go through." } : { is: "payment", way: "spent", amount, cur: currencyOf(sum), name };
-  // "Списано с SuperCard" is their card, not a shop.
+  // "Списано с ..." names the card, not a shop.
   const h = readKaspi(text.replace(/(?<!\p{L})списано с [^\n.;]*/giu, "Списано"), NAMELESS_CARD);
   return h.is === "payment" && /^списано$/iu.test(h.name) ? { ...h, name: NAMELESS_CARD } : h;
 }
