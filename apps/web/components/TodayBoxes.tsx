@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as Pointer, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { bandsOf, BOXES, cutsOf, FIXED, HIGH, inThree, LAYOUT, listOf, LOW, narrow, NARROW, NARROW3, put, putPhone, putWide, readLayout, setCuts, setHigh, show, START, within, type BoxId, type Col, type Layout, type Place, type Spot } from "@/lib/boxes";
+import { bandsOf, BOXES, cutsOf, FIXED, HIGH, inThree, LAYOUT, listOf, LOW, narrow, NARROW, NARROW3, put, putPhone, putWide, readLayout, setCuts, setHigh, show, SOMETIMES, START, within, type BoxId, type Col, type Layout, type Place, type Spot } from "@/lib/boxes";
+import { Cold } from "@/components/Brutal";
 import { toast } from "@/lib/stage";
 import { useSave, type Saved } from "@/lib/useSave";
+import { onToday, restore } from "@/lib/windows";
 
 // The boxes of Today, the way you arranged them. What's inside doesn't know about it.
 type Edit = (l: Layout) => Layout;
@@ -32,6 +34,7 @@ export function TodayBoxes({ first, boxes, three }: { first: Saved<Layout>; boxe
   const lists = useRef<HTMLDivElement>(null);
   const focus = useRef<string | null>(null);
   const stop = useRef<(() => void) | null>(null);
+  const choose = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const m = matchMedia(PHONE);
@@ -135,6 +138,12 @@ export function TodayBoxes({ first, boxes, three }: { first: Saved<Layout>; boxe
     void change(f);
     setSaid(text);
   };
+  const turn = (id: BoxId, on: boolean) => save(show(id, on), `${BOXES[id]} is ${on ? "back" : "hidden"}.`, true);
+  // The windows of the Y2K look can be closed too.
+  useEffect(() => {
+    onToday.show = (id, on) => turn(id as BoxId, on);
+    return () => void (onToday.show = null);
+  });
   const press = (p: Place, what: string, f: Edit, text: string) => {
     focus.current = `[data-id="${p.id}"] [data-do="${what}"]`;
     save(f, `${BOXES[p.id]}: ${text}`);
@@ -322,7 +331,7 @@ export function TodayBoxes({ first, boxes, three }: { first: Saved<Layout>; boxe
             </button>
           )}
           {p.id !== FIXED && (
-            <button data-do="hide" onClick={() => ((focus.current = ".arrange .btn"), save(show(p.id, false), `${BOXES[p.id]} is hidden.`, true))}>
+            <button data-do="hide" onClick={() => ((focus.current = ".arrange .btn"), turn(p.id, false))}>
               Hide
             </button>
           )}
@@ -341,26 +350,36 @@ export function TodayBoxes({ first, boxes, three }: { first: Saved<Layout>; boxe
     </div>
   );
 
+  const failed = (
+    <p className="problem" role="alert">
+      That didn’t save. Check your internet and try again.
+    </p>
+  );
   return (
     <>
       <div className="arrange" data-on={edit || undefined}>
         {!edit ? (
-          <button
-            className="more"
-            onClick={() => {
-              router.refresh(); // a moved box starts again from what the page brought, so bring the newest
-              setEdit(true);
-            }}
-          >
-            Arrange the boxes
-          </button>
+          <>
+            <button className="more" onClick={() => choose.current?.showModal()}>
+              Choose the boxes
+            </button>
+            <button
+              className="more"
+              onClick={() => {
+                router.refresh(); // a moved box starts again from what the page brought, so bring the newest
+                setEdit(true);
+              }}
+            >
+              Arrange the boxes
+            </button>
+          </>
         ) : (
           <>
             <p>
               {phone ? "Hold the dots to move a box. Your computer keeps its own order." : `Drag a box to move it. Pull its corner to resize it.${cols === 3 ? " Smaller windows keep their own order." : ""}`}
               {hidden.length > 0 && <span className="put-back">Hidden: </span>}
               {hidden.map((p) => (
-                <button key={p.id} className="link" onClick={() => save(show(p.id, true), `${BOXES[p.id]} is back.`, true)} aria-label={`Show ${BOXES[p.id]}`}>
+                <button key={p.id} className="link" onClick={() => turn(p.id, true)} aria-label={`Show ${BOXES[p.id]}`}>
                   {BOXES[p.id]}
                 </button>
               ))}
@@ -381,17 +400,42 @@ export function TodayBoxes({ first, boxes, three }: { first: Saved<Layout>; boxe
                 Start over
               </button>
             </div>
-            {problem && (
-              <p className="problem" role="alert">
-                That didn’t save. Check your internet and try again.
-              </p>
-            )}
           </>
         )}
+        {problem && failed}
         <p className="sr" aria-live="polite">
           {said}
         </p>
       </div>
+      <dialog ref={choose} className="choose" aria-labelledby="chooseH">
+        <h2 id="chooseH">Boxes on Today</h2>
+        <p className="sub">Untick what you don’t need. It stays off on all your devices until you tick it again, and nothing in it gets lost.</p>
+        <ul>
+          {(Object.keys(BOXES) as BoxId[])
+            .filter((id) => id !== FIXED)
+            .map((id) => (
+              <li key={id}>
+                <label className="check">
+                  <input type="checkbox" checked={!value.list.find((p) => p.id === id)?.off} onChange={(e) => (e.target.checked && restore((g) => g.box === id), turn(id, e.target.checked))} />
+                  <span>
+                    <Cold>{BOXES[id]}</Cold>
+                    {SOMETIMES[id] && !has.has(id) && <small> {SOMETIMES[id]}</small>}
+                  </span>
+                </label>
+              </li>
+            ))}
+        </ul>
+        <p className="sub">The one with your daily list always stays.</p>
+        {problem && failed}
+        <div className="row">
+          <button className="btn" onClick={() => choose.current?.close()}>
+            Done
+          </button>
+          <button className="btn plain" disabled={!value.list.some((p) => p.off)} onClick={() => (restore((g) => !!g.box), save((l) => l.list.filter((p) => p.off).reduce((x, p) => show(p.id, true)(x), l), "Every box is back.", true))}>
+            Bring all back
+          </button>
+        </div>
+      </dialog>
       <div className="lists" ref={lists} data-arranging={edit || undefined} style={{ "--cols": [...cuts, 100].map((to, i) => `minmax(0, ${(to - (cuts[i - 1] ?? 0)).toFixed(2)}fr)`).join(" ") } as CSSProperties}>
         {bands.map((b, i) =>
           "wide" in b ? (

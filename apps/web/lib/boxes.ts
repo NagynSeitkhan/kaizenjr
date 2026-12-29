@@ -24,6 +24,17 @@ export const BOXES = {
   desk: "Earthquake desk",
 } as const;
 export type BoxId = keyof typeof BOXES;
+// These aren't there every day, even when they're on.
+export const SOMETIMES: Partial<Record<BoxId, string>> = {
+  qc: "only after an alarm",
+  shots: "only when there’s a question about your screenshots",
+  twin: "only when yesterday was like another day",
+  goals: "only at the end of a month",
+  pixel: "from January 1",
+  speak: "until your exam",
+  apps: "after your iPhone counts something",
+  music: "after you connect Spotify in Settings",
+};
 export type Col = 0 | 1 | 2; // the last one only in a wide window
 export interface Place {
   id: BoxId;

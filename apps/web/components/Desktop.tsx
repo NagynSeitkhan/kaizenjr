@@ -6,21 +6,15 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useDash } from "@/components/Dash";
 import { memberOf, useFace, useMembers } from "@/components/Face";
 import { Sprite } from "@/components/Sprite";
-import { store, toast } from "@/lib/stage";
+import { FIXED } from "@/lib/boxes";
+import { toast } from "@/lib/stage";
+import { goneStore, onToday, restore } from "@/lib/windows";
 
 // The Y2K look is a real little computer. The buttons in the title bars are only a
 // drawing (home.css), so this looks where you clicked. Windows are hidden with a
-// style, because React owns the boxes. Nothing is saved: a reload brings all back.
-interface Gone {
-  id: string;
-  path: string;
-  css: string; // how to find the box
-  name: string;
-  how: "small" | "trash";
-}
-const goneStore = store<Gone[]>([]);
+// style, because React owns the boxes. Nothing is saved: a reload brings all back. Only
+// closing a box on Today is real, because that's how you'd take it off (lib/windows.ts).
 const useGone = () => useSyncExternalStore(goneStore.subscribe, goneStore.get, goneStore.server);
-const restore = (test: (g: Gone) => boolean) => goneStore.set(goneStore.get().filter((g) => !test(g)));
 let counter = 0;
 
 const PLACES = [
@@ -100,7 +94,14 @@ export function Desktop() {
       }
       const name = (box.querySelector("h2, h3")?.textContent || box.getAttribute("aria-label") || "Window").trim().slice(0, 40);
       setBig(null);
-      goneStore.set([...goneStore.get().filter((g) => g.path !== path || g.css !== css), { id: String(++counter), path, css, name, how: button === "small" ? "small" : "trash" }]);
+      const own = button === "close" && onToday.show ? box.closest<HTMLElement>(".box[data-id]")?.dataset.id : undefined;
+      const off = own === FIXED ? undefined : own;
+      const id = String(++counter);
+      goneStore.set([...goneStore.get().filter((g) => g.path !== path || g.css !== css), { id, path, css, name, how: button === "small" ? "small" : "trash", box: off }]);
+      if (off) {
+        onToday.show!(off, false);
+        toast(`“${name}” is off Today now. “Choose the boxes” brings it back.`, () => restore((g) => g.id === id));
+      }
       // Someone gets worried.
       if (button === "close" && ++thrown.current === 3) more(1);
     };
@@ -128,8 +129,9 @@ export function Desktop() {
 
   const here = gone.filter((g) => g.path === path);
   const small = here.filter((g) => g.how === "small");
-  const thrownAway = gone.filter((g) => g.how === "trash");
-  const style = here.map((g) => `.dash main ${g.css}{display:none!important}`).join("") + (big?.path === path ? `.dash main ${big.css}{position:fixed!important;inset:10px 10px 56px!important;z-index:17;overflow:auto;margin:0!important;max-width:none!important;width:auto!important;height:auto!important}` : "");
+  // The boxes of Today can only come back while you're there.
+  const thrownAway = gone.filter((g) => g.how === "trash" && (!g.box || g.path === path));
+  const style = here.filter((g) => !g.box).map((g) => `.dash main ${g.css}{display:none!important}`).join("") + (big?.path === path ? `.dash main ${big.css}{position:fixed!important;inset:10px 10px 56px!important;z-index:17;overflow:auto;margin:0!important;max-width:none!important;width:auto!important;height:auto!important}` : "");
 
   return (
     <>
@@ -157,7 +159,7 @@ export function Desktop() {
                   <button onClick={() => (setMenu(false), more(1))}>carrot.exe</button>
                 </li>
                 <li>
-                  <button disabled={!gone.length} onClick={() => (setMenu(false), restore(() => true))}>
+                  <button disabled={!gone.some((g) => !g.box || g.path === path)} onClick={() => (setMenu(false), restore((g) => !g.box || g.path === path))}>
                     Bring every window back
                   </button>
                 </li>
@@ -202,7 +204,7 @@ export function Desktop() {
                   </li>
                 ))}
               </ul>
-              <p className="sub">Nothing is really deleted. They also come back when you reload.</p>
+              <p className="sub">Nothing is really deleted. {thrownAway.some((g) => g.box) ? "Boxes from Today stay off until you put them back. The others come back when you reload." : "They also come back when you reload."}</p>
             </>
           ) : (
             <p>Empty. So clean, much wow.</p>
