@@ -83,7 +83,7 @@ export function TalkShow({ first, names }: { first: Saved<ShowSave>; names: Reco
           </button>
         </div>
         <p className="sub">
-          Nobody records you here. For a recording use <a href="/fun/speaking-roulette.html">Speaking practice</a>.
+          Nobody records you here. For the whole test use <a href="/fun/speaking-roulette.html">Speaking practice</a>.
         </p>
       </section>
       <Found value={value} change={change} />

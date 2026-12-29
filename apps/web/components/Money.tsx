@@ -8,14 +8,14 @@ import { Story, type Slide } from "@/components/Story";
 import { HOME, money, readLine } from "@/lib/amounts";
 import { nameOf } from "@/lib/chat";
 import { toast } from "@/lib/stage";
-import { dropPayment, hideAmounts, judge, kindFor, KINDS, MONEY, monthName, monthOf, paid, readMoney, setKind, TITLES, type Kind, type Money, type Payment, type Way } from "@/lib/spending";
+import { dropPayment, FROM, hideAmounts, judge, kindFor, KINDS, MONEY, monthName, monthOf, paid, readMoney, setKind, TITLES, type Kind, type Money, type Payment, type Way } from "@/lib/spending";
 import { useSave, type Saved } from "@/lib/useSave";
 
 const WAYS: [Way, string][] = [["spent", "I bought something"], ["sent", "I sent money"], ["got", "I got money"]];
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const dayText = (day: string, today: string) => (day === today ? "Today" : new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "long", day: "numeric" }));
 
-export function MoneyPage({ first, names, phone, kaspi }: { first: Saved<Money>; names: Record<string, string>; phone: boolean; kaspi: boolean }) {
+export function MoneyPage({ first, names, phone, kaspi, bank }: { first: Saved<Money>; names: Record<string, string>; phone: boolean; kaspi: boolean; bank: boolean }) {
   const { value: m, change, problem } = useSave(MONEY, readMoney, first);
   const { day } = useDash();
   const [month, setMonth] = useState(day.slice(0, 7));
@@ -104,8 +104,10 @@ export function MoneyPage({ first, names, phone, kaspi }: { first: Saved<Money>;
       <p className="aside">
         {kaspi ? (
           "Apple Pay and Kaspi messages come from your iPhone. Kaspi sends no message for QR payments, bills, orders in its shop and transfers to other Kaspi clients, so write those yourself."
+        ) : bank ? (
+          "Apple Pay in shops and your bank’s messages come from your iPhone. If the bank sent no message, or your iPhone missed one, write it yourself."
         ) : phone ? (
-          "Apple Pay payments come from your iPhone. QR payments and transfers don’t, so write those yourself."
+          "Apple Pay payments in shops come from your iPhone. Paying inside an app, QR payments and transfers don’t, so write those yourself."
         ) : (
           <>
             Your iPhone can add Apple Pay payments by itself. <Link href="/settings#phone">Set it up in Settings</Link>.
@@ -185,7 +187,7 @@ function List({ list, day, show, drop, kind }: { list: Payment[]; day: string; s
             <div className="payment">
               <span className="what">
                 <b>{p.way === "sent" ? `To ${p.name}` : p.name}</b>
-                {p.phone && <small>{p.via === "kaspi" ? "Kaspi" : "Apple Pay"}</small>}
+                {p.phone && <small>{p.via ? FROM[p.via] : "Apple Pay"}</small>}
               </span>
               {p.way === "spent" ? (
                 <select value={p.kind} onChange={(e) => kind(p.id, e.target.value as Kind)} aria-label={`Kind of ${p.name}`}>

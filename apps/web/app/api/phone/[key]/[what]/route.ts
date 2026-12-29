@@ -3,7 +3,7 @@ import { isApp } from "@/lib/apps";
 import { dayKey } from "@/lib/items";
 import { listChanged } from "@/lib/live";
 import { heardFrom, isPhone, justHeard } from "@/lib/phone";
-import { addPayment, addSteps, appNews, kaspiNews, shotNews, Sorry, stepsIn } from "@/lib/phoneNews";
+import { addPayment, addSteps, appNews, bankNews, shotNews, Sorry, stepsIn } from "@/lib/phoneNews";
 import { fellAsleep, wokeUp } from "@/lib/sleep";
 import { widgetFacts } from "@/lib/widget";
 
@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   const headers = { "Cache-Control": "no-store" };
   if (!(await isPhone(key))) return new NextResponse("This link doesn't work anymore. Get a new one in Settings.", { status: 404, headers });
   if (what === "widget") return NextResponse.json(await widgetFacts(dayKey(new Date())), { headers });
-  if (what === "steps" || what === "pay" || what === "kaspi") return new NextResponse("The link works. Now set Method to POST and add the fields.", { headers });
+  if (what === "steps" || what === "pay" || what === "kaspi" || what === "bank") return new NextResponse("The link works. Now set Method to POST and add the fields.", { headers });
   const [, app, does] = /^([a-z]+)-(open|close)$/.exec(what) ?? [];
   if (isApp(app)) return new NextResponse(await appNews(app, does === "open", Date.now()), { headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   if (what === "screenshot") {
@@ -31,12 +31,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
   listChanged(); // so an open page shows the new hours
   return new NextResponse(said, { headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
 }
-// Steps, payments and messages from Kaspi bring something along, as the "Request Body" of the shortcut.
+// Steps, payments and messages from a bank bring something along, as the "Request Body" of the shortcut.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ key: string; what: string }> }) {
   const { key, what } = await params;
   const say = (text: string, status = 200) => new NextResponse(text, { status, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
   if (!(await isPhone(key))) return say("This link doesn't work anymore. Get a new one in Settings.", 404);
-  if (what !== "steps" && what !== "pay" && what !== "kaspi") return say("Unknown link", 404);
+  if (what !== "steps" && what !== "pay" && what !== "kaspi" && what !== "bank") return say("Unknown link", 404);
   const text = await req.text();
   if (text.length > 4000) return say("Too long", 413);
   let body: Record<string, unknown>;
@@ -48,10 +48,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ key
     return say("Set Request Body to JSON and add the fields.", 400);
   }
   try {
-    if (what === "kaspi") {
-      const news = await kaspiNews(body, Date.now());
+    if (what === "kaspi" || what === "bank") {
+      const news = await bankNews(what, body, Date.now());
       if (!news) return say("That was a sign-in code. It wasn’t kept.");
-      await heardFrom("kaspi", news.note);
+      await heardFrom(what, news.note);
       return say(news.said);
     }
     // Opening an app sends the steps, which can be twice in a few seconds. The same number again doesn't need the database.

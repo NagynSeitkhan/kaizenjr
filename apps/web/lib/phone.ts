@@ -17,14 +17,14 @@ export interface Heard {
   said: string;
 }
 
-const ALL = ["sleep", "wake", "widget", "steps", "pay", "kaspi", "shot"] as const;
+const ALL = ["sleep", "wake", "widget", "steps", "pay", "kaspi", "bank", "shot"] as const;
 const save = (key: string, value: string) => prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
 
 export const getPhone = cache(async () => {
   const rows = await prisma.setting.findMany({ where: { key: { in: [KEY, ...ALL.map((w) => `${HEARD}-${w}`)] } } });
   const get = (key: string) => rows.find((r) => r.key === key)?.value;
   const heard = (what: Heard["what"]): Heard | null => JSON.parse(get(`${HEARD}-${what}`) ?? "null");
-  return { key: get(KEY) ?? null, sleep: heard("sleep"), wake: heard("wake"), widget: heard("widget"), steps: heard("steps"), pay: heard("pay"), kaspi: heard("kaspi"), shot: heard("shot") };
+  return { key: get(KEY) ?? null, sleep: heard("sleep"), wake: heard("wake"), widget: heard("widget"), steps: heard("steps"), pay: heard("pay"), kaspi: heard("kaspi"), bank: heard("bank"), shot: heard("shot") };
 });
 // From the cache like lib/live.ts, so the widget doesn't wake the database each time.
 const currentKey = unstable_cache(async () => (await prisma.setting.findUnique({ where: { key: KEY } }))?.value ?? null, [KEY], { tags: [KEY] });

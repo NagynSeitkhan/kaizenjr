@@ -9,6 +9,9 @@ export const KINDS = {
 } as const;
 export type Kind = keyof typeof KINDS;
 export type Way = "spent" | "sent" | "got";
+const VIAS = ["kaspi", "bank", "both"] as const;
+export type Via = (typeof VIAS)[number];
+export const FROM: Record<Via, string> = { kaspi: "Kaspi", bank: "Bank", both: "Apple Pay" };
 export interface Payment {
   id: string;
   at: number;
@@ -19,7 +22,7 @@ export interface Payment {
   way: Way;
   kind: Kind;
   phone?: true; // the iPhone told us
-  via?: "kaspi" | "both"; // from a Kaspi message, or from that and Apple Pay. Without it only Apple Pay
+  via?: Via; // from a message of Kaspi or another bank, or from that and Apple Pay. Without it only Apple Pay
 }
 export interface Money {
   v: 1;
@@ -34,21 +37,21 @@ export function readMoney(x: unknown): Money {
     hide: s.hide === true,
     list: (Array.isArray(s.list) ? s.list : [])
       .filter((p) => p && typeof p.id === "string" && !seen.has(p.id) && Number.isFinite(p.at) && /^\d{4}-\d\d-\d\d$/.test(p.day) && typeof p.name === "string" && Number.isFinite(p.amount) && p.amount > 0 && seen.add(p.id))
-      .map((p): Payment => ({ id: p.id, at: p.at, day: p.day, name: p.name.slice(0, 60), amount: p.amount, cur: typeof p.cur === "string" ? p.cur : HOME, way: p.way === "sent" || p.way === "got" ? p.way : "spent", kind: p.kind in KINDS ? p.kind : "other", ...(p.phone ? { phone: true as const } : {}), ...(p.phone && (p.via === "kaspi" || p.via === "both") ? { via: p.via } : {}) }))
+      .map((p): Payment => ({ id: p.id, at: p.at, day: p.day, name: p.name.slice(0, 60), amount: p.amount, cur: typeof p.cur === "string" ? p.cur : HOME, way: p.way === "sent" || p.way === "got" ? p.way : "spent", kind: p.kind in KINDS ? p.kind : "other", ...(p.phone ? { phone: true as const } : {}), ...(p.phone && VIAS.includes(p.via!) ? { via: p.via } : {}) }))
       .sort((a, b) => a.at - b.at),
   };
 }
 const GUESSES: [Kind, RegExp][] = [
   ["coffee", /coffee|cof+e|starbucks|boba|bubble|\btea\b|кофе|чай|\bcafe\b|latte|matcha/i],
   ["groceries", /magnum|galmart|\bsmall\b|ramstore|metro cash|supermarket|market|grocer|магнум|супермаркет|продукт|азық/i],
-  ["ride", /taxi|yandex ?go|yandex\.?taxi|indrive|uber|\bbolt\b|\bbus\b|такси|avtobus|автобус|cts|petrol|fuel|qazaq ?oil|helios|sinooil|air ?astana|fly ?arystan|temir ?zhol|train|flight/i],
+  ["ride", /taxi|yandex[ .]?go|yandex[ .]?taxi|indrive|uber|\bbolt\b|\bbus\b|такси|avtobus|автобус|cts|petrol|fuel|qazaq ?oil|helios|sinooil|air ?astana|fly ?arystan|temir ?zhol|train|flight/i],
   ["beauty", /beauty|salon|nail|gold ?apple|золот\p{L}* яблок|\bhair|cosmetic|barber|brow|lash/iu],
   ["health", /pharm|apteka|аптека|clinic|dent|doctor|hospital|gym|fitness|invictus/i],
   ["study", /book|ielts|british council|course|udemy|coursera|stationery|marwin|meloman|print/i],
   ["fun", /cinema|kino|chaplin|ticket|concert|netflix|spotify|youtube|steam|playstation|nintendo|game|karaoke|weverse|album|photocard/i],
   ["shopping", /zara|h&m|uniqlo|bershka|pull ?& ?bear|stradivarius|nike|adidas|wildberries|ozon|aliexpress|temu|shein|technodom|sulpak|mechta|lc waikiki|clothes|shoes|dress/i],
   ["home", /beeline|kcell|tele2|altel|activ|internet|rent|electric|ikea|jysk|leroy|laundry|icloud|apple\.com|itunes/i],
-  ["food", /burger|kfc|mcdonald|\bi.?m\b|pizza|dodo|papa john|sushi|doner|döner|донер|wolt|glovo|yandex ?eat|chocofood|restaurant|ресторан|bakery|kitchen|food|lunch|dinner|breakfast|ramen|noodle|chicken|snack|steak|grill|kimbap|gimbap|korean|tteok|bbq|бургер|пицца|суши|столовая|тамақ/i],
+  ["food", /burger|kfc|mcdonald|\bi.?m\b|pizza|dodo|papa john|sushi|doner|döner|донер|wolt|glovo|yandex[ .]?eat|chocofood|restaurant|ресторан|bakery|kitchen|food|lunch|dinner|breakfast|ramen|noodle|chicken|snack|steak|grill|kimbap|gimbap|korean|tteok|bbq|бургер|пицца|суши|столовая|тамақ/i],
 ];
 // The kind you chose for the same shop before wins.
 export function kindFor(name: string, list: Payment[]): Kind {

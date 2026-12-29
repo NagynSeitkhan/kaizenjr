@@ -1,6 +1,6 @@
 // What browsers are told on every page: don't guess file types, don't let another site put
 // the dashboard in a frame (the pet's frame is our own), and don't tell other sites where
-// you came from. Only the speaking pages need the microphone.
+// you came from. Only the time capsule needs the microphone.
 const headers = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

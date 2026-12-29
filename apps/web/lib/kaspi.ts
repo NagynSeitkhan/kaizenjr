@@ -48,7 +48,7 @@ function nameIn(text: string): string {
   return "";
 }
 
-export function readKaspi(said: string): Heard {
+export function readKaspi(said: string, nameless = "Kaspi"): Heard {
   const text = said.replace(/[ \t\u00a0\u202f]+/g, " ").trim().slice(0, 1000);
   if (CODE.test(text)) return { is: "code" };
   if (!text) return { is: "skip", why: "An empty message." };
@@ -62,5 +62,24 @@ export function readKaspi(said: string): Heard {
   const way: Way | null = GOT.test(plain) ? "got" : SENT.test(plain) ? "sent" : SPENT.test(plain) ? "spent" : null;
   if (!way) return { is: "unknown", shape: text.replace(/\d/g, "0").replace(/\n/g, " / ").slice(0, 160) };
   const cash = way === "spent" && CASH.test(plain);
-  return { is: "payment", way, amount, cur: currencyOf(sum!), name: cash ? "Cash" : nameIn(plain) || (way === "sent" ? "Someone" : "Kaspi") };
+  return { is: "payment", way, amount, cur: currencyOf(sum!), name: cash ? "Cash" : nameIn(plain) || (way === "sent" ? "Someone" : nameless) };
+}
+
+// A push message from another bank. A purchase looks like this, and the shop is only in the title:
+//   Покупка Wolt.com
+//   -6 130,8 ₸
+//   Доступно 10 000 ₸
+//   Списано с SuperCard *0000
+// The shop's name is taken out first, so a café called Code isn't a sign-in code. The rest goes the usual way.
+export const NAMELESS_CARD = "Card payment";
+const BOUGHT = new RegExp(`(?:^|\\n)\\s*(?:покупка|оплата|сатып алу|төлем|purchase|payment)[:.]?\\s+(?:в\\s+|at\\s+)?([^\\n]{1,80}?)\\s*[\\n ]\\s*[-−–—]\\s?(${SUM.source})([\\s\\S]*)$`, "iu");
+export function readBank(said: string): Heard {
+  const text = said.replace(/[ \t\u00a0\u202f]+/g, " ").trim().slice(0, 1000);
+  const [, shop, sum, rest] = BOUGHT.exec(text) ?? [];
+  const amount = sum ? toNumber(sum) : null;
+  const name = shop && tidy(shop);
+  if (name && amount && amount <= 1e9 && /[\p{L}\d]/u.test(name) && !WORDS.test(name) && !CODE.test(rest)) return FAILED.test(rest) ? { is: "skip", why: "That payment didn’t go through." } : { is: "payment", way: "spent", amount, cur: currencyOf(sum), name };
+  // "Списано с SuperCard" is their card, not a shop.
+  const h = readKaspi(text.replace(/(?<!\p{L})списано с [^\n.;]*/giu, "Списано"), NAMELESS_CARD);
+  return h.is === "payment" && /^списано$/iu.test(h.name) ? { ...h, name: NAMELESS_CARD } : h;
 }

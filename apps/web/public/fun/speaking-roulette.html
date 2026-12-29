@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Every outside connection except the fonts is blocked. Recordings stay in this browser. On the dashboard the list
-     of what you practised (question, length, what to fix) is saved there, never the sound. -->
+<!-- Every outside connection except the fonts is blocked. Nothing is recorded here. Recordings
+     from before December 29, 2026 stay in this browser until you delete them. On the dashboard the list of what you
+     practised (question, length, what to fix) is saved there. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' file:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src blob:; img-src 'self' data:; connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Speaking practice</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
@@ -34,6 +35,7 @@
   .bubble::after { content: ""; position: absolute; left: 50%; bottom: -13px; margin-left: -10px; border: 10px solid transparent; border-top: 14px solid #fff; border-bottom: 0; }
   #bunny { width: min(290px, 70%); overflow: visible; }
   .ear { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .12s linear; }
+  [data-mood="listen"] { --v: .5; }
   .earL { transform: rotate(calc(-16deg + var(--v, 0) * 16deg)) scaleY(calc(.86 + var(--v, 0) * .24)); }
   .earR { transform: rotate(calc(16deg - var(--v, 0) * 16deg)) scaleY(calc(.86 + var(--v, 0) * .24)); }
   .lid { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
@@ -82,8 +84,6 @@
   .clock svg { width: 100%; height: 100%; transform: rotate(-90deg); }
   .clock b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 2.7rem/1 var(--head); font-variant-numeric: tabular-nums; }
   .clock .half { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: .82rem; color: var(--mid); }
-  .rec { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
-  .rec::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #d9281c; }
 
   /* Listening back */
   .player { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin-top: 1.1rem; }
@@ -103,6 +103,7 @@
 
   .shelf { max-width: 1180px; margin: 0 auto; padding: 3rem 2rem 4rem; }
   .shelf h2 { font-size: 1.9rem; }
+  .old { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1.2rem 0 .4rem; padding: .9rem 1.1rem; background: #fff; border-radius: 12px; } .old .btn { padding: .5rem .95rem; font-size: 1rem; }
   .take { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1.5rem; align-items: center; padding: 1rem 0; border-bottom: 2px solid #c3e2d9; }
   .take h3 { font-size: 1.2rem; }
   .take p { font-size: 1rem; color: var(--mid); }
@@ -148,7 +149,7 @@
     <div class="paper" id="paper"></div>
   </div>
 </section>
-<section class="shelf" id="shelf" hidden><h2 id="shelfTitle"></h2><p id="total"></p><div id="takes"></div></section>
+<section class="shelf" id="shelf" hidden><h2 id="shelfTitle"></h2><p id="total"></p><div class="old" id="old" hidden><p id="oldText"></p><button class="btn plain" id="oldGo"></button></div><div id="takes"></div></section>
 <audio id="audio" hidden></audio>
 <script src="speaking-cards.js"></script>
 <script>
@@ -157,13 +158,14 @@ const CARDS = SPEAKING.cards, PREP = 60, LIMIT = { 1: 300, 2: 120, 3: 300 };
 const NAMES = { 1: "Part 1", 2: "Part 2", 3: "Part 3" }, ABOUT = { 1: "Short questions about you", 2: "One card, two minutes", 3: "Bigger questions about the same subject" };
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const say = t => { $("bubble").textContent = t; }, mood = m => { $("bunny").dataset.mood = $("girl").dataset.mood = m; }, ears = v => { for (const id of ["bunny", "girl"]) $(id).style.setProperty("--v", v); };
+const say = t => { $("bubble").textContent = t; }, mood = m => { $("bunny").dataset.mood = $("girl").dataset.mood = m; };
 const calm = matchMedia("(prefers-reduced-motion: reduce)"), onDashboard = location.pathname.startsWith("/fun/");
 const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const and = l => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`;
 
 /* ---------- What's saved ----------
-   Recordings stay in this browser, in "takes". "log" is the list of what you practised, without sound.
+   "takes" are the details of a practice, in this browser. The old ones also have a recording.
+   "log" is the list of what you practised, without sound.
    On the dashboard that list is the same on all your devices. */
 let db = null, takes = [], log = [], agreed = null, sync = null;
 const open = () => new Promise((ok, no) => { const r = indexedDB.open("speaking-roulette", 1); r.onupgradeneeded = () => r.result.createObjectStore("takes", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -200,14 +202,9 @@ function meetPet() {
 }
 
 /* ---------- Sound ---------- */
-let ctx, stream, recorder, chunks = [], meter;
+let ctx;
 const audioCtx = () => { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); return ctx; };
 function ding(times = 1) { const c = audioCtx(); for (let i = 0; i < times; i++) { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .28; o.frequency.value = 880; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .55); } }
-async function mic() {
-  if (stream?.active) return true;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); return true; } catch { stream = null; return false; }
-}
-function micOff() { stream?.getTracks().forEach(t => t.stop()); stream = null; meter = null; ears(0); }
 /* Off until you turn it on. Then the questions are also read out. */
 let aloud = false; try { aloud = localStorage.getItem("speaking-aloud") === "on"; } catch {}
 function readOut(q) {
@@ -215,20 +212,8 @@ function readOut(q) {
   const u = new SpeechSynthesisUtterance(q), all = speechSynthesis.getVoices(), v = all.find(v => /en-GB/i.test(v.lang)) || all.find(v => /^en/i.test(v.lang));
   u.lang = v?.lang || "en-GB"; if (v) u.voice = v; u.rate = .95; speechSynthesis.speak(u);
 }
-/* Loudness every tenth of a second, then pauses: 2 seconds or more of quiet between words. */
-async function listen(blob, marks = []) {
-  const buf = await audioCtx().decodeAudioData(await blob.arrayBuffer()), d = buf.getChannelData(0), n = Math.floor(buf.sampleRate / 10), lv = [];
-  for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k++) s += d[k] * d[k]; lv.push(Math.sqrt(s / n)); }
-  const sorted = [...lv].sort((a, b) => a - b), low = sorted[Math.floor(lv.length * .1)] || 0, high = sorted[Math.floor(lv.length * .9)] || 0;
-  const clear = high > .004 && high > low * 1.6, cut = low + (high - low) * .15, first = lv.findIndex(v => v > cut), last = lv.findLastIndex(v => v > cut), pauses = [];
-  if (clear) for (let i = first, from = -1; i <= last; i++) { if (lv[i] <= cut) { if (from < 0) from = i; } else { if (from >= 0 && i - from >= 20) pauses.push([from / 10, i / 10]); from = -1; } }
-  return { levels: lv.map(v => +(v / (sorted.at(-1) || 1)).toFixed(3)), secs: buf.duration, pauses: withoutReading(pauses, marks), clear, start: first < 0 ? 0 : first / 10 };
-}
-/* Quiet while a new question comes up is you reading it. It only counts when it takes longer than 5 seconds. */
-const withoutReading = (pauses, marks) => pauses.flatMap(([a, b]) => { const m = marks.findLast(m => m >= a - .3 && m <= b); return m === undefined ? [[a, b]] : b - m > 5 ? [[Math.max(a, m), b]] : []; });
-
 /* ---------- The practice ---------- */
-let card = null, state = "home", timer = 0, t0 = 0, notes = "", canRecord = true, seen = new Set(), current = null, run_ = null;
+let card = null, state = "home", timer = 0, t0 = 0, notes = "", seen = new Set(), current = null, run_ = null;
 $("topic").innerHTML = ["Any card", ...new Set(CARDS.map(c => c.kind))].map(k => `<option>${k}</option>`).join("");
 const face = c => `<h2 class="q">${esc(c.q)}</h2><p class="lead">You should say:</p><ul class="points">${c.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul><p class="last">${esc(c.last)}.</p>`;
 const BUSY = ["prep", "talk", "ask", "saving", "between", "spin"];
@@ -244,7 +229,7 @@ function home() {
     <div class="acts"><button class="btn big" id="all">${!left.length ? "Do all three again" : done.length ? `Do ${and(left.map(p => NAMES[p]))}` : "Start all three parts"}</button><span class="small" style="margin:0">${!done.length || !left.length ? "11 to 14 minutes, like the test" : ""}</span></div>
     <label class="switch"><input type="checkbox" id="aloud"${aloud ? " checked" : ""}> Read the questions out loud</label>
     <div class="spin"><b>Or try a random Part 2 card</b></div>
-    <p class="small">Your browser will ask to use your microphone. Recordings stay in this browser and are never sent anywhere. I wrote these questions in the style of the test, they’re not official ones.</p>`);
+    <p class="small">Nothing is recorded here. If you want to listen back, start a voice memo on your phone first. I wrote these questions in the style of the test, they’re not official ones.</p>`);
   $("paper").querySelector(".spin").append($("topic"), Object.assign(document.createElement("button"), { className: "btn plain", id: "spin", textContent: "Spin", onclick: () => spin() }));
   $("all").onclick = () => begin(left.length ? left : [1, 2, 3], { daily: true });
   $("paper").querySelectorAll("[data-part]").forEach(b => { b.onclick = () => begin([+b.dataset.part], { daily: true }); });
@@ -254,8 +239,8 @@ function home() {
 const keepTopic = () => { if ($("paper").contains($("topic"))) { document.querySelector("header").append($("topic")); $("topic").hidden = true; } };
 new MutationObserver(() => { $("topic").hidden = !$("paper").contains($("topic")); }).observe($("paper"), { childList: true });
 
-async function begin(parts, { daily = false, own = null } = {}) {
-  keepTopic(); stopAudio(); state = "spin"; audioCtx(); say("Checking your microphone..."); canRecord = await mic();
+function begin(parts, { daily = false, own = null } = {}) {
+  keepTopic(); stopAudio(); state = "spin"; audioCtx();
   const t = todays(); run_ = { set: String(Date.now()), parts, i: 0, daily, card: own || t.card, part1: t.part1, did: [] }; card = run_.card; notes = ""; step();
 }
 function step() {
@@ -281,26 +266,20 @@ async function spin(again) {
 function run(limit, tick, end) { clearInterval(timer); t0 = performance.now(); const f = () => { const s = (performance.now() - t0) / 1000; if (s >= limit) { clearInterval(timer); end(); } else tick(s); }; f(); timer = setInterval(f, 100); }
 const arc = share => $("arc").setAttribute("stroke-dasharray", `${share * 100} 100`);
 function prep() {
-  say(canRecord ? "You have one minute. Write some notes!" : "No microphone, so I can't record you. We can still practice!");
+  say("You have one minute. Write some notes!");
   screen("prep", `${face(card)}<label class="f">Your notes<textarea id="notes" rows="3" placeholder="Keywords only, no full sentences"></textarea></label><div class="acts"><button class="btn" id="go">I'm ready, start now</button><button class="btn plain" id="quit">Stop</button></div>`, "notes");
   $("halfTick").setAttribute("visibility", "hidden"); $("half").textContent = "to prepare"; $("go").onclick = talk; $("quit").onclick = quit;
   run(PREP, s => { $("time").textContent = clock(Math.ceil(PREP - s)); arc(1 - s / PREP); }, talk);
 }
-function quit() { clearInterval(timer); window.speechSynthesis?.cancel(); if (recorder?.state === "recording") { recorder.onstop = null; recorder.stop(); } micOff(); if (run_?.did.length) review(run_.did.at(-1)); else home(); }
-function record() {
-  if (!canRecord) return;
-  chunks = []; recorder = new MediaRecorder(stream); recorder.ondataavailable = e => e.data.size && chunks.push(e.data); recorder.start(1000);
-  const a = audioCtx().createAnalyser(); a.fftSize = 1024; audioCtx().createMediaStreamSource(stream).connect(a); const b = new Float32Array(1024);
-  meter = () => { a.getFloatTimeDomainData(b); return Math.min(1, Math.sqrt(b.reduce((s, v) => s + v * v, 0) / b.length) * 9); };
-}
+function quit() { clearInterval(timer); window.speechSynthesis?.cancel(); if (run_?.did.length) review(run_.did.at(-1)); else home(); }
 function talk() {
   if (state !== "prep") return; clearInterval(timer); notes = $("notes").value; ding();
   say("Go ahead, I'm listening."); mood("listen");
-  screen("talk", `${face(card)}${notes.trim() ? `<label class="f">Your notes</label><p style="white-space:pre-wrap">${esc(notes)}</p>` : ""}<div class="acts">${canRecord ? '<span class="rec">Recording</span>' : ""}<button class="btn" id="done">I'm finished</button><button class="btn plain" id="quit">Stop and delete</button></div>`, "done");
+  screen("talk", `${face(card)}${notes.trim() ? `<label class="f">Your notes</label><p style="white-space:pre-wrap">${esc(notes)}</p>` : ""}<div class="acts"><button class="btn" id="done">I'm finished</button><button class="btn plain" id="quit">Stop</button></div>`, "done");
   $("halfTick").setAttribute("visibility", "visible"); $("half").textContent = "of 2:00"; $("done").onclick = () => finish(); $("quit").onclick = quit;
-  record(); let nudged = 0;
+  let nudged = 0;
   run(LIMIT[2], s => {
-    $("time").textContent = clock(s); arc(s / LIMIT[2]); if (meter) ears(meter().toFixed(2));
+    $("time").textContent = clock(s); arc(s / LIMIT[2]);
     if (s > 60 && nudged < 1) { nudged = 1; say("One minute! Keep going."); } if (s > 105 && nudged < 2) { nudged = 2; say("15 seconds left. Wrap it up."); }
   }, () => finish());
 }
@@ -308,15 +287,15 @@ function talk() {
 const NODS = ["Mm-hm.", "I see.", "Interesting.", "Okay, next one.", "Nice."];
 function ask(part, list) {
   const qs = list.map(x => ({ ...x, at: 0 })), long = part === 1 ? 25 : 45; let i = 0, since = 0, nudged = false;
-  if (part === 3 && run_.did.some(t => t.part === 2)) say("Now let's talk about that a bit more."); else say(canRecord ? (part === 1 ? "Let's start with some questions about you." : "Tell me what you think, and why.") : "No microphone, so I can't record you. We can still practice!");
+  if (part === 3 && run_.did.some(t => t.part === 2)) say("Now let's talk about that a bit more."); else say(part === 1 ? "Let's start with some questions about you." : "Tell me what you think, and why.");
   mood("listen");
-  screen("ask", `<p class="where" id="where"></p><h2 class="q" id="question" tabindex="-1"></h2><p class="lead" id="hint">${part === 1 ? "Two or three sentences are enough." : "Give your opinion, a reason and an example."}</p><div class="acts">${canRecord ? '<span class="rec">Recording</span>' : ""}<button class="btn" id="next"></button><button class="btn plain" id="quit">Stop and delete</button></div>`);
-  $("halfTick").setAttribute("visibility", "hidden"); $("half").textContent = "of 5:00"; record();
+  screen("ask", `<p class="where" id="where"></p><h2 class="q" id="question" tabindex="-1"></h2><p class="lead" id="hint">${part === 1 ? "Two or three sentences are enough." : "Give your opinion, a reason and an example."}</p><div class="acts"><button class="btn" id="next"></button><button class="btn plain" id="quit">Stop</button></div>`);
+  $("halfTick").setAttribute("visibility", "hidden"); $("half").textContent = "of 5:00";
   const show = () => {
     const x = qs[i]; $("where").textContent = `${NAMES[part]}, question ${i + 1} of ${qs.length}${x.topic ? `: ${x.topic}` : ""}`; $("question").textContent = x.q; $("next").textContent = i === qs.length - 1 ? "I'm finished" : "Next question"; readOut(x.q);
   };
   run(LIMIT[part], s => {
-    since = s; $("time").textContent = clock(s); arc(s / LIMIT[part]); if (meter) ears(meter().toFixed(2));
+    since = s; $("time").textContent = clock(s); arc(s / LIMIT[part]);
     if (!nudged && s - qs[i].at > long) { nudged = true; say(part === 1 ? "Good. You can take the next one." : "Good point. Finish it and take the next one."); }
   }, () => end());
   const end = () => { window.speechSynthesis?.cancel(); finish(qs.slice(0, i + 1)); };
@@ -325,15 +304,13 @@ function ask(part, list) {
 }
 async function finish(qs) {
   if (state !== "talk" && state !== "ask") return; const part = run_.parts[run_.i], r = run_; state = "saving"; clearInterval(timer);
-  const secs = Math.min(LIMIT[part], (performance.now() - t0) / 1000), rec = recorder; let blob = null;
-  if (canRecord && rec) { await new Promise(ok => { rec.onstop = ok; if (rec.state === "inactive") ok(); else rec.stop(); }); blob = new Blob(chunks, { type: rec.mimeType }); }
-  recorder = null; ears(0); ding(2);
-  const t = { id: Date.now(), part, set: r.set, daily: r.daily, q: part === 1 ? and([...new Set(qs.map(x => x.topic))].map((x, i) => (i ? x.toLowerCase() : x))) : r.card.q, qs, notes: part === 2 ? notes : "", secs, blob, levels: null, pauses: [], clear: false, ticks: [], fix: "" };
-  if (blob?.size) try { Object.assign(t, await listen(blob, qs?.map(x => x.at))); } catch {}
-  takes.unshift(t); log.unshift(entryOf(t)); r.did.push(t); changed(); const ok = await store(t); t.unsaved = !ok;
+  const secs = Math.min(LIMIT[part], (performance.now() - t0) / 1000);
+  ding(2);
+  const t = { id: Date.now(), part, set: r.set, daily: r.daily, q: part === 1 ? and([...new Set(qs.map(x => x.topic))].map((x, i) => (i ? x.toLowerCase() : x))) : r.card.q, qs, notes: part === 2 ? notes : "", secs, levels: null, pauses: [], clear: false, ticks: [], fix: "" };
+  takes.unshift(t); log.unshift(entryOf(t)); r.did.push(t); changed(); await store(t);
   tellPet({ type: "spoke", parts: [1, 2, 3].filter(p => log.some(e => e.day === dayOf() && e.part === p)).join(""), day: dayOf() });
   if (++r.i < r.parts.length) return between(part, r.parts[r.i], t);
-  micOff(); mood("done"); const all = r.did.length;
+  mood("done"); const all = r.did.length;
   say(all === 3 ? "That's the end of the speaking test. Well done!" : `Thank you! That's the end of ${NAMES[part]}.`);
   if (!calm.matches) { $("girl").classList.remove("flip"); void $("girl").offsetWidth; $("girl").classList.add("flip"); }
   review(r.did[0]);
@@ -356,27 +333,27 @@ function advice(t) {
   if (t.pauses.length > 3) return "Lots of long pauses. If you get stuck, say something about the next point instead of staying quiet.";
   if (t.qs) {
     const each = t.secs / t.qs.length;
-    if (t.part === 1) return each < 8 ? "Short answers. Add a reason or a small example to each one." : each > 28 ? "Long answers for Part 1. Two or three sentences are enough, the examiner wants to ask more." : "Good length for Part 1. Listen back and pick one thing to fix.";
-    return each < 20 ? "Short for Part 3. Say what you think, then why, then give an example." : "Good, you explained your ideas. Listen back and pick one thing to fix.";
+    if (t.part === 1) return each < 8 ? "Short answers. Add a reason or a small example to each one." : each > 28 ? "Long answers for Part 1. Two or three sentences are enough, the examiner wants to ask more." : "Good length for Part 1. Listen to your voice memo and pick one thing to fix.";
+    return each < 20 ? "Short for Part 3. Say what you think, then why, then give an example." : "Good, you explained your ideas. Listen to your voice memo and pick one thing to fix.";
   }
   if (t.secs < 60) return "That was short. In the test, try to keep going until the examiner stops you. An example or a small story helps.";
   if (t.secs < 100) return "Good length. With one more example you could fill the whole two minutes.";
-  return t.clear && !t.pauses.length ? "Full time and no long pauses. That's what you want on test day!" : "You used the time well. Listen back and pick one thing to fix.";
+  return t.clear && !t.pauses.length ? "Full time and no long pauses. That's what you want on test day!" : "You used the time well. Listen to your voice memo and pick one thing to fix.";
 }
 const BANDS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 function review(t) {
   keepTopic(); current = t; stopAudio(); const part = t.part || 2, c = CARDS.find(x => x.q === t.q) || card || CARDS[0], e = entry(t), set = takes.filter(x => String(x.set || x.id) === String(t.set || t.id)).sort((a, b) => a.id - b.id);
   const long = t.pauses.reduce((m, [a, b]) => Math.max(m, b - a), 0), all = [...c.points, c.last.replace(/^and /, "")];
   screen("review", `${set.length > 1 ? `<div class="tabs">${set.map(x => `<button data-take="${x.id}" aria-pressed="${x === t}">${NAMES[x.part || 2]}</button>`).join("")}</div>` : ""}<h2>${esc(part === 1 ? `Part 1: ${t.q}` : part === 3 ? `Part 3 after “${t.q}”` : t.q)}</h2>
-    ${t.levels ? `<div class="player"><button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M7 4v16l13-8z"/></svg></button><div class="wave">${wave(t)}<input type="range" id="seek" min="0" max="${t.secs}" step="0.1" value="0" aria-label="Position in the recording"></div></div>` : t.blob?.size ? "<p class=\"lead\">I couldn't read this recording, sorry.</p>" : "<p class=\"lead\">No recording this time.</p>"}
+    ${t.levels ? `<div class="player"><button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M7 4v16l13-8z"/></svg></button><div class="wave">${wave(t)}<input type="range" id="seek" min="0" max="${t.secs}" step="0.1" value="0" aria-label="Position in the recording"></div></div>` : t.blob?.size ? "<p class=\"lead\">I couldn't read this recording, sorry.</p>" : ""}
     <div class="facts"><span><b>${clock(t.secs)}</b> long</span>${t.levels ? t.clear ? `<span><b>${t.pauses.length}</b> long ${t.pauses.length === 1 ? "pause" : "pauses"}</span>${long ? `<span>longest <b>${long.toFixed(1)}</b> seconds</span>` : ""}` : "<span>Too quiet to count pauses. Move closer to the mic.</span>" : ""}</div>
     <p style="margin-top:.6rem">${advice(t)}</p>
     ${t.qs ? `<p class="f" style="font-weight:700;margin-top:1.2rem">The questions</p><ol class="asked">${t.qs.map((x, i) => `<li>${t.levels ? `<button data-at="${x.at}" aria-label="Play from question ${i + 1}">${clock(x.at)}</button>` : ""}<span>${esc(x.q)}</span></li>`).join("")}</ol>`
-      : `<p class="f" style="font-weight:700;margin-top:1.2rem">Listen back. Did you talk about:</p><div class="ticks">${all.map((p, i) => `<label><input type="checkbox" data-i="${i}"${t.ticks.includes(i) ? " checked" : ""}>${esc(p)}</label>`).join("")}</div>`}
+      : `<p class="f" style="font-weight:700;margin-top:1.2rem">${t.levels ? "Listen back. " : ""}Did you talk about:</p><div class="ticks">${all.map((p, i) => `<label><input type="checkbox" data-i="${i}"${t.ticks.includes(i) ? " checked" : ""}>${esc(p)}</label>`).join("")}</div>`}
     <label class="f">One thing to fix next time<textarea id="fix" rows="2" placeholder="Like: I said &quot;very good&quot; five times">${esc(e?.fix ?? t.fix)}</textarea></label>
     <label class="f band">How did it feel?<select id="band"><option value="0">No band</option>${BANDS.map(b => `<option value="${b}"${e?.band === b ? " selected" : ""}>About band ${b}</option>`).join("")}</select></label>
     <div class="acts"><button class="btn" id="home">Back to the start</button>${part === 2 ? '<button class="btn plain" id="same">Same card again</button>' : ""}</div>
-    ${t.unsaved ? '<p class="small">This browser won\'t let me save the recording, so it disappears when you close the page. Open this page in Edge or Chrome to keep your takes.</p>' : t.pauses.length ? '<p class="small">Yellow parts are pauses of 2 seconds or more.</p>' : ""}`);
+    ${t.levels && t.pauses.length ? '<p class="small">Yellow parts are pauses of 2 seconds or more.</p>' : ""}`);
   $("home").onclick = () => home(); if ($("same")) $("same").onclick = () => spin(c); list();
   $("paper").querySelectorAll("[data-take]").forEach(b => { b.onclick = () => review(takes.find(x => x.id === +b.dataset.take)); });
   $("paper").querySelectorAll(".ticks input").forEach(x => x.onchange = () => { t.ticks = [...$("paper").querySelectorAll(".ticks input:checked")].map(i => +i.dataset.i); store(t); });
@@ -393,10 +370,22 @@ function review(t) {
   a.ontimeupdate = () => { if (current === t && $("seek")) { $("seek").value = a.currentTime; paint(a.currentTime); } };
 }
 let t0fix = 0;
+/* Recordings from when this page still made them. They take up space here, so one button removes the sound and keeps the rest. */
+const withSound = () => takes.filter(t => t.blob?.size), sizeOf = l => { const mb = l.reduce((s, t) => s + t.blob.size, 0) / 1e6; return mb < .1 ? "less than 0.1 MB" : `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`; };
+function old() {
+  const l = withSound(); $("old").hidden = !l.length; if (!l.length) return;
+  $("oldText").textContent = `${l.length} old ${l.length === 1 ? "recording takes" : "recordings take"} ${sizeOf(l)} on this device.`; $("oldGo").textContent = l.length === 1 ? "Delete the recording" : "Delete the recordings";
+}
+$("oldGo").onclick = async e => {
+  if (e.target.textContent !== "Really delete?") { e.target.textContent = "Really delete?"; return; }
+  stopAudio(); for (const t of withSound()) { t.blob = null; t.levels = null; await store(t); }
+  list(); if (state === "review") review(current);
+};
 function list() {
+  old();
   const all = [...log].sort((a, b) => b.at - a.at), time = all.reduce((s, e) => s + e.secs, 0), here = id => takes.find(t => String(t.id) === id);
   $("shelf").hidden = !log.length || BUSY.includes(state); $("shelfTitle").textContent = `Your practice (${all.length})`; $("total").textContent = `${Math.max(1, Math.round(time / 60))} ${Math.round(time / 60) <= 1 ? "minute" : "minutes"} of speaking so far`;
-  $("takes").innerHTML = all.map(e => { const t = here(e.id); return `<div class="take" data-id="${e.id}"><div><h3>${NAMES[e.part]}: ${esc(e.q)}</h3><p>${new Date(e.at).toLocaleString("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}, ${clock(e.secs)} long${e.pauses >= 0 ? `, ${e.pauses} long ${e.pauses === 1 ? "pause" : "pauses"}` : ""}${e.band ? `, about band ${e.band}` : ""}${t ? "" : ". The recording is on another device"}</p>${e.fix ? `<p>To fix: ${esc(e.fix)}</p>` : ""}</div><div class="acts">${t ? '<button class="btn plain" data-a="open">Open</button>' : ""}${t?.blob?.size ? '<button class="btn plain" data-a="save">Download</button>' : ""}<button class="btn plain" data-a="del">Delete</button></div></div>`; }).join("");
+  $("takes").innerHTML = all.map(e => { const t = here(e.id); return `<div class="take" data-id="${e.id}"><div><h3>${NAMES[e.part]}: ${esc(e.q)}</h3><p>${new Date(e.at).toLocaleString("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}, ${clock(e.secs)} long${e.pauses >= 0 ? `, ${e.pauses} long ${e.pauses === 1 ? "pause" : "pauses"}` : ""}${e.band ? `, about band ${e.band}` : ""}</p>${e.fix ? `<p>To fix: ${esc(e.fix)}</p>` : ""}</div><div class="acts">${t ? '<button class="btn plain" data-a="open">Open</button>' : ""}${t?.blob?.size ? '<button class="btn plain" data-a="save">Download</button>' : ""}<button class="btn plain" data-a="del">Delete</button></div></div>`; }).join("");
 }
 $("takes").onclick = async e => {
   const b = e.target.closest("button"); if (!b) return; const { id } = b.closest(".take").dataset, t = takes.find(x => String(x.id) === id);
@@ -414,7 +403,7 @@ const started = (async () => {
   try { const saved = JSON.parse(localStorage.getItem(LOG)); log = cleanLog(saved); agreed = JSON.parse(localStorage.getItem(LOG + "-sync")); } catch {}
   const first = localStorage.getItem(LOG) === null;
   try { db = await open(); takes = (await tx("readonly", s => s.getAll())).sort((a, b) => b.id - a.id); takes.forEach(t => seen.add(t.q)); } catch { db = null; }
-  if (first) { log = takes.map(entryOf); persist(); } // recordings from before there was a list
+  if (first) { log = takes.map(entryOf); persist(); } // practices from before there was a list
   home(); list();
 })();
 function startSync() {

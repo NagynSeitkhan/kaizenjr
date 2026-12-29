@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { currencyOf, money, toNumber } from "@/lib/amounts";
 import { APPS, closed, heardApp, opened, readApps, type App } from "@/lib/apps";
 import { dayKey } from "@/lib/items";
-import { readKaspi } from "@/lib/kaspi";
+import { NAMELESS_CARD, readBank, readKaspi } from "@/lib/kaspi";
 import { editSave } from "@/lib/saves";
 import { isSteps, kmOf, heardSteps, journey, readWalk, STEPS, WALKERS } from "@/lib/walk";
 import { heardShot, readShots, shot, SHOTS } from "@/lib/shots";
@@ -38,35 +38,36 @@ export async function shotNews(now: number): Promise<string> {
 }
 
 const AGAIN = 90 * 1000; // the phone sometimes says the same payment twice
-const PAIR = 4 * 60 * 1000; // Apple Pay with a Kaspi card comes from both sides
-const NAMELESS = ["Apple Pay", "Kaspi"];
-type From = "pay" | "kaspi";
+const PAIR = 4 * 60 * 1000; // paying in a shop comes from both sides: Apple Pay and the bank
+const NAMELESS = ["Apple Pay", "Kaspi", NAMELESS_CARD];
+type From = "pay" | "kaspi" | "bank";
 async function save(p: { name: string; amount: number; cur: string; way: Way }, from: From, now: number): Promise<string> {
   const { name, amount, cur, way } = p;
   let said = "Already saved.";
   await editSave(MONEY, readMoney, (m) => {
     said = "Already saved.";
+    const fromOther = (q: Payment) => (from === "pay" ? q.via === "kaspi" || q.via === "bank" : !q.via);
     const near = m.list.filter((q) => q.phone && q.amount === amount && q.cur === cur && q.way === way && Math.abs(now - q.at) < PAIR);
-    if (near.some((q) => q.via !== (from === "pay" ? "kaspi" : undefined) && (q.name === name || q.via === "both") && Math.abs(now - q.at) < AGAIN)) return m;
+    if (near.some((q) => !fromOther(q) && (q.name === name || q.via === "both") && Math.abs(now - q.at) < AGAIN)) return m;
     // The other side already told us, so it's the same one. The better name stays.
-    const other = near.find((q) => q.via === (from === "pay" ? "kaspi" : undefined));
+    const other = near.find(fromOther);
     if (other) return { ...m, list: m.list.map((q) => (q !== other ? q : { ...q, via: "both" as const, ...(NAMELESS.includes(q.name) && !NAMELESS.includes(name) ? { name, kind: kindFor(name, m.list) } : {}) })) };
     if (m.list.length >= MOST) throw new Sorry("The list is full.");
-    const mine: Payment = { id: randomUUID().slice(0, 13), at: now, day: dayKey(new Date(now)), name, amount, cur, way, kind: way === "spent" ? kindFor(name, m.list) : "other", phone: true, ...(from === "kaspi" ? { via: "kaspi" as const } : {}) };
+    const mine: Payment = { id: randomUUID().slice(0, 13), at: now, day: dayKey(new Date(now)), name, amount, cur, way, kind: way === "spent" ? kindFor(name, m.list) : "other", phone: true, ...(from === "pay" ? {} : { via: from }) };
     said = `Saved: ${money(amount, cur)} ${way === "got" ? "from" : way === "sent" ? "to" : "at"} ${name.replace(/\.$/, "")}. Bun says: ${judge(mine)}`;
     return paid(mine)(m);
   });
   return said;
 }
 
-// A push message from Kaspi. Null means that it was a sign-in code, and then nothing about it is kept.
-export async function kaspiNews(body: Record<string, unknown>, now: number): Promise<{ said: string; note: string } | null> {
+// A push message from Kaspi or another bank. Null means that it was a sign-in code, and then nothing about it is kept.
+export async function bankNews(from: "kaspi" | "bank", body: Record<string, unknown>, now: number): Promise<{ said: string; note: string } | null> {
   const part = (x: unknown) => (typeof x === "string" ? x.slice(0, 1000) : "");
-  const h = readKaspi([part(body.title), part(body.text)].filter(Boolean).join("\n"));
+  const h = (from === "bank" ? readBank : readKaspi)([part(body.title), part(body.text)].filter(Boolean).join("\n"));
   if (h.is === "code") return null;
   if (h.is === "skip") return { said: `Nothing saved. ${h.why}`, note: h.why };
   if (h.is === "unknown") return { said: "I didn’t understand this one, so nothing was saved.", note: `I didn’t understand this one: “${h.shape}”` };
-  return { said: await save(h, "kaspi", now), note: "It was a payment." };
+  return { said: await save(h, from, now), note: h.name === NAMELESS_CARD ? "It was a payment, but the shop was missing. Check that title is one of the fields." : "It was a payment." };
 }
 export async function addPayment(body: Record<string, unknown>, now: number): Promise<string> {
   const said = text(body.amount);

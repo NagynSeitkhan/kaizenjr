@@ -42,7 +42,7 @@ const PAGES: { file: string; href?: string; name: string; about: string; icon: R
   {
     file: "speaking-roulette",
     name: "Speaking practice",
-    about: "All three parts with new questions every day, and a recording to listen back to",
+    about: "All three parts with new questions every day, timed like the test",
     icon: (
       <>
         <circle cx="24" cy="26" r="19" fill="#ffd45c" />

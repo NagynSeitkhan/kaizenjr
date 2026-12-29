@@ -3,7 +3,7 @@ import { AppLinks, PhoneLink } from "@/components/PhoneLink";
 import { GUESSES } from "@/lib/nights";
 import type { Heard } from "@/lib/phone";
 
-export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null; kaspi: Heard | null; shot: Heard | null }; bedtime: boolean; usual: number; app: string }) {
+export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: string | null; sleep: Heard | null; wake: Heard | null; widget: Heard | null; steps: Heard | null; pay: Heard | null; kaspi: Heard | null; bank: Heard | null; shot: Heard | null }; bedtime: boolean; usual: number; app: string }) {
   const { key } = phone;
   return (
     <section className="panel" aria-labelledby="phone">
@@ -31,6 +31,8 @@ export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: strin
             <dd>{phone.steps ? `${formatDate(new Date(phone.steps.at))}. ${phone.steps.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Apple Pay</dt>
             <dd>{phone.pay ? `Last heard ${formatDate(new Date(phone.pay.at))}.${phone.pay.said.startsWith("No amount") ? " No amount came with it." : ""}` : "Nothing from your iPhone yet."}</dd>
+            <dt>Bank messages</dt>
+            <dd>{phone.bank ? `Last heard ${formatDate(new Date(phone.bank.at))}. ${phone.bank.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Kaspi</dt>
             <dd>{phone.kaspi ? `Last heard ${formatDate(new Date(phone.kaspi.at))}. ${phone.kaspi.said}` : "Nothing from your iPhone yet."}</dd>
             <dt>Screenshots</dt>
@@ -107,7 +109,7 @@ export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: strin
           </details>
           <details className="fold">
             <summary>Set up Apple Pay</summary>
-            <p className="sub">This works for cards in your Wallet, when you pay with your iPhone. QR payments and transfers don’t come through, so write those on the Money page.</p>
+            <p className="sub">This works when you hold your iPhone to a terminal in a shop. Paying inside an app or on a website doesn’t start it, and neither do QR payments and transfers. Your bank’s messages can bring those, that’s the next one.</p>
             <ol className="steps">
               <li>Open this page on your iPhone and copy the link.</li>
               <li>In the Shortcuts app, open Automation, tap the plus and choose Wallet (it was called Transaction before). Pick your cards. If you see “Confirm Before Run”, turn it off, and if you see “Run Immediately”, choose it. Then make a new shortcut there.</li>
@@ -119,6 +121,25 @@ export function PhonePanel({ phone, bedtime, usual, app }: { phone: { key: strin
             <div className="row">
               <PhoneLink secret={key} what="pay">
                 Copy link for Apple Pay
+              </PhoneLink>
+            </div>
+          </details>
+          <details className="fold">
+            <summary>Set up your bank’s messages</summary>
+            <p className="sub">This needs iOS 27, and it catches what you pay inside apps, like food and taxis. When your bank sends a message about a payment, the shop and the amount go to the Money page. The message itself, your card and your balance aren’t saved. A payment in a shop comes from Apple Pay too, but it’s counted once.</p>
+            <ol className="steps">
+              <li>Open this page on your iPhone and copy the link.</li>
+              <li>In the Shortcuts app, make a new shortcut. Tap Automation in it, choose Notification and pick your bank’s app. If you can add a filter for the message, write <b>₸</b> there. Then sign-in codes never leave your phone.</li>
+              <li>Add “Get Contents of URL” and paste the link. Tap the small arrow, set Method to POST and Request Body to JSON.</li>
+              <li>Add a new field of the kind Text. Its key is <b>title</b>. For its value tap the word Text, pick the notification above the keyboard (it may be called “Shortcut Input”), then tap it and choose Title.</li>
+              <li>Add a second one. Its key is <b>text</b>, and its value is the same notification with Body.</li>
+              <li>If you see “Confirm Before Run”, turn it off, and check that Automation is on.</li>
+              <li>After your next order, look at “Bank messages” on this page. If it says that it didn’t understand one, show that line to Claude. The numbers in it are hidden, but a name can be there.</li>
+            </ol>
+            <p className="sub">This is new in iOS 27, and some people say that it misses a message now and then. So have a look at the Money page sometimes.</p>
+            <div className="row">
+              <PhoneLink secret={key} what="bank">
+                Copy link for bank messages
               </PhoneLink>
             </div>
           </details>

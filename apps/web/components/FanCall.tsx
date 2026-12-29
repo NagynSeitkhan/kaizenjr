@@ -71,7 +71,7 @@ export function FanCall({ first, names }: { first: Saved<CallSave>; names: Recor
           </button>
         </div>
         <p className="sub">
-          No camera and no recording, they can’t really see you. For a recording use <a href="/fun/speaking-roulette.html">Speaking practice</a>.
+          No camera and no recording, they can’t really see you. For the whole test use <a href="/fun/speaking-roulette.html">Speaking practice</a>.
         </p>
       </section>
     </>

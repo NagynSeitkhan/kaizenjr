@@ -15,7 +15,7 @@ export default async function Page() {
       <Scene title="Money" sub="Bun judges, nobody else sees it." />
       <main className="wrap stack">
         <Cover what="Money is covered.">
-          <MoneyPage first={first} names={chat.value.names} phone={!!phone.pay} kaspi={!!phone.kaspi} />
+          <MoneyPage first={first} names={chat.value.names} phone={!!phone.pay} kaspi={!!phone.kaspi} bank={!!phone.bank} />
         </Cover>
       </main>
     </>
