@@ -122,12 +122,15 @@ export const CELL = 72; // three real pixels for each of a tile's
 export const GAP = 6;
 const PITCH = CELL + GAP;
 export const sizeOf = (tall: boolean) => ({ w: (tall ? 12 : 31) * PITCH - GAP, h: (tall ? 31 : 12) * PITCH - GAP });
-export function drawYear(g: G, year: number, tiles: Record<string, Tile>, tall: boolean, empty: string, x0 = 0, y0 = 0) {
+// What's on a day, or nothing. The photos and the moods share the map.
+export type Paint = (day: string) => ((g: G, x: number, y: number) => void) | undefined;
+export const photos = (tiles: Record<string, Tile>): Paint => (day) => tiles[day] && ((g, x, y) => drawTile(g, tiles[day].p, x, y, CELL));
+export function drawYear(g: G, year: number, paint: Paint, tall: boolean, empty: string, x0 = 0, y0 = 0) {
   for (let m = 0; m < 12; m++)
     for (let d = 0; d < daysIn(year, m); d++) {
       const [x, y] = [x0 + (tall ? m : d) * PITCH, y0 + (tall ? d : m) * PITCH];
-      const tile = tiles[dayAt(year, m, d + 1)];
-      if (tile) drawTile(g, tile.p, x, y, CELL);
+      const there = paint(dayAt(year, m, d + 1));
+      if (there) there(g, x, y);
       else {
         g.fillStyle = empty;
         g.fillRect(x, y, CELL, CELL);
@@ -135,16 +138,16 @@ export function drawYear(g: G, year: number, tiles: Record<string, Tile>, tall: 
     }
 }
 // To keep, or to print. Always wide, with the months on the side.
-export function poster(year: number, tiles: Record<string, Tile>): HTMLCanvasElement {
+export function poster(year: number, paint: Paint, title: string): HTMLCanvasElement {
   const { w, h } = sizeOf(false);
   const c = Object.assign(document.createElement("canvas"), { width: w + 300, height: h + 400 });
   const g = c.getContext("2d")!;
   g.fillStyle = "#fff";
   g.fillRect(0, 0, c.width, c.height);
-  drawYear(g, year, tiles, false, "#eceaf4", 200, 260);
+  drawYear(g, year, paint, false, "#eceaf4", 200, 260);
   g.fillStyle = "#22124d";
   g.font = `700 130px ${getComputedStyle(document.querySelector("h2") ?? document.body).fontFamily}`;
-  g.fillText(`${year} in pixels`, 200, 180);
+  g.fillText(title, 200, 180);
   g.font = "700 34px system-ui, sans-serif";
   g.textAlign = "right";
   MONTHS.forEach((m, i) => g.fillText(m, 176, 260 + i * PITCH + CELL / 2 + 12));

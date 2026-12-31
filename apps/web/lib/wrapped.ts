@@ -7,6 +7,7 @@ import { KAZAKH, readKazakh } from "@/lib/kazakh";
 import { nightsOf } from "@/lib/nights";
 import { tasksOn } from "@/lib/pet";
 import { readShow } from "@/lib/talkshow";
+import { MOOD, readMood, type Level } from "@/lib/mood";
 import { kmOf, moveDay, readWalk, WALKERS } from "@/lib/walk";
 import { readWords } from "@/lib/words";
 
@@ -64,6 +65,7 @@ export interface Stretch {
   jobs: [Job, number][]; // the most first
   good: { n: number; one: string } | null; // from the jar
   climb: { skill: string; from: string; to: string } | null;
+  moods: (Level | 0)[]; // the color of each day, 0 without one. Never the words
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -76,7 +78,7 @@ const lengthOf = (e: any) => (Array.isArray(e.parts) ? e.parts : []).reduce((n: 
 
 async function everything() {
   const [rows, deadlines, tasks] = await Promise.all([
-    prisma.funSave.findMany({ where: { key: { in: ["habit-pet", "sleep", "steps", "words", "speaking", "talkshow", "essays", "apps", JAR, KAZAKH] } }, select: { key: true, value: true } }),
+    prisma.funSave.findMany({ where: { key: { in: ["habit-pet", "sleep", "steps", "words", "speaking", "talkshow", "essays", "apps", JAR, KAZAKH, MOOD] } }, select: { key: true, value: true } }),
     prisma.deadline.findMany({ where: { deletedAt: null, completedAt: { not: null } }, select: { completedAt: true } }),
     prisma.task.findMany({ where: { deletedAt: null, sourceType: { not: "SHEET" }, status: { state: "DONE" } }, select: { status: { select: { updatedAt: true } } } }),
   ]);
@@ -98,6 +100,7 @@ async function everything() {
     kazakh: Object.values(readKazakh(saves.get(KAZAKH)).words),
     essays: list("essays").filter((e) => e?.done),
     jar: readJar(saves.get(JAR)).list,
+    moods: readMood(saves.get(MOOD)).days,
     scores: ((Array.isArray(pet?.scores) ? pet.scores : []) as any[]).filter((s) => isDay(s?.date) && typeof s.skill === "string"),
     start: known[0] as string | undefined,
   };
@@ -172,6 +175,7 @@ function count(a: All, id: string, from: string, to: string): Stretch {
     apps: opens ? { n: opens, secs: uses.reduce((n, u) => n + u.secs, 0), top: NAMES[byApp[0][0] as keyof typeof NAMES], topN: byApp[0][1], days: days.filter((d) => a.apps.days[d]).length } : null,
     jobs: (Object.entries(jobs) as [Job, number][]).sort((x, y) => y[1] - x[1]),
     good: good.length ? { n: good.length, one: good[Math.floor(good.length / 2)].text } : null,
+    moods: days.map((d) => a.moods[d]?.m ?? 0),
     climb: climbOf(a.scores.filter((s) => inside(s.date))),
   };
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCold } from "@/components/Brutal";
+import { MoodSquares } from "@/components/Mood";
 import { memberOf, useMembers, usePet } from "@/components/Face";
 import { Story, type Slide } from "@/components/Story";
 import type { Job } from "@/lib/jobs";
@@ -69,7 +70,7 @@ export function WrappedPage({ all, open }: { all: AllWrapped; open: string }) {
   }, [newest, id]);
   if (now) {
     const worker = (job: Job) => members.find((m) => m.who === pet?.workers[job])?.n ?? memberOf(members, 3)?.n ?? 3;
-    const slides: Slide[] = id === "ielts" ? examSlides(now, <Squares of={now} />, worker) : slidesOf(now, list[at + 1], <Squares of={now} />);
+    const slides: Slide[] = id === "ielts" ? examSlides(now, <Squares of={now} />, worker) : slidesOf(now, list[at + 1], <Squares of={now} />, <MoodSquares of={now.moods} />);
     return (
       <Story
         key={id}

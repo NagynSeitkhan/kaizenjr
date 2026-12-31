@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Cover } from "@/components/Brutal";
 import { useDash } from "@/components/Dash";
+import { paint, PickMood } from "@/components/Mood";
+import { forget, MOOD, moodOf, MOODS, pretendMoods, putBack, readMood, type Mood, type MoodSave } from "@/lib/mood";
+import { useSave, type Saved } from "@/lib/useSave";
 import { savePicture } from "@/lib/portrait";
 import { toast } from "@/lib/stage";
 import { moveDay } from "@/lib/walk";
-import { dayAt, daysIn, daysOf, drawTile, drawYear, longDay, MONTHS, NOTE, poster, pretend, SIDE, sizeOf, tileOf, type Tile } from "@/lib/year";
+import { CELL, dayAt, daysIn, daysOf, drawTile, drawYear, longDay, MONTHS, NOTE, photos, poster, pretend, SIDE, sizeOf, tileOf, type Paint, type Tile } from "@/lib/year";
 
 const PHOTO = 1200; // enough for any crop
 const CROP = SIDE * 16; // what the tile is made from
@@ -258,19 +261,40 @@ function fake(year: number): Record<string, Tile> {
   );
 }
 
-export function YearPage({ year, last, first }: { year: number; last: number; first: Record<string, Tile> }) {
+type Map = "photos" | "moods";
+// With "hole" an empty day is only a frame. In black and white a grey square would look like a mood.
+const flat = (moods: Record<string, Mood>, color: (m: Mood) => string, hole?: string): Paint => (day) =>
+  moods[day]
+    ? (g, x, y) => {
+        g.fillStyle = color(moods[day]);
+        g.fillRect(x, y, CELL, CELL);
+      }
+    : hole
+      ? (g, x, y) => {
+          g.strokeStyle = hole;
+          g.lineWidth = 5;
+          g.strokeRect(x + 2.5, y + 2.5, CELL - 5, CELL - 5);
+        }
+      : undefined;
+
+export function YearPage({ year, last, first, mood, map: asked }: { year: number; last: number; first: Record<string, Tile>; mood: Saved<MoodSave>; map: Map }) {
   const { day: today, brutal } = useDash();
   const [tiles, setTiles] = useState(first);
-  const [unreal, setUnreal] = useState<Record<string, Tile> | null>(null);
+  const { value: moods, change, problem } = useSave(MOOD, readMood, mood);
+  const [map, setMap] = useState<Map>(asked);
+  const colors = map === "moods";
+  const [unreal, setUnreal] = useState<{ tiles: Record<string, Tile>; moods: Record<string, Mood> } | null>(null);
   const [tall, setTall] = useState(false);
   const started = today >= `${year}-01-01`;
   const newest = today.startsWith(`${year}`) ? today : started ? `${year}-12-31` : `${year}-01-01`;
   const [on, setOn] = useState(newest);
   const canvas = useRef<HTMLCanvasElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const shown = unreal ?? tiles;
+  const shown = unreal?.tiles ?? tiles;
+  const felt = unreal?.moods ?? moods.days;
+  const words = (d: string) => (colors ? felt[d] && [moodOf(felt[d].m).name, felt[d].note].filter(Boolean).join(", ") : shown[d] && (shown[d].note ?? "a photo"));
   const all = useMemo(() => daysOf(year), [year]);
-  const kept = Object.keys(tiles).length;
+  const kept = colors ? all.filter((d) => moods.days[d]).length : Object.keys(tiles).length;
   const can = (d: string) => !!unreal || (started && d <= today);
 
   useEffect(() => {
@@ -285,8 +309,9 @@ export function YearPage({ year, last, first }: { year: number; last: number; fi
     if (!g) return;
     const { w, h } = sizeOf(tall);
     g.clearRect(0, 0, w, h);
-    drawYear(g, year, shown, tall, getComputedStyle(canvas.current!).getPropertyValue("--line") || "#ddd");
-  }, [shown, tall, year, brutal]);
+    const css = getComputedStyle(canvas.current!);
+    drawYear(g, year, colors ? flat(felt, ({ m }) => css.getPropertyValue(`--mood-${m}`) || moodOf(m).color, brutal ? css.getPropertyValue("--line") : undefined) : photos(shown), tall, css.getPropertyValue("--line") || "#ddd");
+  }, [shown, felt, colors, tall, year, brutal]);
 
   const keys = (e: KeyboardEvent) => {
     const [m, d] = [Number(on.slice(5, 7)) - 1, Number(on.slice(8))];
@@ -316,22 +341,55 @@ export function YearPage({ year, last, first }: { year: number; last: number; fi
     );
   };
   const keep = () =>
-    poster(year, shown).toBlob((b) => {
+    poster(year, colors ? flat(felt, ({ m }) => moodOf(m).color) : photos(shown), colors ? `${year} in moods` : `${year} in pixels`).toBlob((b) => {
       if (!b) return toast("That didn’t work. Try again.");
-      const file = new File([b], `${year}-in-pixels.png`, { type: "image/png" });
+      const file = new File([b], `${year}-in-${colors ? "moods" : "pixels"}.png`, { type: "image/png" });
       const url = URL.createObjectURL(b);
       savePicture(file, url, () => toast("That didn’t work. Try again."));
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     }, "image/png");
+  const show = (to: Map) => {
+    setMap(to);
+    const u = new URL(location.href);
+    u.searchParams.set("map", to);
+    history.replaceState(null, "", u);
+  };
+  const forgetMood = () => {
+    const [day, had] = [on, moods.days[on]];
+    void change(forget(day));
+    toast("Removed.", () => void change(putBack(day, had)));
+  };
   const tile = shown[on];
   const wait = Math.round((Date.parse(`${year}-01-01`) - Date.parse(today)) / 864e5);
   return (
     <>
+      {problem && (
+        <p className="problem" role="alert">
+          That didn’t save. Check your internet and try again.
+        </p>
+      )}
       <section className="panel" aria-labelledby="yearH">
         <div className="panel-head">
           <h2 id="yearH">{unreal ? "How it could look" : started ? `${kept} of ${all.length} days` : wait === 1 ? "Starts tomorrow" : `Starts in ${wait} days`}</h2>
+          <div className="year-maps" role="group" aria-label="Which map">
+            {([["photos", "Photos"], ["moods", "Moods"]] as const).map(([m, name]) => (
+              <button key={m} type="button" aria-pressed={map === m} onClick={() => show(m)}>
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
-        {!started && !unreal && <p className="sub">From January 1 you pick one photo a day. It becomes a tiny tile, and in December you have the whole year in one picture.</p>}
+        {!started && !unreal && <p className="sub">{colors ? "From January 1 you pick one color a day. It takes one tap, and in December you see the whole year at once." : "From January 1 you pick one photo a day. It becomes a tiny tile, and in December you have the whole year in one picture."}</p>}
+        {colors && (
+          <ul className="mood-key">
+            {MOODS.map(({ m, name }) => (
+              <li key={m} style={paint(m)}>
+                <i aria-hidden="true" />
+                {name}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="year-frame" data-tall={tall || undefined}>
           <ol className="year-months" aria-hidden="true">
             {MONTHS.map((m) => (
@@ -354,7 +412,8 @@ export function YearPage({ year, last, first }: { year: number; last: number; fi
                     aria-pressed={d === on}
                     disabled={!can(d)}
                     onClick={() => setOn(d)}
-                    aria-label={`${longDay(d)}${shown[d] ? `: ${shown[d].note ?? "a photo"}` : ", empty"}`}
+                    aria-label={`${longDay(d)}${words(d) ? `: ${words(d)}` : ", empty"}`}
+                    title={colors ? words(d) : undefined}
                   />
                 );
               })}
@@ -368,13 +427,13 @@ export function YearPage({ year, last, first }: { year: number; last: number; fi
               Save the picture
             </button>
           )}
-          {!started && !unreal && (
+          {!started && !unreal && !colors && (
             <PickPhoto day={newest} practice done={() => {}}>
               Try it with a photo
             </PickPhoto>
           )}
           {(kept < 30 || unreal) && (
-            <button type="button" className="btn plain" aria-pressed={!!unreal} onClick={() => setUnreal(unreal ? null : fake(year))}>
+            <button type="button" className="btn plain" aria-pressed={!!unreal} onClick={() => setUnreal(unreal ? null : { tiles: fake(year), moods: pretendMoods(all) })}>
               {unreal ? "Back to the real one" : "Show me December, made up"}
             </button>
           )}
@@ -383,6 +442,22 @@ export function YearPage({ year, last, first }: { year: number; last: number; fi
       {(started || unreal) && (
         <section className="panel year-day" aria-labelledby="dayH">
           <h2 id="dayH">{longDay(on)}</h2>
+          {colors ? (
+            unreal ? (
+              <p className="verdict" aria-live="polite">
+                {moodOf(felt[on].m).name}, made up
+              </p>
+            ) : (
+              <>
+                <PickMood key={on} day={on} had={felt[on]} change={change} />
+                {felt[on] && (
+                  <button type="button" className="link" onClick={forgetMood}>
+                    Remove it
+                  </button>
+                )}
+              </>
+            )
+          ) : (
           <div className="pixel-kept">
             {tile ? <TilePicture p={tile.p} label={tile.note ?? "A photo as a tile"} /> : <span className="year-tile none" />}
             <div>
@@ -403,14 +478,15 @@ export function YearPage({ year, last, first }: { year: number; last: number; fi
               )}
             </div>
           </div>
+          )}
         </section>
       )}
       <p className="aside">
-        Your photos stay on your phone or computer. Only the tile is saved, 24 by 24 pixels, and the words you write.
+        {colors ? "Missed a day? Press it on the map and pick a color. Your words show up only here and on Today, never in Wrapped." : "Your photos stay on your phone or computer. Only the tile is saved, 24 by 24 pixels, and the words you write."}
         {last > 2027 && Array.from({ length: last - 2026 }, (_, i) => 2027 + i).filter((y) => y !== year).map((y) => (
           <span key={y}>
             {" "}
-            <Link href={`/year?year=${y}`}>{y}</Link>
+            <Link href={`/year?year=${y}${colors ? "&map=moods" : ""}`}>{y}</Link>
           </span>
         ))}
       </p>

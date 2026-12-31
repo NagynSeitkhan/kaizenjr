@@ -1,6 +1,7 @@
 import type { Slide } from "@/components/Story";
 import { minutes } from "@/lib/apps";
 import type { Job } from "@/lib/jobs";
+import { inWords } from "@/lib/mood";
 import { hoursText } from "@/lib/nights";
 import type { Stretch } from "@/lib/wrapped";
 
@@ -34,7 +35,7 @@ const studied = (w: Stretch) => [w.words && many(w.words, "new word"), w.kazakh 
 const and = (list: string[]) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
 
 // A week or a month, next to the one before it.
-export function slidesOf(w: Stretch, before: Stretch | undefined, squares: Slide[1]): Slide[] {
+export function slidesOf(w: Stretch, before: Stretch | undefined, squares: Slide[1], moods: Slide[1]): Slide[] {
   const month = isMonth(w);
   const what = month ? "month" : "week";
   const day = month ? long : weekday;
@@ -45,6 +46,8 @@ export function slidesOf(w: Stretch, before: Stretch | undefined, squares: Slide
   const [title, why, who] = titleOf(w);
   const study = studied(w);
   const all = month ? w.days : 7;
+  const colored = w.moods.filter(Boolean);
+  const hard = colored.filter((m) => m === 1 || m === 2).length > colored.length / 2;
   return real([
     [`Your ${what}, Wrapped`, nameOf(w), month && w.since > w.from ? `From ${long(w.since)}, that’s when we moved in. Before that, no witnesses.` : "Six of us watched. We have notes.", 1],
     w.things > 0 && ["You finished", many(w.things, "thing"), `${w.full ? `${many(w.full, "day")} with everything done.` : "Every one of them counts."}${fair?.things ? diff(w.things, fair.things, num, "more", "less", what) : ""}`, 3],
@@ -56,6 +59,7 @@ export function slidesOf(w: Stretch, before: Stretch | undefined, squares: Slide
     s && ["The latest you went to bed", s.late.at, `On ${month ? `the night of ${long(s.late.day)}` : `${weekday(s.late.day)} night`}. ${s.late.past >= 13 ? "The squad was asleep. The squad noticed anyway." : "Honestly? Not bad at all."}`, 0],
     w.steps && ["You walked", `${w.steps.km.toFixed(1)} km`, `${num(w.steps.sum)} steps${w.steps.days < all ? ` in ${many(w.steps.days, "day")}` : ""}, so the squad got ${num(w.steps.squad)} km closer to Seoul.${fair?.steps?.days === 7 && w.steps.days === 7 && !month ? diff(w.steps.sum, fair.steps.sum, num, "more", "less", what) : ""}`, 4],
     w.steps && w.steps.days > 1 && ["Your walking day", day(w.steps.top.day), `${num(w.steps.top.n)} steps. MY LEGS ARE STILL SINGING!!!`, 1],
+    colored.length > 1 && [`Your ${what} in colors`, moods, `${inWords(w.moods)} ${hard ? `A hard ${what}. You got through all of it, and that counts.` : "Every color belongs in there."}`, 3],
     study.length > 0 && ["You practiced", study[0], study.length > 1 ? `And ${and(study.slice(1))}. The brain is getting big.` : "The brain is getting big.", 4],
     w.apps && ["You opened your apps", w.apps.n === 1 ? "once" : `${num(w.apps.n)} times`, `Mostly ${w.apps.top}, ${num(w.apps.topN)} of them.${w.apps.secs >= 60 ? ` About ${minutes(w.apps.secs)} in there.` : ""}${w.apps.days < all ? ` Counted on ${many(w.apps.days, "day")}.` : ""}${!month && fair?.apps?.days === 7 && w.apps.days === 7 ? diff(w.apps.n, fair.apps.n, num, "more", "less", what) : ""}`, 2],
     month && w.good && [w.good.n === 1 ? "One good thing in your jar" : `${num(w.good.n)} good things in your jar`, `“${w.good.one}”`, "This one happened to you. I just wanted to say it again.", 3],

@@ -70,6 +70,8 @@ import { AwardsNote } from "@/components/Awards";
 import { WantsToday } from "@/components/Wants";
 import { AWARDS, isNews, readAwards } from "@/lib/awards";
 import { readWants, ready, WANTS } from "@/lib/wants";
+import { MoodToday } from "@/components/Mood";
+import { MOOD, readMood } from "@/lib/mood";
 import { FIRST } from "@/lib/year";
 import { getTile } from "@/lib/yearSaves";
 
@@ -97,7 +99,7 @@ export default async function DashboardPage({
   // - otherwise something you're trying to find because it's already done or
   // overdue would be invisible exactly when you're looking for it.
   const title = { contains: query ?? "", mode: "insensitive" as const };
-  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh, shots, puzzle, jar, owes, wants, awards] = await Promise.all([
+  const [deadlines, tasks, courses, moodle, plan, sleep, speaking, post, words, room, chatter, glow, walk, spotify, chat, layout, apps, cookies, qc, topics, tile, days, kazakh, shots, puzzle, jar, owes, wants, awards, mood] = await Promise.all([
     prisma.deadline.findMany({
       where: query ? { deletedAt: null, title } : { dueAt: { gte: now }, deletedAt: null, completedAt: null },
       include: { course: true },
@@ -137,6 +139,7 @@ export default async function DashboardPage({
     getSave(OWES, readOwes),
     getSave(WANTS, readWants),
     isNews(today) ? getSave(AWARDS, readAwards) : null,
+    pixels ? getSave(MOOD, readMood) : null,
   ]);
   const night = lastNight(sleep, now);
   const late = night && lateOpen(apps.value, night.from, night.to);
@@ -185,6 +188,7 @@ export default async function DashboardPage({
     ...(ready(wants.value, today).length ? [{ id: "wants" as const, node: <WantsToday first={wants} /> }] : []),
     // Only when yesterday was almost a copy of another day.
     ...(twin ? [{ id: "twin" as const, node: <TwinToday yesterday={moveDay(today, -1)} twin={twin} names={chat.value.names} /> }] : []),
+    ...(mood ? [{ id: "mood" as const, node: <MoodToday first={mood} /> }] : []),
     ...(pixels ? [{ id: "pixel" as const, node: <PixelToday key={today} day={today} first={tile} /> }] : []),
     { id: "walk", node: <WalkToday first={walk} /> },
     { id: "news", node: <NewsToday first={topics} /> },
